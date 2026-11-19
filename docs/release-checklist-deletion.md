@@ -41,6 +41,19 @@ or performance under load.
 
 ## 1. Confirm environment and readiness
 
+For both the closed test and public launch, set
+`JUDGE_ROLLOUT_PERCENT` to `100`. `CHECK_LOOK_JUDGE_ENABLED` must remain OFF;
+the global flag overrides rollout percentage.
+
+Run the release gate for the intended target:
+
+```sh
+node scripts/check-release-readiness.mjs --target=closed-test
+node scripts/check-release-readiness.mjs --target=public
+```
+
+- [ ] Run `check-release-readiness --target=public`; all checks must report **PASS**.
+
 In the published environment, confirm the required secret names exist without
 displaying their values:
 

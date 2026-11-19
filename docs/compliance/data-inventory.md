@@ -1,5 +1,7 @@
 # Amodka — Complete Data Inventory
 
+**Privacy policy version reflected here:** `0.3`
+
 ## Check my look verdict receipts and optional feedback (R-22)
 
 `check_look_feedback` is owner-scoped with server-only writes and owner-only
