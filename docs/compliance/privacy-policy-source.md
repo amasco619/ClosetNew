@@ -22,9 +22,12 @@ brief and exported profile constraints, model and final verdicts, floor rule IDs
 served model, prompt hash, app version and operational request/account IDs.
 The outfit text contains no photos, image URLs, personal name, email or account
 ID. Coverage preferences and occasions can be sensitive. Owner-scoped feedback
-is kept while the account exists and deleted with it; a scheduled purge is not
-yet built. Review exports contain outfit text and a stable anonymous grouping
-hash, never the account ID. Such exports need restricted handling.
+is kept while the account exists and deleted with it. A daily scheduled purge
+deletes feedback records whose `created_at` is more than 12 months old; the job
+runs at 03:00 UTC. Its function passed live cutoff-boundary and repeat-run
+checks. The first cron-scheduled run is pending. Review exports contain outfit
+text and a stable anonymous grouping hash, never the account ID. Such exports
+need restricted handling.
 
 This document does not constitute Amodka's Privacy Policy.  
 It is factual source material for subsequent legal drafting.  

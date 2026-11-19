@@ -26,8 +26,10 @@ For accounts included in a future Check my look judge test, we may keep the
 outfit text sent to the AI model, including the occasion and coverage
 preferences, alongside the verdict, model details and optional thumbs feedback.
 Feedback uses fixed choices, not free text. These records contain no photos.
-They are kept while the account exists and deleted with it. A scheduled purge
-is not yet built. The model-based judge remains disabled by default.
+They are kept while the account exists and deleted with it. A daily scheduled
+job deletes feedback records more than 12 months after they were created. The
+job is scheduled for 03:00 UTC; its first scheduled run is pending. The
+model-based judge remains disabled by default.
 
 ## Account deletion
 

@@ -42,10 +42,10 @@ test("privacy version must match the inventory marker", () => {
   assert.equal(checkPrivacyVersion(metadata, "**Privacy policy version reflected here:** `0.2`").ok, false);
 });
 
-test("current retention text is not represented as enforced", () => {
+test("privacy retention wording matches the scheduled 12-month purge", () => {
   const policy = readFileSync("docs/compliance/privacy-policy-page.md", "utf8");
   const inventory = readFileSync("docs/compliance/data-inventory.md", "utf8");
-  assert.equal(checkRetentionWording(policy, inventory), false);
+  assert.equal(checkRetentionWording(policy, inventory), true);
   const enforced = "Feedback records are automatically deleted daily once they are more than 12 months old, measured from when each record was created.";
   assert.equal(checkRetentionWording(enforced, enforced), true);
   assert.equal(checkRetentionWording(enforced.replace("created", "stored"), enforced), false);
