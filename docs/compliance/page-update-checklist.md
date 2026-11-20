@@ -13,8 +13,8 @@ These pages are draft product disclosures, not approved legal documents. Review 
 
 ## Release review
 
-- [ ] The daily 12-month purge job is installed and its boundary/repeat-run
-  checks passed. Confirm the first scheduled run succeeds before public launch.
+- [x] The daily 12-month purge job is installed and its boundary/repeat-run
+  checks passed. The first scheduled run succeeded on 20 November 2026.
 - [ ] Review judge receipts and thumbs disclosures before closed-test rollout:
   exact exported outfit text, brief and profile constraints; model/final verdicts;
   optional fixed-choice feedback, account deletion, and restricted review exports.

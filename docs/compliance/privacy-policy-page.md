@@ -28,8 +28,8 @@ preferences, alongside the verdict, model details and optional thumbs feedback.
 Feedback uses fixed choices, not free text. These records contain no photos.
 They are kept while the account exists and deleted with it. A daily scheduled
 job deletes feedback records more than 12 months after they were created. The
-job is scheduled for 03:00 UTC; its first scheduled run is pending. The
-model-based judge remains disabled by default.
+job is scheduled for 03:00 UTC and its first scheduled run succeeded on
+20 November 2026. The model-based judge remains disabled by default.
 
 ## Account deletion
 

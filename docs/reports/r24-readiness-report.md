@@ -15,13 +15,12 @@
   an item just over 12 months is deleted, and a second run deletes zero rows.
   A follow-up count confirmed zero synthetic rows and zero total feedback rows;
   no user feedback was returned or included in the test output.
-- The first scheduled cron run is pending (`last_run_at` and
-  `last_run_status` are null). Therefore the public readiness check correctly
-  fails until a scheduled run succeeds.
-- Privacy source, data inventory, page wording and update checklist now describe
-  the configured daily 12-month purge. The page states that the first scheduled
-  run is pending. This wording was updated only after confirming the job is
-  scheduled and testing its live function.
+- The first scheduled cron run completed successfully on 20 November 2026.
+  The readiness check at 03:05 UTC confirmed the daily schedule, matching
+  retention predicate and successful latest run.
+- Privacy source, data inventory, page wording and update checklist describe
+  the configured daily 12-month purge. The pending-first-run notice was removed
+  after the first scheduled run succeeded.
 - The existing `user_id → auth.users` foreign key still has `ON DELETE CASCADE`.
 - A disposable synthetic auth owner and reader were created for the post-apply
   access check, then removed. The synthetic owner could receive a server-role
@@ -67,8 +66,13 @@
   cascade check passed after deleting the synthetic owner.
 - A follow-up count found zero leftover synthetic users and zero synthetic
   feedback receipts.
-- The latest scheduled cron run has not happened yet. Public readiness is not
-  fully verified until it succeeds.
+- The public readiness check ran at 03:05 UTC on 20 November 2026. Purge
+  scheduling, predicate, latest successful run, privacy wording, page version,
+  floor switches, frozen prompt hash and all 53 frozen checksums passed.
+- Overall readiness still fails because this process could not verify
+  `JUDGE_ROLLOUT_PERCENT`, `CHECK_LOOK_JUDGE_ENABLED` or
+  `REVENUECAT_BILLING_ENABLED`; the script reported each as unavailable. No
+  environment values were changed or printed.
 - The table's existing database comment still says the purge job is not
   installed. I did not change that comment because the approved SQL was applied
   exactly as written; a separate SQL approval would be needed to correct it.

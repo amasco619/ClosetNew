@@ -13,8 +13,8 @@ email or account ID occur in the payload text. The table's owner ID is separate
 operational metadata. Kept while the account exists and deleted with it. A daily
 scheduled purge deletes feedback records whose `created_at` is more than 12
 months old; the job runs at 03:00 UTC. Its function passed live cutoff-boundary
-and repeat-run checks. The first cron-scheduled run is pending. The judge remains
-disabled by default.
+and repeat-run checks, and its first scheduled run succeeded on 20 November
+2026. The judge remains disabled by default.
 Restricted review exports use anonymous HMAC grouping and contain outfit text.
 
 **Phase 5B | Date:** 2026-08-14 (operational-store entries updated 2026-10-21)
