@@ -1,0 +1,94 @@
+[
+  {
+    "variant": "main",
+    "prompt": "frozen",
+    "calls": 60,
+    "rawVerdicts": 59,
+    "parserAccepted": 55,
+    "parseFailures": 4,
+    "requestFailures": 1,
+    "inputTokens": 142641,
+    "candidateTokens": 1800,
+    "thinkingTokens": 0,
+    "outputTokens": 1800,
+    "p50Ms": 1323,
+    "p95Ms": 3161,
+    "reportedCostUsd": 0.11373074999999999,
+    "meanReportedCostPerCallUsd": 0.0018955124999999998,
+    "conservativeCostBoundUsd": 0.12399824999999999,
+    "repeatDifferences": [
+      "O02",
+      "O06"
+    ],
+    "repeatIncomparable": [
+      "O17"
+    ]
+  },
+  {
+    "variant": "main",
+    "prompt": "v2a-draft1",
+    "calls": 60,
+    "rawVerdicts": 57,
+    "parserAccepted": 57,
+    "parseFailures": 0,
+    "requestFailures": 3,
+    "inputTokens": 254896,
+    "candidateTokens": 1701,
+    "thinkingTokens": 0,
+    "outputTokens": 1701,
+    "p50Ms": 1355,
+    "p95Ms": 5306,
+    "reportedCostUsd": 0.19755074999999997,
+    "meanReportedCostPerCallUsd": 0.0032925124999999993,
+    "conservativeCostBoundUsd": 0.23295449999999998,
+    "repeatDifferences": [
+      "O06",
+      "O09"
+    ],
+    "repeatIncomparable": [
+      "O13",
+      "O19",
+      "P01"
+    ]
+  },
+  {
+    "variant": "evaluation-only: simulates the R-29 guard",
+    "prompt": "frozen",
+    "calls": 6,
+    "rawVerdicts": 6,
+    "parserAccepted": 6,
+    "parseFailures": 0,
+    "requestFailures": 0,
+    "inputTokens": 14500,
+    "candidateTokens": 195,
+    "thinkingTokens": 0,
+    "outputTokens": 195,
+    "p50Ms": 1116,
+    "p95Ms": 1609,
+    "reportedCostUsd": 0.011606250000000002,
+    "meanReportedCostPerCallUsd": 0.0019343750000000003,
+    "conservativeCostBoundUsd": 0.011606250000000002,
+    "repeatDifferences": [],
+    "repeatIncomparable": []
+  },
+  {
+    "variant": "evaluation-only: simulates the R-29 guard",
+    "prompt": "v2a-draft1",
+    "calls": 6,
+    "rawVerdicts": 6,
+    "parserAccepted": 6,
+    "parseFailures": 0,
+    "requestFailures": 0,
+    "inputTokens": 26824,
+    "candidateTokens": 170,
+    "thinkingTokens": 0,
+    "outputTokens": 170,
+    "p50Ms": 1190,
+    "p95Ms": 2145,
+    "reportedCostUsd": 0.020755499999999996,
+    "meanReportedCostPerCallUsd": 0.0034592499999999992,
+    "conservativeCostBoundUsd": 0.020755499999999996,
+    "repeatDifferences": [],
+    "repeatIncomparable": []
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "generationCalls": 132,
+  "mainCalls": 120,
+  "guardSimulationCalls": 12,
+  "reportedCostUsd": 0.34364325000000023,
+  "chargedOrReservedUsd": 0.3893145000000001,
+  "trackedFilesOutsideEvaluationCompared": 1155,
+  "outsideEvaluationChanges": [],
+  "frozenValidator": "Benchmark validation passed: 100 cases (40/30/20/10), 84 fixtures, 100 signed labels, 40 synthetic images/provenance rows, valid fingerprints/pairwise data, reviewer/runner separation, quarantine boundaries, manifest, and 53 frozen-file checksums.",
+  "exactRequestBodiesVerified": true,
+  "onlyApprovedInputRevisions": true,
+  "verifiedAt": "2026-11-20T14:30:14.117Z"
+}

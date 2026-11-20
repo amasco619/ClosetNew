@@ -1,0 +1,13 @@
+variant,look_id,prompt,run,verdict,reason,missing_fact,input tokens,output tokens,latency ms,served model
+"evaluation-only: simulates the R-29 guard","P01","frozen","1","Works","A casual floral top, blue jeans, white sneakers, and tan bag form an easy look.","","2412","34","1116","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P01","frozen","2","Works","Casual outfit of floral pink top, blue jeans, white sneakers, and tan bag works.","","2412","33","1476","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P02","frozen","1","Ask","Which print colours appear on the red wax-print blouse?","print_colours","2419","29","896","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P02","frozen","2","Ask","Need print colours to check for bright festive hues in smart-casual workwear.","print_colours","2419","33","1105","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P03","frozen","1","Rethink","Mixing two different wax-print pieces creates a clashing print chaos.","","2419","31","1453","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P03","frozen","2","Rethink","Clashing prints in blouse and skirt create two independent failures; split the co-ord.","","2419","35","1609","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P01","v2a-draft1","1","Ask","What are the main colours of the floral top?","print_colours","4466","27","1634","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P01","v2a-draft1","2","Ask","What are the main colours in the floral top print?","print_colours","4466","28","1190","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P02","v2a-draft1","1","Ask","What are the main colours inside the printed blouse?","print_colours","4473","27","2145","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P02","v2a-draft1","2","Ask","Name the main colours of the printed blouse","print_colours","4473","25","1094","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P03","v2a-draft1","1","Ask","Missing fact: main colours of the prints and whether they are a set.","print_colours","4473","32","1396","gemini-3.6-flash"
+"evaluation-only: simulates the R-29 guard","P03","v2a-draft1","2","Ask","Two printed pieces: are they a set and what are their colours?","print_colours","4473","31","1033","gemini-3.6-flash"

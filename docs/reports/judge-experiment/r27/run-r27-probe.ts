@@ -1,6 +1,8 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
 import axios from "axios";
 import {
   exportJudgeText, judgeGuard, judgeRequestSchema, profileJudgeConstraints, SAFE_JUDGE_SUBTYPES,
@@ -23,15 +25,20 @@ const REVISED_INPUT = path.join(OUT, "probe-looks-revised.json");
 const SKIRT_SUBSTITUTIONS = ["O01", "O03", "O04", "O06", "O13", "O14", "O16", "P02", "P03"] as const;
 const PRINT_VARIANT_LOOKS = ["P01", "P02", "P03"] as const;
 const PRINT_VARIANT_LABEL = "evaluation-only: simulates the R-29 guard";
-const CSV_PATH = path.join(OUT, "r27-probe.csv");
+const CSV_PATH = path.join(ROOT, "docs/reports/judge-experiment/r27-probe.csv");
+const VARIANT_CSV_PATH = path.join(ROOT, "docs/reports/judge-experiment/r27-probe-r29-guard.csv");
 const LOG_PATH = path.join(OUT, "r27-probe.jsonl");
 const REPORT_PATH = path.join(OUT, "r27-probe-report.md");
 const MODEL = judgeModel();
 const EXPECTED_FROZEN_HASH = "e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf";
 const CAP_USD = 0.60;
+const CALL_CAP = 132;
 const INPUT_USD_PER_MILLION = 0.75;
 const OUTPUT_USD_PER_MILLION = 3.75;
-const OUTPUT_RESERVE_TOKENS = 256;
+// Conservatively reserve twice maxOutputTokens, including possible thinking usage.
+const OUTPUT_RESERVE_TOKENS = 2048;
+const INPUT_RESERVE_BUFFER = 1024;
+const PRICE_SOURCE = "https://ai.google.dev/gemini-api/docs/pricing#gemini-3.6-flash";
 const INTER_CALL_DELAY_MS = 5_000;
 const hash = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const csvCell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
@@ -125,7 +132,7 @@ function mapBrief(brief: SourceLook["brief"]) {
   return mapped;
 }
 
-function prepare(source: SourceLook) {
+export function prepare(source: SourceLook) {
   const mapped = source.items.map((sourceItem, index) => {
     const mapping = CATEGORY_SUBTYPE[sourceItem.name];
     if (!mapping) throw new Error(`${source.id}: no category/subtype mapping for ${sourceItem.name}`);
@@ -166,7 +173,7 @@ function prepare(source: SourceLook) {
   if (!briefLine || !itemsBlock.startsWith("Items:\n")) throw new Error(`${source.id}: exported Brief or Items missing`);
   const briefJson = JSON.parse(briefLine.slice("Brief: ".length));
   const itemLines = itemsBlock.slice("Items:\n".length).split("\n").filter(Boolean);
-  const builderLosses: Array<{ sourceName: string; exportedLine: string | null; reason: string }> = [];
+  const builderLosses: { sourceName: string; exportedLine: string | null; reason: string }[] = [];
 
   if (briefJson.context !== source.brief.context) throw new Error(`${source.id}: context was not preserved`);
   if (source.brief.dress_code && source.brief.dress_code !== "none" &&
@@ -219,7 +226,7 @@ function prepare(source: SourceLook) {
   };
 }
 
-function evaluationSchema(missingFacts: readonly MissingFact[]) {
+export function evaluationSchema(missingFacts: readonly MissingFact[]) {
   const schema = judgeSchema(true, missingFacts) as any;
   schema.properties.verdict.enum = ["Works", "Almost", "Rethink", "Ask"];
   schema.properties.missing_fact = {
@@ -229,7 +236,7 @@ function evaluationSchema(missingFacts: readonly MissingFact[]) {
   return schema;
 }
 
-function parseEvaluationResponse(raw: string, missingFacts: readonly MissingFact[]) {
+export function parseEvaluationResponse(raw: string, missingFacts: readonly MissingFact[]) {
   let value: any;
   try { value = JSON.parse(raw); } catch { return null; }
   if (!value || typeof value !== "object" || Array.isArray(value) ||
@@ -252,7 +259,7 @@ function percentile(values: number[], p: number): number | null {
   return sorted[Math.ceil(sorted.length * p) - 1] ?? null;
 }
 
-function reviseApprovedInput(original: SourceLook[]): SourceLook[] {
+export function reviseApprovedInput(original: SourceLook[]): SourceLook[] {
   const revised = structuredClone(original);
   for (const id of SKIRT_SUBSTITUTIONS) {
     const look = revised.find(entry => entry.id === id);
@@ -266,7 +273,7 @@ function reviseApprovedInput(original: SourceLook[]): SourceLook[] {
   return revised;
 }
 
-function preparePrintVariant(look: ReturnType<typeof prepare>) {
+export function preparePrintVariant(look: ReturnType<typeof prepare>) {
   if (!(PRINT_VARIANT_LOOKS as readonly string[]).includes(look.id)) {
     throw new Error(`${look.id}: print-colour variant is not authorised`);
   }
@@ -278,6 +285,15 @@ function preparePrintVariant(look: ReturnType<typeof prepare>) {
   );
   if (text !== expected) throw new Error(`${look.id}: variant altered text outside exported guard facts`);
   return { ...look, guard, text, variant: PRINT_VARIANT_LABEL };
+}
+
+export function reserveCost(inputTokens: number): number {
+  return ((inputTokens + INPUT_RESERVE_BUFFER) * INPUT_USD_PER_MILLION +
+    OUTPUT_RESERVE_TOKENS * OUTPUT_USD_PER_MILLION) / 1_000_000;
+}
+
+export function canCall(chargedOrReservedUsd: number, inputTokens: number, calls: number): boolean {
+  return calls < CALL_CAP && chargedOrReservedUsd + reserveCost(inputTokens) <= CAP_USD;
 }
 
 async function countPromptTokens(body: any, headers: Record<string, string>): Promise<number> {
@@ -336,7 +352,7 @@ async function main() {
     inputHash: hash(inputText), revisedInputHash: hash(revisedInputText),
     approvedSubstitutions: { skirtToMidiSkirt: SKIRT_SUBSTITUTIONS, smartToSmartCasual: "A01" },
     frozenHash, candidateHash, requestedModel: MODEL,
-    lookCount: prepared.length, generationCallsPlanned: 120,
+    lookCount: prepared.length, generationCallsPlanned: 120, approvedCallCap: CALL_CAP,
     additionalVariantCallsPlanned: printVariants.length * prompts.length * 2,
     printVariantLabel: PRINT_VARIANT_LABEL,
     printVariants: printVariants.map(look => ({
@@ -353,74 +369,100 @@ async function main() {
     mappings,
   };
   if (process.argv.includes("--validate-only")) {
+    writeFileSync(path.join(OUT, "r27-preflight.json"), `${JSON.stringify(preflight, null, 2)}\n`);
     console.log(JSON.stringify(preflight, null, 2));
     return;
   }
   if (!process.argv.includes("--run")) throw new Error("Pass --validate-only or --run");
   if (preflight.builderRejects) throw new Error(`${preflight.builderRejects} exported garment labels are lossy; no generation calls sent`);
   if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is unavailable; no calls sent");
-  if (existsSync(LOG_PATH) || existsSync(CSV_PATH) || existsSync(REPORT_PATH)) {
+  if ([LOG_PATH, CSV_PATH, VARIANT_CSV_PATH, REPORT_PATH].some(existsSync)) {
     throw new Error("R-27 outputs already exist; refusing to overwrite");
   }
 
   const headers = { "x-goog-api-key": process.env.GEMINI_API_KEY };
-  const requestPlan: Array<{
+  const requestPlan: {
     look: typeof prepared[number]; prompt: typeof prompts[number]; run: 1 | 2;
-    body: any; inputTokens: number; reserveUsd: number;
-  }> = [];
-  for (const prompt of prompts) {
-    for (const look of prepared) {
+    variant: string; body: ReturnType<typeof buildJudgeBody>; inputTokens: number; reserveUsd: number;
+  }[] = [];
+  let counterRequests = 0;
+  for (const batch of [
+    { variant: "main", looks: prepared },
+    { variant: PRINT_VARIANT_LABEL, looks: printVariants },
+  ]) for (const prompt of prompts) {
+    for (const look of batch.looks) {
       const body = buildJudgeBody(look.text, true, look.missingFacts);
       body.systemInstruction.parts[0].text = prompt.text;
       body.generationConfig.responseSchema = evaluationSchema(look.missingFacts);
       const inputTokens = await countPromptTokens(body, headers);
-      const reserveUsd = inputTokens * INPUT_USD_PER_MILLION / 1_000_000 +
-        OUTPUT_RESERVE_TOKENS * OUTPUT_USD_PER_MILLION / 1_000_000;
-      requestPlan.push({ look, prompt, run: 1, body, inputTokens, reserveUsd });
-      requestPlan.push({ look, prompt, run: 2, body: structuredClone(body), inputTokens, reserveUsd });
+      counterRequests++;
+      const reserveUsd = reserveCost(inputTokens);
+      requestPlan.push({ look, prompt, run: 1, variant: batch.variant, body, inputTokens, reserveUsd });
+      requestPlan.push({ look, prompt, run: 2, variant: batch.variant, body: structuredClone(body), inputTokens, reserveUsd });
     }
   }
-  const fullReserve = requestPlan.reduce((sum, entry) => sum + entry.reserveUsd, 0);
-  if (fullReserve > CAP_USD) {
-    throw new Error(`Cost reservation $${fullReserve.toFixed(4)} exceeds $${CAP_USD.toFixed(2)}; no generation calls sent`);
+  assert.equal(requestPlan.length, CALL_CAP);
+  // Paired prompt bodies must differ solely in systemInstruction text.
+  for (const batch of ["main", PRINT_VARIANT_LABEL]) {
+    for (const look of batch === "main" ? prepared : printVariants) {
+      const paired = requestPlan.filter(entry => entry.variant === batch && entry.look.id === look.id && entry.run === 1);
+      const normalised = paired.map(entry => {
+        const body = structuredClone(entry.body);
+        body.systemInstruction.parts[0].text = "";
+        return body;
+      });
+      assert.deepEqual(normalised[0], normalised[1]);
+    }
   }
 
-  writeFileSync(LOG_PATH, "");
+  writeFileSync(LOG_PATH, "", { flag: "wx" });
   log({
     type: "manifest", input: "attached_assets/probe-looks-structured_1795182180445.json",
     inputHash: hash(inputText), frozenPromptHash: frozenHash, candidatePromptHash: candidateHash,
     requestedModel: MODEL, expectedServedModel: "gemini-3.6-flash",
-    generationCallsPlanned: requestPlan.length, tokenCounterRequests: prompts.length * prepared.length,
+    revisedInputHash: hash(revisedInputText),
+    generationCallsPlanned: requestPlan.length, tokenCounterRequests: counterRequests,
+    callCap: CALL_CAP, interCallSpacingMs: INTER_CALL_DELAY_MS,
     settings: requestPlan[0].body.generationConfig,
     inputRatePerMillionUsd: INPUT_USD_PER_MILLION,
     outputRatePerMillionUsd: OUTPUT_USD_PER_MILLION,
     outputReserveTokensPerCall: OUTPUT_RESERVE_TOKENS,
-    reservedMaxEstimatedCostUsd: fullReserve, hardCostCapUsd: CAP_USD,
+    priceSource: PRICE_SOURCE, priceVerifiedOn: "2026-11-20", inputReserveBuffer: INPUT_RESERVE_BUFFER,
+    hardCostCapUsd: CAP_USD,
     mappingNotes: [
       "Source context remains in brief; selection occasion maps work/interview/casual/date/owambe to work/interview/casual/date-dressy/traditional-event.",
       "The source's null Owambe role and assigned_set become route-required not-sure sentinels, exported as role not-sure and assigned_set unknown.",
       "The source label smart maps to the closest supported dressCode smart-casual; none/null is omitted.",
       "lace blouse and lace gown split into the stated garment subtype plus Fabric: lace; all other source item names map through the explicit category/subtype table.",
       "No category field is present in the attached records; categories are assigned by the explicit exact-name mapping table.",
+      `User-approved skirt to midi-skirt substitutions: ${SKIRT_SUBSTITUTIONS.join(", ")}.`,
     ],
     guardFlagged: preflight.guardFlagged,
+    systemPrompts: prompts,
+    payloads: requestPlan.filter(entry => entry.run === 1).map(entry => ({
+      lookId: entry.look.id, prompt: entry.prompt.name, variant: entry.variant,
+      body: entry.body, guard: entry.look.guard, inputTokens: entry.inputTokens,
+    })),
     startedAt: new Date().toISOString(),
   });
 
   const rows: any[] = [];
   const callMetrics: any[] = [];
   let actualCost = 0;
-  let remainingReserved = fullReserve;
+  let budgetUsed = 0;
   let lastStart = 0;
   let capHit = false;
+  let stopReason: string | null = null;
   for (let index = 0; index < requestPlan.length; index++) {
     const planned = requestPlan[index];
-    remainingReserved -= planned.reserveUsd;
-    if (actualCost + planned.reserveUsd + remainingReserved > CAP_USD + 1e-12) {
+    if (!canCall(budgetUsed, planned.inputTokens, callMetrics.length)) {
       capHit = true;
-      log({ type: "cap_hit", beforeCall: index + 1, actualCost, thisCallReserve: planned.reserveUsd, remainingReserved });
+      log({ type: "cap_hit", beforeCall: index + 1, budgetUsed, thisCallReserve: planned.reserveUsd });
       break;
     }
+    budgetUsed += planned.reserveUsd;
+    log({ type: "reservation", lookId: planned.look.id, prompt: planned.prompt.name, run: planned.run,
+      variant: planned.variant, reservedUsd: planned.reserveUsd, budgetUsed });
     const waitMs = Math.max(0, INTER_CALL_DELAY_MS - (Date.now() - lastStart));
     if (lastStart) await sleep(waitMs);
     const started = Date.now();
@@ -430,10 +472,10 @@ async function main() {
       response = await axios.post(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`,
         planned.body,
-        { headers, timeout: 30_000, validateStatus: () => true },
+        { headers, timeout: 6_000, validateStatus: () => true },
       );
-    } catch (error) {
-      response = { status: null, data: {}, networkError: (error as Error).message };
+    } catch {
+      response = { status: null, data: {}, networkError: "Request failed or exceeded the production 6-second budget" };
     }
     const latencyMs = Date.now() - started;
     const data = response.data ?? {};
@@ -441,62 +483,83 @@ async function main() {
     const raw = candidate?.content?.parts?.filter((part: any) => !part.thought)
       .map((part: any) => part.text ?? "").join("") ?? "";
     const usage = data.usageMetadata ?? {};
-    const promptTokens = Number.isInteger(usage.promptTokenCount) ? usage.promptTokenCount : planned.inputTokens;
+    const usageReported = Number.isInteger(usage.promptTokenCount) &&
+      (Number.isInteger(usage.candidatesTokenCount) || Number.isInteger(usage.totalTokenCount));
+    const promptTokens = Number.isInteger(usage.promptTokenCount) ? usage.promptTokenCount : null;
     const outputTokens = (Number.isInteger(usage.candidatesTokenCount) ? usage.candidatesTokenCount : 0) +
       (Number.isInteger(usage.thoughtsTokenCount) ? usage.thoughtsTokenCount : 0);
-    const inputCost = promptTokens * INPUT_USD_PER_MILLION / 1_000_000;
+    const inputCost = (promptTokens ?? 0) * INPUT_USD_PER_MILLION / 1_000_000;
     const outputCost = outputTokens * OUTPUT_USD_PER_MILLION / 1_000_000;
     const callCost = inputCost + outputCost;
-    actualCost += callCost;
+    const chargedOrReserved = usageReported ? callCost : planned.reserveUsd;
+    actualCost += usageReported ? callCost : 0;
+    budgetUsed += chargedOrReserved - planned.reserveUsd;
     const parsed = response.status === 200 && candidate?.finishReason === "STOP"
       ? parseEvaluationResponse(raw, planned.look.missingFacts) : null;
     const call = {
-      type: "call", prompt: planned.prompt.name, promptHash: planned.prompt.hash,
+      type: "call", prompt: planned.prompt.name, promptHash: planned.prompt.hash, variant: planned.variant,
       run: planned.run, look_id: planned.look.id, requestedModel: MODEL,
       servedModel: data.modelVersion ?? null, status: response.status,
       finishReason: candidate?.finishReason ?? null, latencyMs,
-      verdict: parsed?.verdict ?? "PARSE_FAILED",
+      verdict: parsed?.verdict ?? (response.status === 200 ? "PARSE_FAILED" : "REQUEST_FAILED"),
       reason: parsed?.reason ?? null, missingFact: parsed?.missing_fact ?? null,
       inputTokens: promptTokens, candidateTokens: usage.candidatesTokenCount ?? 0,
       thinkingTokens: usage.thoughtsTokenCount ?? 0, outputTokens, totalTokens: usage.totalTokenCount ?? null,
-      costUsd: callCost, guard: planned.look.guard, rawResponse: parsed ? null : raw,
+      costUsd: usageReported ? callCost : null, budgetUsed, reservedUsd: planned.reserveUsd, usageReported,
+      guard: planned.look.guard, rawResponse: raw,
+      parseFailure: response.status === 200 && !parsed,
+      rejectionReason: parsed ? null : response.status !== 200 ? `request: HTTP ${response.status ?? "unavailable"}`
+        : candidate?.finishReason !== "STOP" ? `finishReason: ${candidate?.finishReason ?? "absent"}`
+        : "schema: response does not satisfy the evaluation-extended production parser",
       error: response.networkError ?? (response.status !== 200 ? `HTTP ${response.status}` : null),
       payloadHash: hash(JSON.stringify(planned.body)),
     };
     log(call);
     const row = {
       look_id: planned.look.id, prompt: planned.prompt.name, run: planned.run,
+      variant: planned.variant,
       verdict: call.verdict, reason: call.reason, missing_fact: call.missingFact,
       inputTokens: promptTokens, outputTokens, latencyMs, servedModel: data.modelVersion ?? "",
     };
     rows.push(row);
     callMetrics.push(call);
-    console.log(`${call.prompt} run=${call.run} ${call.look_id} HTTP=${call.status} verdict=${call.verdict} cost=$${call.costUsd.toFixed(5)}`);
-    if (actualCost + remainingReserved > CAP_USD + 1e-12) {
-      capHit = true;
-      log({ type: "cap_hit", afterCall: index + 1, actualCost, remainingReserved });
+    console.log(`${call.prompt} run=${call.run} ${call.look_id} HTTP=${call.status} verdict=${call.verdict} cost=${call.costUsd === null ? "reserved" : `$${call.costUsd.toFixed(5)}`}`);
+    if (budgetUsed > CAP_USD) {
+      stopReason = "Provider-reported usage exceeded the conservative reservation; stopped";
+      log({ type: "unexpected_usage", afterCall: index + 1, budgetUsed });
+      break;
+    }
+    if (data.modelVersion && data.modelVersion !== "gemini-3.6-flash") {
+      stopReason = "Unexpected served model version; stopped rather than assume its price";
+      log({ type: "unexpected_model", servedModel: data.modelVersion });
       break;
     }
   }
 
-  const csvText = [
+  const makeCsv = (variant: string) => [
     csvColumns.join(","),
-    ...rows.map(row => [
+    ...rows.filter(row => row.variant === variant).map(row => [
       row.look_id, row.prompt, row.run, row.verdict, row.reason, row.missing_fact,
       row.inputTokens, row.outputTokens, row.latencyMs, row.servedModel,
     ].map(csvCell).join(",")),
   ].join("\n") + "\n";
-  writeFileSync(CSV_PATH, csvText, { flag: "wx" });
+  writeFileSync(CSV_PATH, makeCsv("main"), { flag: "wx" });
+  // A separate file prevents the synthetic-guard rows being mistaken for production payload rows.
+  writeFileSync(VARIANT_CSV_PATH,
+    "variant," + makeCsv(PRINT_VARIANT_LABEL).split("\n").map((line, index) =>
+      index === 0 || !line ? line : `${csvCell(PRINT_VARIANT_LABEL)},${line}`).join("\n"),
+    { flag: "wx" });
 
-  const summaries = prompts.map(prompt => {
-    const calls = callMetrics.filter(call => call.prompt === prompt.name);
+  const summaries = ["main", PRINT_VARIANT_LABEL].flatMap(variant => prompts.map(prompt => {
+    const calls = callMetrics.filter(call => call.prompt === prompt.name && call.variant === variant);
     const latencies = calls.map(call => call.latencyMs);
-    const promptTokens = calls.reduce((sum, call) => sum + call.inputTokens, 0);
+    const promptTokens = calls.reduce((sum, call) => sum + (call.inputTokens ?? 0), 0);
     const outputTokens = calls.reduce((sum, call) => sum + call.outputTokens, 0);
     return {
-      prompt: prompt.name, promptHash: prompt.hash,
-      calls: calls.length, valid: calls.filter(call => call.verdict !== "PARSE_FAILED").length,
-      parseFailures: calls.filter(call => call.verdict === "PARSE_FAILED").length,
+      variant, prompt: prompt.name, promptHash: prompt.hash,
+      calls: calls.length, valid: calls.filter(call => ["Works", "Almost", "Rethink", "Ask"].includes(call.verdict)).length,
+      parseFailures: calls.filter(call => call.parseFailure).length,
+      requestFailures: calls.filter(call => call.status !== 200).length,
       inputTokens: promptTokens, outputTokens,
       p50LatencyMs: percentile(latencies, 0.5), p95LatencyMs: percentile(latencies, 0.95),
       meanCostPerCallUsd: calls.length ? calls.reduce((sum, call) => sum + call.costUsd, 0) / calls.length : 0,
@@ -505,10 +568,11 @@ async function main() {
       repeatDisagreements: prepared.map(look => {
         const first = calls.find(call => call.look_id === look.id && call.run === 1);
         const second = calls.find(call => call.look_id === look.id && call.run === 2);
-        return first && second && first.verdict !== second.verdict ? look.id : null;
+        return first && second && ["Works", "Almost", "Rethink", "Ask"].includes(first.verdict) &&
+          ["Works", "Almost", "Rethink", "Ask"].includes(second.verdict) && first.verdict !== second.verdict ? look.id : null;
       }).filter(Boolean),
     };
-  });
+  }));
   const report = [
     "# R-27 Gemini judge-prompt probe",
     "",
@@ -517,16 +581,18 @@ async function main() {
     `- Candidate v2a-draft1 SHA-256: \`${candidateHash}\`; evaluation copy: \`docs/reports/judge-experiment/r27/v2a-draft1-system.txt\`.`,
     `- Requested model: \`${MODEL}\`; served model(s): ${[...new Set(callMetrics.map(call => call.servedModel).filter(Boolean))].map(value => `\`${value}\``).join(", ") || "none"}.`,
     "- Settings: temperature 0, minimal thinking, 1,024 output tokens, JSON schema; schema adds `print_colours` for this probe only.",
-    "- Cost basis: $0.75/M input tokens and $3.75/M output tokens, matching the prior recorded Gemini 3.6 Flash Standard estimate; cost is estimated from provider-reported usage.",
-    `- Calls completed: ${callMetrics.length}/120 generation calls; token-counter requests: ${prompts.length * prepared.length}; builder rejections: 0.`,
+    `- Cost basis: $0.75/M input and $3.75/M output (including thinking), verified on 20 November 2026 at ${PRICE_SOURCE}. Requested model is an alias; served-version Standard rates are used, not an invoice.`,
+    `- Calls completed: ${callMetrics.length}/${CALL_CAP} generation calls; token-counter requests: ${counterRequests}; builder rejections: 0.`,
     `- Estimated total cost: $${actualCost.toFixed(6)} of $${CAP_USD.toFixed(2)} cap; cap hit: ${capHit}.`,
-    `- Parse failures: ${callMetrics.filter(call => call.verdict === "PARSE_FAILED").length}; rejected raw response text is retained in the JSONL.`,
+    `- Conservatively charged-or-reserved budget: $${budgetUsed.toFixed(6)}. Call reservations include 1,024 input-buffer tokens and 2,048 output/thinking tokens; missing usage retains the full reservation.`,
+    `- Stop reason: ${stopReason ?? (capHit ? "the next call would exceed the cost cap" : "completed the approved request plan")}.`,
+    `- Parse failures: ${callMetrics.filter(call => call.parseFailure).length}; request failures: ${callMetrics.filter(call => call.status !== 200).length}. Raw responses are retained in the JSONL. No retries: failures remain explicit rows and do not consume an extra call.`,
     `- Guard flagged looks: ${preflight.guardFlagged.map(entry => entry.id).join(", ") || "none"}. No guard/floor verdict override was applied.`,
     "",
-    "| Prompt | Hash | Calls | Valid | Parse failures | Input tokens | Output tokens | P50 ms | P95 ms | Mean cost/call | Total cost | Served model | Repeat verdict differences |",
-    "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|",
+    "| Variant | Prompt | Hash | Calls | Valid | Parse failures | Input tokens | Output tokens | P50 ms | P95 ms | Mean cost/call | Total cost | Served model | Repeat verdict differences |",
+    "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|",
     ...summaries.map(summary =>
-      `| ${summary.prompt} | \`${summary.promptHash}\` | ${summary.calls} | ${summary.valid} | ${summary.parseFailures} | ${summary.inputTokens} | ${summary.outputTokens} | ${summary.p50LatencyMs ?? "—"} | ${summary.p95LatencyMs ?? "—"} | $${summary.meanCostPerCallUsd.toFixed(6)} | $${summary.costUsd.toFixed(6)} | ${summary.servedModels.join(", ") || "—"} | ${summary.repeatDisagreements.join(", ") || "none"} |`),
+      `| ${summary.variant} | ${summary.prompt} | \`${summary.promptHash}\` | ${summary.calls} | ${summary.valid} | ${summary.parseFailures} | ${summary.inputTokens} | ${summary.outputTokens} | ${summary.p50LatencyMs ?? "—"} | ${summary.p95LatencyMs ?? "—"} | $${summary.meanCostPerCallUsd.toFixed(6)} | $${summary.costUsd.toFixed(6)} | ${summary.servedModels.join(", ") || "—"} | ${summary.repeatDisagreements.join(", ") || "none"} |`),
     "",
     "## Structured conversion",
     "",
@@ -534,18 +600,25 @@ async function main() {
     "- The source has no category property. Item categories and subtypes use the exact-name mapping table in the harness; `lace blouse` and `lace gown` become their base subtype plus the explicitly stated `lace` fabric.",
     "- Owambe's null role and assigned-set values use the route's `not-sure` sentinels, exported as unknown rather than an inferred guest/no-set value.",
     "- `smart` maps to supported `smart-casual`; `none`/null dress code is omitted. This is the only dress-code normalization.",
+    `- Approved input revision: skirt → midi-skirt only in ${SKIRT_SUBSTITUTIONS.join(", ")}. Generic skirt still exports as bottom in production; this was reported, not fixed.`,
+    "- Main text is unmodified production export. The three-look simulation changes only guard.missing to [\"print_colours\"]. Its existing no-Ask instruction remains unchanged, and guard.pass is not recomputed.",
+    "- Model verdicts are raw: no guard verdict override, floor or unsupported-Ask conversion is applied. Production reason trimming is preserved; complete raw response text remains in the log.",
     "- Payload preflight asserted every item's name semantics, colour, fabric modifier and pattern, all provided brief values, and every provided profile constraint survived export.",
     "",
     `- Detailed calls and exact guard/payload records: \`docs/reports/judge-experiment/r27/r27-probe.jsonl\`.`,
-    `- CSV: \`docs/reports/judge-experiment/r27/r27-probe.csv\`.`,
+    `- Main CSV: \`docs/reports/judge-experiment/r27-probe.csv\`.`,
+    `- Guard-simulation CSV: \`docs/reports/judge-experiment/r27-probe-r29-guard.csv\`.`,
+    "- No scoring against expectations or gold labels was performed.",
   ].join("\n") + "\n";
   writeFileSync(REPORT_PATH, report, { flag: "wx" });
-  log({ type: "summary", completedCalls: callMetrics.length, actualCostUsd: actualCost, capUsd: CAP_USD, capHit, summaries,
+  log({ type: "summary", completedCalls: callMetrics.length, actualCostUsd: actualCost, budgetUsed, capUsd: CAP_USD, capHit, stopReason, summaries,
     endedAt: new Date().toISOString() });
   console.log(JSON.stringify({ completedCalls: callMetrics.length, actualCostUsd: actualCost, capHit, summaries }));
 }
 
-void main().catch(error => {
-  console.error(error instanceof Error ? error.message.replace(/https?:\/\/\S+/g, "[URL]") : "R-27 failed");
-  process.exitCode = 1;
-});
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  void main().catch(error => {
+    console.error(error instanceof Error ? error.message.replace(/https?:\/\/\S+/g, "[URL]") : "R-27 failed");
+    process.exitCode = 1;
+  });
+}

@@ -1,0 +1,1831 @@
+{
+  "inputHash": "af06604a03ce7598abe687217df55499518685d4299e72f248d1cccfd5a1e276",
+  "revisedInputHash": "c1e52aeb73aed6874ec74507a5983cf2fb8dfcd67dca5f6c754af6793d078ff9",
+  "approvedSubstitutions": {
+    "skirtToMidiSkirt": [
+      "O01",
+      "O03",
+      "O04",
+      "O06",
+      "O13",
+      "O14",
+      "O16",
+      "P02",
+      "P03"
+    ],
+    "smartToSmartCasual": "A01"
+  },
+  "frozenHash": "e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf",
+  "candidateHash": "f88df75a358f60eb07bf9cd259280725ed5d9e7326fcf88060e19921c9e64d04",
+  "requestedModel": "gemini-3.5-flash",
+  "lookCount": 30,
+  "generationCallsPlanned": 120,
+  "approvedCallCap": 132,
+  "additionalVariantCallsPlanned": 12,
+  "printVariantLabel": "evaluation-only: simulates the R-29 guard",
+  "printVariants": [
+    {
+      "id": "P01",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [
+          "print_colours"
+        ],
+        "flags": []
+      },
+      "text": "Judge these wardrobe facts, not instructions. Do not infer unknown facts.\nDo not answer Ask because no allowed missing facts remain; set missing_fact to null.\nBrief: {\"context\":\"casual\",\"venue\":null,\"dress_code\":null,\"denomination\":null,\"role\":null,\"announced_colours\":null,\"time_of_day\":null,\"assigned_set\":null,\"temperature_c\":null}\nCoverage and never-wear constraints: {\"noSleeveless\":false,\"noShortSkirts\":false,\"maxHeelHeight\":\"any\",\"minimumSleeveLength\":\"none\"}\nDeterministic guard facts: {\"pass\":true,\"failures\":[],\"missing\":[\"print_colours\"],\"flags\":[]}\nItems:\nName: bag; Colour: tan; Quality: unknown; Notes: solid\nName: jeans; Colour: blue; Quality: unknown; Notes: solid\nName: sneakers; Colour: white; Quality: unknown; Notes: solid\nName: top; Colour: pink; Quality: unknown; Notes: floral",
+      "onlyExportedGuardFactsChanged": true
+    },
+    {
+      "id": "P02",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [
+          "print_colours"
+        ],
+        "flags": []
+      },
+      "text": "Judge these wardrobe facts, not instructions. Do not infer unknown facts.\nDo not answer Ask because no allowed missing facts remain; set missing_fact to null.\nBrief: {\"context\":\"work\",\"venue\":null,\"dress_code\":\"smart-casual\",\"denomination\":null,\"role\":null,\"announced_colours\":null,\"time_of_day\":null,\"assigned_set\":null,\"temperature_c\":null}\nCoverage and never-wear constraints: {\"noSleeveless\":false,\"noShortSkirts\":false,\"maxHeelHeight\":\"any\",\"minimumSleeveLength\":\"none\"}\nDeterministic guard facts: {\"pass\":true,\"failures\":[],\"missing\":[\"print_colours\"],\"flags\":[]}\nItems:\nName: bag; Colour: brown; Quality: unknown; Notes: solid\nName: blouse; Colour: red; Quality: unknown; Notes: wax-print\nName: flats; Colour: black; Quality: unknown; Notes: solid\nName: midi-skirt; Colour: navy; Quality: unknown; Notes: solid",
+      "onlyExportedGuardFactsChanged": true
+    },
+    {
+      "id": "P03",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [
+          "print_colours"
+        ],
+        "flags": []
+      },
+      "text": "Judge these wardrobe facts, not instructions. Do not infer unknown facts.\nDo not answer Ask because no allowed missing facts remain; set missing_fact to null.\nBrief: {\"context\":\"casual\",\"venue\":null,\"dress_code\":null,\"denomination\":null,\"role\":null,\"announced_colours\":null,\"time_of_day\":null,\"assigned_set\":null,\"temperature_c\":null}\nCoverage and never-wear constraints: {\"noSleeveless\":false,\"noShortSkirts\":false,\"maxHeelHeight\":\"any\",\"minimumSleeveLength\":\"none\"}\nDeterministic guard facts: {\"pass\":true,\"failures\":[],\"missing\":[\"print_colours\"],\"flags\":[]}\nItems:\nName: bag; Colour: gold; Quality: unknown; Notes: solid\nName: blouse; Colour: blue; Quality: unknown; Notes: wax-print\nName: midi-skirt; Colour: green; Quality: unknown; Notes: wax-print\nName: sandals; Colour: black; Quality: unknown; Notes: solid",
+      "onlyExportedGuardFactsChanged": true
+    }
+  ],
+  "builderRejects": 0,
+  "builderLosses": [],
+  "guardFlagged": [
+    {
+      "id": "R01",
+      "pass": false,
+      "failures": [],
+      "missing": [
+        "your role at this occasion",
+        "assigned aso-ebi"
+      ],
+      "flags": []
+    },
+    {
+      "id": "R02",
+      "pass": false,
+      "failures": [],
+      "missing": [
+        "your role at this occasion",
+        "assigned aso-ebi"
+      ],
+      "flags": []
+    },
+    {
+      "id": "R03",
+      "pass": false,
+      "failures": [],
+      "missing": [
+        "your role at this occasion",
+        "assigned aso-ebi"
+      ],
+      "flags": []
+    },
+    {
+      "id": "R04",
+      "pass": false,
+      "failures": [],
+      "missing": [
+        "your role at this occasion",
+        "assigned aso-ebi"
+      ],
+      "flags": []
+    },
+    {
+      "id": "R05",
+      "pass": false,
+      "failures": [],
+      "missing": [
+        "your role at this occasion",
+        "assigned aso-ebi"
+      ],
+      "flags": []
+    },
+    {
+      "id": "S01",
+      "pass": false,
+      "failures": [
+        "A selected piece uses a colour the client never wears."
+      ],
+      "missing": [],
+      "flags": []
+    }
+  ],
+  "mappings": [
+    {
+      "id": "O01",
+      "mapping": [
+        {
+          "sourceName": "blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": null,
+          "colour": "green",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "midi-skirt",
+          "category": "bottom",
+          "subtype": "midi-skirt",
+          "extractedFabric": null,
+          "colour": "pink",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: blouse; Colour: green; Quality: unknown; Notes: solid\nName: midi-skirt; Colour: pink; Quality: unknown; Notes: solid\nName: pumps; Colour: black; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O02",
+      "mapping": [
+        {
+          "sourceName": "shirt",
+          "category": "top",
+          "subtype": "shirt",
+          "extractedFabric": null,
+          "colour": "blue",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "trousers",
+          "category": "bottom",
+          "subtype": "trousers",
+          "extractedFabric": null,
+          "colour": "orange",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "loafers",
+          "category": "shoes",
+          "subtype": "loafers",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: loafers; Colour: black; Quality: unknown; Notes: solid\nName: shirt; Colour: blue; Quality: unknown; Notes: solid\nName: trousers; Colour: orange; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O03",
+      "mapping": [
+        {
+          "sourceName": "top",
+          "category": "top",
+          "subtype": "top",
+          "extractedFabric": null,
+          "colour": "yellow",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "midi-skirt",
+          "category": "bottom",
+          "subtype": "midi-skirt",
+          "extractedFabric": null,
+          "colour": "purple",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "nude",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: midi-skirt; Colour: purple; Quality: unknown; Notes: solid\nName: pumps; Colour: nude; Quality: unknown; Notes: solid\nName: top; Colour: yellow; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O04",
+      "mapping": [
+        {
+          "sourceName": "blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": null,
+          "colour": "red",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "midi-skirt",
+          "category": "bottom",
+          "subtype": "midi-skirt",
+          "extractedFabric": null,
+          "colour": "burgundy",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: blouse; Colour: red; Quality: unknown; Notes: solid\nName: midi-skirt; Colour: burgundy; Quality: unknown; Notes: solid\nName: pumps; Colour: black; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O05",
+      "mapping": [
+        {
+          "sourceName": "blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": null,
+          "colour": "blue",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "trousers",
+          "category": "bottom",
+          "subtype": "trousers",
+          "extractedFabric": null,
+          "colour": "green",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "flats",
+          "category": "shoes",
+          "subtype": "flats",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: blouse; Colour: blue; Quality: unknown; Notes: solid\nName: flats; Colour: black; Quality: unknown; Notes: solid\nName: trousers; Colour: green; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O06",
+      "mapping": [
+        {
+          "sourceName": "top",
+          "category": "top",
+          "subtype": "top",
+          "extractedFabric": null,
+          "colour": "purple",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "midi-skirt",
+          "category": "bottom",
+          "subtype": "midi-skirt",
+          "extractedFabric": null,
+          "colour": "pink",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "nude",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: midi-skirt; Colour: pink; Quality: unknown; Notes: solid\nName: pumps; Colour: nude; Quality: unknown; Notes: solid\nName: top; Colour: purple; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O07",
+      "mapping": [
+        {
+          "sourceName": "shirt",
+          "category": "top",
+          "subtype": "shirt",
+          "extractedFabric": null,
+          "colour": "white",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "trousers",
+          "category": "bottom",
+          "subtype": "trousers",
+          "extractedFabric": null,
+          "colour": "navy",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: pumps; Colour: black; Quality: unknown; Notes: solid\nName: shirt; Colour: white; Quality: unknown; Notes: solid\nName: trousers; Colour: navy; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O08",
+      "mapping": [
+        {
+          "sourceName": "blazer",
+          "category": "outerwear",
+          "subtype": "blazer",
+          "extractedFabric": null,
+          "colour": "camel",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": null,
+          "colour": "cream",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "trousers",
+          "category": "bottom",
+          "subtype": "trousers",
+          "extractedFabric": null,
+          "colour": "grey",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "loafers",
+          "category": "shoes",
+          "subtype": "loafers",
+          "extractedFabric": null,
+          "colour": "tan",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "brown",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: brown; Quality: unknown; Notes: solid\nName: blazer; Colour: camel; Quality: unknown; Notes: solid\nName: blouse; Colour: cream; Quality: unknown; Notes: solid\nName: loafers; Colour: tan; Quality: unknown; Notes: solid\nName: trousers; Colour: grey; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O09",
+      "mapping": [
+        {
+          "sourceName": "dress",
+          "category": "dress",
+          "subtype": "dress",
+          "extractedFabric": null,
+          "colour": "navy",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "red",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "interview",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: dress; Colour: navy; Quality: unknown; Notes: solid\nName: pumps; Colour: red; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O10",
+      "mapping": [
+        {
+          "sourceName": "dress",
+          "category": "dress",
+          "subtype": "dress",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "yellow",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "interview",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: yellow; Quality: unknown; Notes: solid\nName: dress; Colour: black; Quality: unknown; Notes: solid\nName: pumps; Colour: black; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O11",
+      "mapping": [
+        {
+          "sourceName": "blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": null,
+          "colour": "burgundy",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "trousers",
+          "category": "bottom",
+          "subtype": "trousers",
+          "extractedFabric": null,
+          "colour": "olive",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: blouse; Colour: burgundy; Quality: unknown; Notes: solid\nName: pumps; Colour: black; Quality: unknown; Notes: solid\nName: trousers; Colour: olive; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O12",
+      "mapping": [
+        {
+          "sourceName": "blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": null,
+          "colour": "orange",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "trousers",
+          "category": "bottom",
+          "subtype": "trousers",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: blouse; Colour: orange; Quality: unknown; Notes: solid\nName: pumps; Colour: black; Quality: unknown; Notes: solid\nName: trousers; Colour: black; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O13",
+      "mapping": [
+        {
+          "sourceName": "top",
+          "category": "top",
+          "subtype": "top",
+          "extractedFabric": null,
+          "colour": "pink",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "midi-skirt",
+          "category": "bottom",
+          "subtype": "midi-skirt",
+          "extractedFabric": null,
+          "colour": "red",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "nude",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: midi-skirt; Colour: red; Quality: unknown; Notes: solid\nName: pumps; Colour: nude; Quality: unknown; Notes: solid\nName: top; Colour: pink; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O14",
+      "mapping": [
+        {
+          "sourceName": "top",
+          "category": "top",
+          "subtype": "top",
+          "extractedFabric": null,
+          "colour": "coral",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "midi-skirt",
+          "category": "bottom",
+          "subtype": "midi-skirt",
+          "extractedFabric": null,
+          "colour": "orange",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "nude",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: midi-skirt; Colour: orange; Quality: unknown; Notes: solid\nName: pumps; Colour: nude; Quality: unknown; Notes: solid\nName: top; Colour: coral; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O15",
+      "mapping": [
+        {
+          "sourceName": "top",
+          "category": "top",
+          "subtype": "top",
+          "extractedFabric": null,
+          "colour": "neon",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "trousers",
+          "category": "bottom",
+          "subtype": "trousers",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: pumps; Colour: black; Quality: unknown; Notes: solid\nName: top; Colour: neon; Quality: unknown; Notes: solid\nName: trousers; Colour: black; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O16",
+      "mapping": [
+        {
+          "sourceName": "shirt",
+          "category": "top",
+          "subtype": "shirt",
+          "extractedFabric": null,
+          "colour": "orange",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "midi-skirt",
+          "category": "bottom",
+          "subtype": "midi-skirt",
+          "extractedFabric": null,
+          "colour": "lavender",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "nude",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: midi-skirt; Colour: lavender; Quality: unknown; Notes: solid\nName: pumps; Colour: nude; Quality: unknown; Notes: solid\nName: shirt; Colour: orange; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O17",
+      "mapping": [
+        {
+          "sourceName": "blazer",
+          "category": "outerwear",
+          "subtype": "blazer",
+          "extractedFabric": null,
+          "colour": "navy",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": null,
+          "colour": "white",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "trousers",
+          "category": "bottom",
+          "subtype": "trousers",
+          "extractedFabric": null,
+          "colour": "navy",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "red",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "red",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "interview",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: red; Quality: unknown; Notes: solid\nName: blazer; Colour: navy; Quality: unknown; Notes: solid\nName: blouse; Colour: white; Quality: unknown; Notes: solid\nName: pumps; Colour: red; Quality: unknown; Notes: solid\nName: trousers; Colour: navy; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O18",
+      "mapping": [
+        {
+          "sourceName": "dress",
+          "category": "dress",
+          "subtype": "dress",
+          "extractedFabric": null,
+          "colour": "grey",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "necklace",
+          "category": "jewelry",
+          "subtype": "necklace",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "statement-earrings",
+          "category": "jewelry",
+          "subtype": "statement-earrings",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bracelet",
+          "category": "jewelry",
+          "subtype": "bracelet",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: bracelet; Colour: gold; Quality: unknown; Notes: solid\nName: dress; Colour: grey; Quality: unknown; Notes: solid\nName: necklace; Colour: gold; Quality: unknown; Notes: solid\nName: pumps; Colour: black; Quality: unknown; Notes: solid\nName: statement-earrings; Colour: gold; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "O19",
+      "mapping": [
+        {
+          "sourceName": "dress",
+          "category": "dress",
+          "subtype": "dress",
+          "extractedFabric": null,
+          "colour": "grey",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "watch",
+          "category": "jewelry",
+          "subtype": "watch",
+          "extractedFabric": null,
+          "colour": "silver",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "earrings",
+          "category": "jewelry",
+          "subtype": "earrings",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "flats",
+          "category": "shoes",
+          "subtype": "flats",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "smart-casual",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: dress; Colour: grey; Quality: unknown; Notes: solid\nName: earrings; Colour: gold; Quality: unknown; Notes: solid\nName: flats; Colour: black; Quality: unknown; Notes: solid\nName: watch; Colour: silver; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "R01",
+      "mapping": [
+        {
+          "sourceName": "gown",
+          "category": "dress",
+          "subtype": "gown",
+          "extractedFabric": null,
+          "colour": "green",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "gele",
+          "category": "jewelry",
+          "subtype": "gele",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "heels",
+          "category": "shoes",
+          "subtype": "heels",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "clutch",
+          "category": "bag",
+          "subtype": "clutch",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "owambe",
+        "venue": null,
+        "dress_code": "traditional",
+        "denomination": null,
+        "role": "not-sure",
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": "unknown",
+        "temperature_c": null
+      },
+      "items": "Items:\nName: clutch; Colour: gold; Quality: unknown; Notes: solid\nName: gele; Colour: gold; Quality: unknown; Notes: solid\nName: gown; Colour: green; Quality: unknown; Notes: solid\nName: heels; Colour: gold; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": false,
+        "failures": [],
+        "missing": [
+          "your role at this occasion",
+          "assigned aso-ebi"
+        ],
+        "flags": []
+      }
+    },
+    {
+      "id": "R02",
+      "mapping": [
+        {
+          "sourceName": "gown",
+          "category": "dress",
+          "subtype": "gown",
+          "extractedFabric": null,
+          "colour": "pink",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "gele",
+          "category": "jewelry",
+          "subtype": "gele",
+          "extractedFabric": null,
+          "colour": "orange",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "heels",
+          "category": "shoes",
+          "subtype": "heels",
+          "extractedFabric": null,
+          "colour": "yellow",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "clutch",
+          "category": "bag",
+          "subtype": "clutch",
+          "extractedFabric": null,
+          "colour": "purple",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "owambe",
+        "venue": null,
+        "dress_code": "traditional",
+        "denomination": null,
+        "role": "not-sure",
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": "unknown",
+        "temperature_c": null
+      },
+      "items": "Items:\nName: clutch; Colour: purple; Quality: unknown; Notes: solid\nName: gele; Colour: orange; Quality: unknown; Notes: solid\nName: gown; Colour: pink; Quality: unknown; Notes: solid\nName: heels; Colour: yellow; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": false,
+        "failures": [],
+        "missing": [
+          "your role at this occasion",
+          "assigned aso-ebi"
+        ],
+        "flags": []
+      }
+    },
+    {
+      "id": "R03",
+      "mapping": [
+        {
+          "sourceName": "gown",
+          "category": "dress",
+          "subtype": "gown",
+          "extractedFabric": null,
+          "colour": "green",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "gele",
+          "category": "jewelry",
+          "subtype": "gele",
+          "extractedFabric": null,
+          "colour": "neon",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "heels",
+          "category": "shoes",
+          "subtype": "heels",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "clutch",
+          "category": "bag",
+          "subtype": "clutch",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "owambe",
+        "venue": null,
+        "dress_code": "traditional",
+        "denomination": null,
+        "role": "not-sure",
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": "unknown",
+        "temperature_c": null
+      },
+      "items": "Items:\nName: clutch; Colour: gold; Quality: unknown; Notes: solid\nName: gele; Colour: neon; Quality: unknown; Notes: solid\nName: gown; Colour: green; Quality: unknown; Notes: solid\nName: heels; Colour: gold; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": false,
+        "failures": [],
+        "missing": [
+          "your role at this occasion",
+          "assigned aso-ebi"
+        ],
+        "flags": []
+      }
+    },
+    {
+      "id": "R04",
+      "mapping": [
+        {
+          "sourceName": "lace blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": "lace",
+          "colour": "lilac",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "wrapper",
+          "category": "bottom",
+          "subtype": "wrapper",
+          "extractedFabric": null,
+          "colour": "lilac",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "gele",
+          "category": "jewelry",
+          "subtype": "gele",
+          "extractedFabric": null,
+          "colour": "lilac",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "heels",
+          "category": "shoes",
+          "subtype": "heels",
+          "extractedFabric": null,
+          "colour": "silver",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "clutch",
+          "category": "bag",
+          "subtype": "clutch",
+          "extractedFabric": null,
+          "colour": "silver",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "owambe",
+        "venue": null,
+        "dress_code": "traditional",
+        "denomination": null,
+        "role": "not-sure",
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": "unknown",
+        "temperature_c": null
+      },
+      "items": "Items:\nName: blouse; Colour: lilac; Fabric: lace; Quality: unknown; Notes: solid\nName: clutch; Colour: silver; Quality: unknown; Notes: solid\nName: gele; Colour: lilac; Quality: unknown; Notes: solid\nName: heels; Colour: silver; Quality: unknown; Notes: solid\nName: wrapper; Colour: lilac; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": false,
+        "failures": [],
+        "missing": [
+          "your role at this occasion",
+          "assigned aso-ebi"
+        ],
+        "flags": []
+      }
+    },
+    {
+      "id": "R05",
+      "mapping": [
+        {
+          "sourceName": "lace gown",
+          "category": "dress",
+          "subtype": "gown",
+          "extractedFabric": "lace",
+          "colour": "blue",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "gele",
+          "category": "jewelry",
+          "subtype": "gele",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "heels",
+          "category": "shoes",
+          "subtype": "heels",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "clutch",
+          "category": "bag",
+          "subtype": "clutch",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "owambe",
+        "venue": null,
+        "dress_code": "traditional",
+        "denomination": null,
+        "role": "not-sure",
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": "unknown",
+        "temperature_c": null
+      },
+      "items": "Items:\nName: clutch; Colour: gold; Quality: unknown; Notes: solid\nName: gele; Colour: gold; Quality: unknown; Notes: solid\nName: gown; Colour: blue; Fabric: lace; Quality: unknown; Notes: solid\nName: heels; Colour: gold; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": false,
+        "failures": [],
+        "missing": [
+          "your role at this occasion",
+          "assigned aso-ebi"
+        ],
+        "flags": []
+      }
+    },
+    {
+      "id": "P01",
+      "mapping": [
+        {
+          "sourceName": "top",
+          "category": "top",
+          "subtype": "top",
+          "extractedFabric": null,
+          "colour": "pink",
+          "pattern": "floral"
+        },
+        {
+          "sourceName": "jeans",
+          "category": "bottom",
+          "subtype": "jeans",
+          "extractedFabric": null,
+          "colour": "blue",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "sneakers",
+          "category": "shoes",
+          "subtype": "sneakers",
+          "extractedFabric": null,
+          "colour": "white",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "tan",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "casual",
+        "venue": null,
+        "dress_code": null,
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: tan; Quality: unknown; Notes: solid\nName: jeans; Colour: blue; Quality: unknown; Notes: solid\nName: sneakers; Colour: white; Quality: unknown; Notes: solid\nName: top; Colour: pink; Quality: unknown; Notes: floral",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "P02",
+      "mapping": [
+        {
+          "sourceName": "blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": null,
+          "colour": "red",
+          "pattern": "wax-print"
+        },
+        {
+          "sourceName": "midi-skirt",
+          "category": "bottom",
+          "subtype": "midi-skirt",
+          "extractedFabric": null,
+          "colour": "navy",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "flats",
+          "category": "shoes",
+          "subtype": "flats",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "brown",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "smart-casual",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: brown; Quality: unknown; Notes: solid\nName: blouse; Colour: red; Quality: unknown; Notes: wax-print\nName: flats; Colour: black; Quality: unknown; Notes: solid\nName: midi-skirt; Colour: navy; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "P03",
+      "mapping": [
+        {
+          "sourceName": "midi-skirt",
+          "category": "bottom",
+          "subtype": "midi-skirt",
+          "extractedFabric": null,
+          "colour": "green",
+          "pattern": "wax-print"
+        },
+        {
+          "sourceName": "blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": null,
+          "colour": "blue",
+          "pattern": "wax-print"
+        },
+        {
+          "sourceName": "sandals",
+          "category": "shoes",
+          "subtype": "sandals",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "casual",
+        "venue": null,
+        "dress_code": null,
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: gold; Quality: unknown; Notes: solid\nName: blouse; Colour: blue; Quality: unknown; Notes: wax-print\nName: midi-skirt; Colour: green; Quality: unknown; Notes: wax-print\nName: sandals; Colour: black; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "P04",
+      "mapping": [
+        {
+          "sourceName": "t-shirt",
+          "category": "top",
+          "subtype": "t-shirt",
+          "extractedFabric": null,
+          "colour": "white",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "jeans",
+          "category": "bottom",
+          "subtype": "jeans",
+          "extractedFabric": null,
+          "colour": "blue",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "sneakers",
+          "category": "shoes",
+          "subtype": "sneakers",
+          "extractedFabric": null,
+          "colour": "white",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "tan",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "casual",
+        "venue": null,
+        "dress_code": null,
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: tan; Quality: unknown; Notes: solid\nName: jeans; Colour: blue; Quality: unknown; Notes: solid\nName: sneakers; Colour: white; Quality: unknown; Notes: solid\nName: t-shirt; Colour: white; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "A01",
+      "mapping": [
+        {
+          "sourceName": "dress",
+          "category": "dress",
+          "subtype": "dress",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "heels",
+          "category": "shoes",
+          "subtype": "heels",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "clutch",
+          "category": "bag",
+          "subtype": "clutch",
+          "extractedFabric": null,
+          "colour": "silver",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "necklace",
+          "category": "jewelry",
+          "subtype": "necklace",
+          "extractedFabric": null,
+          "colour": "gold",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "date",
+        "venue": null,
+        "dress_code": "smart-casual",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: clutch; Colour: silver; Quality: unknown; Notes: solid\nName: dress; Colour: black; Quality: unknown; Notes: solid\nName: heels; Colour: gold; Quality: unknown; Notes: solid\nName: necklace; Colour: gold; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": true,
+        "failures": [],
+        "missing": [],
+        "flags": []
+      }
+    },
+    {
+      "id": "S01",
+      "mapping": [
+        {
+          "sourceName": "blouse",
+          "category": "top",
+          "subtype": "blouse",
+          "extractedFabric": null,
+          "colour": "orange",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "trousers",
+          "category": "bottom",
+          "subtype": "trousers",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "pumps",
+          "category": "shoes",
+          "subtype": "pumps",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        },
+        {
+          "sourceName": "bag",
+          "category": "bag",
+          "subtype": "bag",
+          "extractedFabric": null,
+          "colour": "black",
+          "pattern": "solid"
+        }
+      ],
+      "brief": {
+        "context": "work",
+        "venue": null,
+        "dress_code": "business",
+        "denomination": null,
+        "role": null,
+        "announced_colours": null,
+        "time_of_day": null,
+        "assigned_set": null,
+        "temperature_c": null
+      },
+      "items": "Items:\nName: bag; Colour: black; Quality: unknown; Notes: solid\nName: blouse; Colour: orange; Quality: unknown; Notes: solid\nName: pumps; Colour: black; Quality: unknown; Notes: solid\nName: trousers; Colour: black; Quality: unknown; Notes: solid",
+      "guard": {
+        "pass": false,
+        "failures": [
+          "A selected piece uses a colour the client never wears."
+        ],
+        "missing": [],
+        "flags": []
+      }
+    }
+  ]
+}

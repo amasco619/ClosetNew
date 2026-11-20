@@ -1,0 +1,38 @@
+[
+  {
+    "look_id": "O06",
+    "prompt": "frozen",
+    "run": 2,
+    "variant": "main",
+    "rawResponse": "{\"verdict\":\"Ask\",\"reason\":\"Which specific denomination of church is this service for?\",\"missing_fact\":null}",
+    "finishReason": "STOP",
+    "cause": "Ask requires an allowed, non-null missing_fact; model returned null"
+  },
+  {
+    "look_id": "R01",
+    "prompt": "frozen",
+    "run": 1,
+    "variant": "main",
+    "rawResponse": "{\"verdict\":\"Ask\",\"reason\":\"Her role at this occasion is not stated.\",\"missing_fact\":null}",
+    "finishReason": "STOP",
+    "cause": "Ask requires an allowed, non-null missing_fact; model returned null"
+  },
+  {
+    "look_id": "R01",
+    "prompt": "frozen",
+    "run": 2,
+    "variant": "main",
+    "rawResponse": "{\"verdict\":\"Ask\",\"reason\":\"Which role are you filling at this owambe?\",\"missing_fact\":null}",
+    "finishReason": "STOP",
+    "cause": "Ask requires an allowed, non-null missing_fact; model returned null"
+  },
+  {
+    "look_id": "R04",
+    "prompt": "frozen",
+    "run": 1,
+    "variant": "main",
+    "rawResponse": "{\"verdict\":\"Ask\",\"reason\":\"Which role are you playing at this owambe?\",\"missing_fact\":null}",
+    "finishReason": "STOP",
+    "cause": "Ask requires an allowed, non-null missing_fact; model returned null"
+  }
+]

@@ -1331,3 +1331,45 @@ mtime_ms = 1794872945462
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/afd29f4f-726c-4be8-ad95-6fb01259c0cd/987ccba7-9fcb-4496-a14b-5679ce2dec42"
 storage_version_token = "1794872962567825"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "Brs5OFKxfBlVJFLWs_7wz"
+uri = "file://docs/reports/judge-experiment/r27-probe.csv"
+type = "table"
+title = "R-27 main probe — 120 rows"
+description = "Raw results for both prompts, 30 looks and two repeats. No floor or accuracy scoring."
+logical_id = "0f01df76-1bfc-40b4-80b1-6c26346d18d3"
+content_hash = "sha256:a9b56a973dfb2512a283b4bffc589913947c1a406ca3fd0afb575be64e5b051a"
+size = 17671
+mtime_ms = 1795185014393
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/0f01df76-1bfc-40b4-80b1-6c26346d18d3/99a57c4e-9c90-4df4-b003-b58adcc54bd2"
+storage_version_token = "1795185086905639"
+content_type = "text/csv"
+
+[[outputs]]
+id = "nYVK0WBKabT7tizvtC4Wr"
+uri = "file://docs/reports/judge-experiment/r27-probe-r29-guard.csv"
+type = "table"
+title = "R-27 guard simulation — 12 rows"
+description = "Evaluation-only R-29 guard simulation for P01, P02 and P03, separately labelled."
+logical_id = "06dadeb4-23f8-4403-8857-d52007ff76ab"
+content_hash = "sha256:26be0fca1dd56fd02c7f392f67689fb432d7db7b1d45fded792472125dc95ecc"
+size = 2366
+mtime_ms = 1795185014398
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/06dadeb4-23f8-4403-8857-d52007ff76ab/c3baf21d-4ff0-4a3e-83ef-5377db667cf4"
+storage_version_token = "1795185087631156"
+content_type = "text/csv"
+
+[[outputs]]
+id = "_4paJ9LM_vE1svOvdebsQ"
+uri = "file://docs/reports/judge-experiment/r27/r27-probe-report.md"
+type = "text"
+title = "R-27 full probe report"
+description = "Prompt hashes, latency, token costs, repeat differences, failures, input mappings and scope verification."
+logical_id = "1a7f7bbe-9c62-4e97-99a1-daa05a4b06c3"
+content_hash = "sha256:1de5b17a959622f39335a83c19fa31b0ac4128913b01baeeda66d1bb3cfc2c60"
+size = 9418
+mtime_ms = 1795185014404
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/1a7f7bbe-9c62-4e97-99a1-daa05a4b06c3/6b3f189f-d61b-483f-b75c-2eb68a51958e"
+storage_version_token = "1795185088325859"
+content_type = "text/markdown"

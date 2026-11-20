@@ -1,4 +1,12 @@
-# R-27 preflight — generation paused
+# R-27 preflight history
+
+## Approved run
+
+The user subsequently approved **132 generation calls within US$0.60**.
+The revised 30-look main sweep and the separate P01/P02/P03 diagnostic variant
+completed all 132 calls under that approval. The paused states below are
+historical preflight findings, not the latest execution status. Final results
+are in `r27-probe-report.md` in this directory.
 
 ## Update after the input decisions
 
