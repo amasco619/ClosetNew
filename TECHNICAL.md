@@ -4125,3 +4125,23 @@ hem on a mini-labelled garment without a hem fact; that guard change is deferred
 to Judge v2.** `scripts/check-r22-payloads.ts` compares the entire production
 body, including guard facts: all 108 full/fabric-stripped Set 4A/4B bodies stayed
 byte-identical. The 204-row offline floor rerun changed no verdicts.
+
+### Confirmed co-ords in Check my look
+
+Check my look offers authenticated users an optional top/bottom co-ord link.
+Matching non-solid patterns prompt; solid pairs require the same non-neutral
+colour and known fabric. Neutral solids do not prompt. Manual linking is always
+available for a selected top and bottom once membership has loaded. Yes uses
+the existing ownership-checked `create_garment_group` RPC with
+`coordinated_set` / `user_confirmed`; no new column, JSON key or migration.
+No is remembered locally per account and pair across sheet/app restarts.
+Failed saves display a retry message and never mark the pair confirmed.
+
+The judge input exporter collapses only fully selected, confirmed two-member
+top/bottom groups into a composite line, preserving each member's allowlisted
+facts and transient coverage answers. The typed model-facing guard fact
+`confirmedCoOrdSet: true` is emitted only for these pairs, without IDs.
+Incomplete, inferred, rejected, layered and multi-item groups remain separate.
+There is no print-colour collection or export in this change. The daily engine,
+local verdict logic, frozen prompt and floor are unchanged. The 108 stored
+Set 4 request bodies contain no confirmed co-ords and remain byte-identical.

@@ -73,7 +73,7 @@ const modules: Record<string, string> = {
   '@/lib/responsive': `export const rs=x=>x;`,
   '@/constants/weather': `export const defaultTempUnit=()=>'C';export {formatTemp,formatTempValue} from '${path.join(process.cwd(), 'constants/weatherPure.ts')}';`,
   '@/contexts/AppContext': `export const useApp=()=>globalThis.__traditionalUi.state();`,
-  '@/lib/database': `export const getGarmentGroups=async()=>[];`,
+  '@/lib/database': `export const getGarmentGroups=async()=>[]; export const createGarmentGroup=async()=>{throw Error('Unexpected co-ord save')};`,
 };
 const plugin: Plugin = { name: 'traditional-native-boundaries', setup(bundle) {
   bundle.onResolve({ filter: /.*/ }, args => Object.hasOwn(modules, args.path)

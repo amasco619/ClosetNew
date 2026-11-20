@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
 import CheckLookFeedback from '@/components/CheckLookFeedback';
+import { CoOrdLinkControls } from '@/components/CoOrdLinkControls';
 import type {
   Constraints, GarmentGroup, OccasionTag, WardrobeItem,
 } from '@/constants/types';
@@ -57,6 +58,8 @@ export interface CheckMyLookSheetProps {
   onRetryMembership(): void;
   onUpgrade(): void;
   onClearResult(): void;
+  coOrdOwnerId?: string;
+  onLinkCoOrd?(top: WardrobeItem, bottom: WardrobeItem): Promise<void>;
 }
 
 type SlotKey = 'dress' | 'top' | 'bottom' | 'shoes' | 'layer' | 'bag' | 'jewellery' | 'headwear';
@@ -219,6 +222,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const [temperatureOverride, setTemperatureOverride] = useState<string | null>(null);
   const [activeSlot, setActiveSlot] = useState<SlotKey | null>(null);
   const [churchFactAnswers, setChurchFactAnswers] = useState<Record<string, ChurchFactAnswers>>({});
+  const [linkingCoOrd, setLinkingCoOrd] = useState(false);
 
   const selectedIds = useMemo(
     () => SLOT_CONFIG.map(slot => selection[slot.key])
@@ -428,7 +432,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     });
   };
 
-  const checkDisabled = props.membershipLoading || props.membershipUnavailable ||
+  const checkDisabled = linkingCoOrd || props.membershipLoading || props.membershipUnavailable ||
     props.allowanceLoading || props.checking ||
     !hasBaseLook || !validTemperature || !requiredBriefChosen;
   const renderChoiceField = (
@@ -955,6 +959,21 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   </View>
                 );
               })}
+
+              {props.coOrdOwnerId && props.onLinkCoOrd && !props.checking && (
+                <CoOrdLinkControls
+                  key={props.coOrdOwnerId}
+                  ownerId={props.coOrdOwnerId}
+                  items={selectedItems}
+                  groups={props.groups}
+                  onLink={async (top, bottom) => {
+                    setLinkingCoOrd(true);
+                    try { await props.onLinkCoOrd!(top, bottom); }
+                    finally { setLinkingCoOrd(false); }
+                  }}
+                  onChanged={props.onClearResult}
+                />
+              )}
 
               <View style={styles.divider} />
               <Text style={styles.sectionTitle}>Where are you wearing it?</Text>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { GarmentGroup, WardrobeItem } from "../constants/types";
+import { confirmedCoOrdPairs } from "../lib/coOrdSets";
 import {
   ALL_FITS, ALL_NECKLINES, ALL_PATTERNS, ALL_SLEEVES,
 } from "../constants/types";
@@ -223,7 +224,7 @@ export function exportJudgeItem(item: WardrobeItem, facts?: CheckLookGarmentFact
 function exportJudgeItemWithUnmatchedColour(
   item: WardrobeItem,
   facts?: CheckLookGarmentFacts,
-): { text: string; unmatchedColours: string[] } {
+): { text: string; unmatchedColours: string[]; name: string; colour: string; fabric: string | undefined; notes: string } {
   const name = allowedSafeToken(item.subType, SAFE_JUDGE_SUBTYPES)
     ?? allowed(item.category, ["top", "bottom", "dress", "outerwear", "shoes", "bag", "jewelry"])
     ?? "unknown garment";
@@ -246,10 +247,12 @@ function exportJudgeItemWithUnmatchedColour(
   return {
     text: `Name: ${name}; Colour: ${colour.value}; ${fabric ? `Fabric: ${fabric}; ` : ""}Quality: unknown; Notes: ${notes.join(", ") || "unknown"}`,
     unmatchedColours: colour.unmatched,
+    name, colour: colour.value, fabric: fabric ?? undefined, notes: notes.join(", ") || "unknown",
   };
 }
 
-export function judgeGuard(request: JudgeRequest, items: WardrobeItem[], groups: GarmentGroup[], constraints: SleeveConstraints) {
+export function judgeGuard(request: JudgeRequest, items: WardrobeItem[], groups: GarmentGroup[], constraints: SleeveConstraints):
+  ReturnType<typeof guardCheckLook> & { flags: string[]; confirmedCoOrdSet?: true } {
   const result = guardCheckLook({ ...request, items, groups, constraints });
   const flags: string[] = [];
   if (request.brief.context === "church" && request.brief.denomination === "pentecostal") {
@@ -265,7 +268,8 @@ export function judgeGuard(request: JudgeRequest, items: WardrobeItem[], groups:
     }
   }
   result.pass = !result.failures.length && !result.missing.length;
-  return { ...result, flags };
+  const pairs = confirmedCoOrdPairs(items.filter(item => request.selection.itemIds.includes(item.id)), groups);
+  return { ...result, flags, ...(pairs.length ? { confirmedCoOrdSet: true as const } : {}) };
 }
 
 export function exportJudgeText(
@@ -286,12 +290,23 @@ export function exportJudgeText(
     exported.unmatchedColours.forEach(recordUnmatchedColour);
     return exported.text;
   }).sort();
-  const selectedItemText = request.selection.itemIds.map(id => items.find(item => item.id === id)!)
-    .map(item => {
-      const exported = exportJudgeItemWithUnmatchedColour(item, request.garmentFacts?.[item.id]);
-      exported.unmatchedColours.forEach(recordUnmatchedColour);
-      return exported.text;
-    }).sort();
+  const selectedItems = request.selection.itemIds.map(id => items.find(item => item.id === id)!);
+  const pairs = confirmedCoOrdPairs(selectedItems, groups);
+  const pairedIds = new Set(pairs.flat().map(item => item.id));
+  const exportItem = (item: WardrobeItem) => {
+    const exported = exportJudgeItemWithUnmatchedColour(item, request.garmentFacts?.[item.id]);
+    exported.unmatchedColours.forEach(recordUnmatchedColour);
+    return exported;
+  };
+  const selectedItemText = [
+    ...selectedItems.filter(item => !pairedIds.has(item.id)).map(item => exportItem(item).text),
+    ...pairs.map(([top, bottom]) => {
+      const a = exportItem(top), b = exportItem(bottom);
+      return `Name: confirmed co-ord set; Colour: top ${a.colour}, bottom ${b.colour}; ` +
+        `Fabric: top ${a.fabric ?? "unknown"}, bottom ${b.fabric ?? "unknown"}; Quality: unknown; ` +
+        `Notes: top ${a.name} (${a.notes}), bottom ${b.name} (${b.notes}), matching set confirmed`;
+    }),
+  ].sort();
   const safeBrief = {
     context: contextSchema.parse(brief.context),
     venue: allowed(brief.venue, venueSchema.options) ?? null,

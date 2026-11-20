@@ -105,7 +105,7 @@ const mocks: Record<string, string> = {
   '../../lib/responsive': `export const rs=x=>x;`, '@/lib/responsive': `export const rs=x=>x;`,
   '@/constants/weather': `export const defaultTempUnit=()=>'C';export {formatTemp,formatTempValue} from '${path.join(process.cwd(), 'constants/weatherPure.ts')}';`,
   '@/contexts/AppContext': `export const useApp=()=>globalThis.__conciergeUi.state();`,
-  '@/lib/database': `export const getGarmentGroups=async()=>[];`,
+  '@/lib/database': `export const getGarmentGroups=async()=>[]; export const createGarmentGroup=async()=>{throw Error('Unexpected co-ord save')};`,
 };
 const plugin: Plugin = { name: 'concierge-native-fixtures', setup(bundle) {
   bundle.onResolve({ filter: /.*/ }, args => Object.hasOwn(mocks, args.path) ? { path: args.path, namespace: 'fixture' } : undefined);

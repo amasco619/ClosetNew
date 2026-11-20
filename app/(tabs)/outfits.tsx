@@ -28,7 +28,7 @@ import { defaultTempUnit, formatTemp, formatTempValue } from '@/constants/weathe
 import { wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { usesConfirmedCoordinatedSet } from '../../lib/stylingRelationships';
 import { filterLastAddedSuggestions } from '../../lib/lastAddedSuggestions';
-import { getGarmentGroups } from '@/lib/database';
+import { createGarmentGroup, getGarmentGroups } from '@/lib/database';
 import { CHECK_LOOK_FREE_VERDICTS_PER_DAY } from '../../constants/checkLookConfig';
 import { consumeCheckLookAllowance } from '../../lib/checkLookAllowance';
 import { evaluateCheckLook, isValidCheckLookSelection } from '../../lib/checkLook';
@@ -968,6 +968,18 @@ export default function OutfitsScreen() {
         membershipLoading={checkLookMembershipLoading}
         membershipUnavailable={checkLookMembershipUnavailable}
         groups={checkLookGroups ?? []}
+        coOrdOwnerId={isAuthenticated && !checkLookMembershipLoading && !checkLookMembershipUnavailable
+          ? authenticatedUserId ?? undefined : undefined}
+        onLinkCoOrd={async (top, bottom) => {
+          const ownerId = authenticatedUserId;
+          if (!ownerId || checkLookOwnerRef.current !== ownerId) throw new Error('Account changed');
+          const group = await createGarmentGroup({
+            relationshipType: 'coordinated_set', confirmationStatus: 'user_confirmed',
+          }, [top.id, bottom.id]);
+          if (checkLookOwnerRef.current === ownerId && checkLookVisibleRef.current) {
+            setCheckLookGroups(current => [...(current ?? []), group]);
+          }
+        }}
         constraints={profile?.constraints}
         weatherTemperatureC={weather?.currentTempC}
         checking={checkLookChecking}

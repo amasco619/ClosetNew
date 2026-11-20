@@ -8,6 +8,7 @@ import type { WardrobeItem } from '../constants/types';
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const mocks: Record<string, string> = {
+  '@react-native-async-storage/async-storage': `export default {getItem:async()=>null,setItem:async()=>{}};`,
   '@expo/vector-icons': `import React from 'react'; export const Feather=props=>React.createElement('Icon',props);`,
   './query-client': `export class ApiRequestError extends Error {}
     export const authenticatedApiRequest=()=>{throw Error('Unexpected feedback request')};`,

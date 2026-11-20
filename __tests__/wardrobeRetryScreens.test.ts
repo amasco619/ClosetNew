@@ -127,7 +127,7 @@ const hostMocks: Record<string, string> = {
   '@/contexts/AppContext': `export const useApp=()=>globalThis.__wardrobeRetryUi.state();`,
   '@/contexts/LuxuryFeedbackContext': `export const useToast=()=>({show:()=>{}});`,
   '@/components/CheckMyLookSheet': `export const CheckMyLookSheet=()=>null;`,
-  '@/lib/database': `export const getGarmentGroups=async()=>[];`,
+  '@/lib/database': `export const getGarmentGroups=async()=>[]; export const createGarmentGroup=async()=>{throw Error('Unexpected co-ord save')};`,
   '@/constants/colors': `export default new Proxy({}, {get:()=> '#555'});`,
   '@/constants/weather': `export const defaultTempUnit=()=>'C',formatTemp=()=>'',formatTempValue=()=>'';`,
   '@/constants/wardrobeBlueprint': `export const countRecommendedOutfits=()=>0;`,
