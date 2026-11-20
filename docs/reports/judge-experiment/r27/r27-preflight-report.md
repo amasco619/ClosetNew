@@ -1,5 +1,38 @@
 # R-27 preflight — generation paused
 
+## Update after the input decisions
+
+The user approved an evaluation-only revised input:
+`probe-looks-revised.json` in this directory. The original attachment remains
+unchanged.
+
+- Replaced `skirt` with `midi-skirt` only in O01, O03, O04, O06, O13, O14, O16,
+  P02 and P03. This length is user-supplied, not inferred by the harness.
+- Replaced A01's dress code `smart` with `smart-casual`, as approved.
+- Revised input SHA-256:
+  `c1e52aeb73aed6874ec74507a5983cf2fb8dfcd67dca5f6c754af6793d078ff9`.
+- All 30 revised looks passed schema, selection and exported-fact preflight,
+  with no remaining garment information loss. The generic-skirt exporter finding
+  below remains unfixed in production.
+- Main-run user text remains exactly the production export. The candidate and
+  frozen system prompts remain byte-identical to their attachments.
+- Prepared an additional variant only for P01, P02 and P03, labelled
+  `evaluation-only: simulates the R-29 guard`. Its sole user-text change is the
+  exported guard's `missing` array becoming `["print_colours"]`; equality checks
+  prove that Items, Brief and every other line remain unchanged.
+- Important: the existing `missingFactsFromGuard` does not recognise literal
+  `print_colours`. Consequently the separate exported instruction still says
+  "Do not answer Ask because no allowed missing facts remain; set missing_fact
+  to null." This remains untouched, as requested. The synthetic variant changes
+  only `missing`, not the original `pass` boolean.
+- The main run requires 120 calls. Adding three looks × two prompts × two
+  repeat runs requires 12 more, or 132 in total. Generation is paused pending
+  explicit resolution of the original 120-call hard cap. The US$0.60 cap
+  remains unchanged. Zero generation or token-counter calls have been made.
+- All 53 frozen checksums passed again after preparing the revised inputs.
+
+## Initial preflight findings (before those decisions)
+
 No generation or token-counter calls were made. Cost: **US$0.00**.
 The production files, settings and attached inputs were not changed.
 All 53 frozen checksums passed before and after preflight, as did the benchmark

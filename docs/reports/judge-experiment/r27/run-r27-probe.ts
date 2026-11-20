@@ -6,10 +6,10 @@ import {
   exportJudgeText, judgeGuard, judgeRequestSchema, profileJudgeConstraints, SAFE_JUDGE_SUBTYPES,
 } from "../../../../server/checkLookJudgeInput";
 import {
-  buildJudgeBody, judgeModel, judgeSchema, MISSING_FACTS, missingFactsFromGuard,
+  buildJudgeBody, judgeModel, judgeSchema, missingFactsFromGuard,
   parseJudgeResponse, type MissingFact,
 } from "../../../../server/checkLookJudge";
-import { CHECK_LOOK_PROMPT, CHECK_LOOK_PROMPT_HASH } from "../../../../server/checkLookPrompt";
+import { CHECK_LOOK_PROMPT } from "../../../../server/checkLookPrompt";
 import { isValidCheckLookSelection } from "../../../../lib/checkLook";
 import type { WardrobeItem } from "../../../../constants/types";
 
@@ -19,6 +19,10 @@ const INPUT = path.join(ROOT, "attached_assets/probe-looks-structured_1795182180
 const FROZEN_ATTACHMENT = path.join(ROOT, "attached_assets/judge-prompt-frozen-arm-b-v1_1795182167554.txt");
 const V2A_ATTACHMENT = path.join(ROOT, "attached_assets/judge-prompt-v2a-draft1_1795182167554.txt");
 const V2A_COPY = path.join(OUT, "v2a-draft1-system.txt");
+const REVISED_INPUT = path.join(OUT, "probe-looks-revised.json");
+const SKIRT_SUBSTITUTIONS = ["O01", "O03", "O04", "O06", "O13", "O14", "O16", "P02", "P03"] as const;
+const PRINT_VARIANT_LOOKS = ["P01", "P02", "P03"] as const;
+const PRINT_VARIANT_LABEL = "evaluation-only: simulates the R-29 guard";
 const CSV_PATH = path.join(OUT, "r27-probe.csv");
 const LOG_PATH = path.join(OUT, "r27-probe.jsonl");
 const REPORT_PATH = path.join(OUT, "r27-probe-report.md");
@@ -56,6 +60,7 @@ const CATEGORY_SUBTYPE: Record<string, { category: WardrobeItem["category"]; sub
   top: { category: "top", subType: "top" },
   "t-shirt": { category: "top", subType: "t-shirt" },
   skirt: { category: "bottom", subType: "skirt" },
+  "midi-skirt": { category: "bottom", subType: "midi-skirt" },
   trousers: { category: "bottom", subType: "trousers" },
   jeans: { category: "bottom", subType: "jeans" },
   wrapper: { category: "bottom", subType: "wrapper" },
@@ -247,6 +252,34 @@ function percentile(values: number[], p: number): number | null {
   return sorted[Math.ceil(sorted.length * p) - 1] ?? null;
 }
 
+function reviseApprovedInput(original: SourceLook[]): SourceLook[] {
+  const revised = structuredClone(original);
+  for (const id of SKIRT_SUBSTITUTIONS) {
+    const look = revised.find(entry => entry.id === id);
+    const skirts = look?.items.filter(item => item.name === "skirt") ?? [];
+    if (skirts.length !== 1) throw new Error(`${id}: expected exactly one generic skirt to substitute`);
+    skirts[0].name = "midi-skirt";
+  }
+  const a01 = revised.find(look => look.id === "A01");
+  if (a01?.brief.dress_code !== "smart") throw new Error("A01: expected smart before approved conversion");
+  a01.brief.dress_code = "smart-casual";
+  return revised;
+}
+
+function preparePrintVariant(look: ReturnType<typeof prepare>) {
+  if (!(PRINT_VARIANT_LOOKS as readonly string[]).includes(look.id)) {
+    throw new Error(`${look.id}: print-colour variant is not authorised`);
+  }
+  const guard = { ...look.guard, missing: ["print_colours"] };
+  const text = exportJudgeText(look.request, look.items, [], look.constraints, guard);
+  const expected = look.text.replace(
+    `Deterministic guard facts: ${JSON.stringify(look.guard)}`,
+    `Deterministic guard facts: ${JSON.stringify(guard)}`,
+  );
+  if (text !== expected) throw new Error(`${look.id}: variant altered text outside exported guard facts`);
+  return { ...look, guard, text, variant: PRINT_VARIANT_LABEL };
+}
+
 async function countPromptTokens(body: any, headers: Record<string, string>): Promise<number> {
   const response = await axios.post(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:countTokens`,
@@ -262,7 +295,9 @@ async function countPromptTokens(body: any, headers: Record<string, string>): Pr
 async function main() {
   mkdirSync(OUT, { recursive: true });
   const inputText = readFileSync(INPUT, "utf8");
-  const source: SourceLook[] = JSON.parse(inputText);
+  const source = reviseApprovedInput(JSON.parse(inputText) as SourceLook[]);
+  const revisedInputText = `${JSON.stringify(source, null, 2)}\n`;
+  writeFileSync(REVISED_INPUT, revisedInputText);
   const frozenAttachment = readFileSync(FROZEN_ATTACHMENT, "utf8");
   const frozenHash = hash(frozenAttachment);
   if (frozenHash !== EXPECTED_FROZEN_HASH ||
@@ -283,6 +318,8 @@ async function main() {
     throw new Error("Expected 30 unique structured looks");
   }
   const prepared = source.map(prepare);
+  const printVariants = prepared.filter(look =>
+    (PRINT_VARIANT_LOOKS as readonly string[]).includes(look.id)).map(preparePrintVariant);
   const prompts = [
     { name: "frozen", text: CHECK_LOOK_PROMPT, hash: frozenHash },
     { name: "v2a-draft1", text: candidatePrompt, hash: candidateHash },
@@ -296,8 +333,16 @@ async function main() {
     guard: look.guard,
   }));
   const preflight = {
-    inputHash: hash(inputText), frozenHash, candidateHash, requestedModel: MODEL,
+    inputHash: hash(inputText), revisedInputHash: hash(revisedInputText),
+    approvedSubstitutions: { skirtToMidiSkirt: SKIRT_SUBSTITUTIONS, smartToSmartCasual: "A01" },
+    frozenHash, candidateHash, requestedModel: MODEL,
     lookCount: prepared.length, generationCallsPlanned: 120,
+    additionalVariantCallsPlanned: printVariants.length * prompts.length * 2,
+    printVariantLabel: PRINT_VARIANT_LABEL,
+    printVariants: printVariants.map(look => ({
+      id: look.id, guard: look.guard, text: look.text,
+      onlyExportedGuardFactsChanged: true,
+    })),
     builderRejects: prepared.filter(look => look.builderLosses.length).length,
     builderLosses: prepared.flatMap(look => look.builderLosses.map(loss => ({ id: look.id, ...loss }))),
     guardFlagged: prepared.filter(look =>

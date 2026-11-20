@@ -1,0 +1,1192 @@
+[
+  {
+    "id": "O01",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "blouse",
+        "colour": "green",
+        "pattern": "solid"
+      },
+      {
+        "name": "midi-skirt",
+        "colour": "pink",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O02",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "shirt",
+        "colour": "blue",
+        "pattern": "solid"
+      },
+      {
+        "name": "trousers",
+        "colour": "orange",
+        "pattern": "solid"
+      },
+      {
+        "name": "loafers",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O03",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "top",
+        "colour": "yellow",
+        "pattern": "solid"
+      },
+      {
+        "name": "midi-skirt",
+        "colour": "purple",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "nude",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O04",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "blouse",
+        "colour": "red",
+        "pattern": "solid"
+      },
+      {
+        "name": "midi-skirt",
+        "colour": "burgundy",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O05",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "blouse",
+        "colour": "blue",
+        "pattern": "solid"
+      },
+      {
+        "name": "trousers",
+        "colour": "green",
+        "pattern": "solid"
+      },
+      {
+        "name": "flats",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O06",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "top",
+        "colour": "purple",
+        "pattern": "solid"
+      },
+      {
+        "name": "midi-skirt",
+        "colour": "pink",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "nude",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O07",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "shirt",
+        "colour": "white",
+        "pattern": "solid"
+      },
+      {
+        "name": "trousers",
+        "colour": "navy",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O08",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "blazer",
+        "colour": "camel",
+        "pattern": "solid"
+      },
+      {
+        "name": "blouse",
+        "colour": "cream",
+        "pattern": "solid"
+      },
+      {
+        "name": "trousers",
+        "colour": "grey",
+        "pattern": "solid"
+      },
+      {
+        "name": "loafers",
+        "colour": "tan",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "brown",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O09",
+    "brief": {
+      "context": "interview",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "dress",
+        "colour": "navy",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "red",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O10",
+    "brief": {
+      "context": "interview",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "dress",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "yellow",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O11",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "blouse",
+        "colour": "burgundy",
+        "pattern": "solid"
+      },
+      {
+        "name": "trousers",
+        "colour": "olive",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O12",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "blouse",
+        "colour": "orange",
+        "pattern": "solid"
+      },
+      {
+        "name": "trousers",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O13",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "top",
+        "colour": "pink",
+        "pattern": "solid"
+      },
+      {
+        "name": "midi-skirt",
+        "colour": "red",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "nude",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O14",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "top",
+        "colour": "coral",
+        "pattern": "solid"
+      },
+      {
+        "name": "midi-skirt",
+        "colour": "orange",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "nude",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O15",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "top",
+        "colour": "neon",
+        "pattern": "solid"
+      },
+      {
+        "name": "trousers",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O16",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "shirt",
+        "colour": "orange",
+        "pattern": "solid"
+      },
+      {
+        "name": "midi-skirt",
+        "colour": "lavender",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "nude",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O17",
+    "brief": {
+      "context": "interview",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "blazer",
+        "colour": "navy",
+        "pattern": "solid"
+      },
+      {
+        "name": "blouse",
+        "colour": "white",
+        "pattern": "solid"
+      },
+      {
+        "name": "trousers",
+        "colour": "navy",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "red",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "red",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O18",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "dress",
+        "colour": "grey",
+        "pattern": "solid"
+      },
+      {
+        "name": "necklace",
+        "colour": "gold",
+        "pattern": "solid"
+      },
+      {
+        "name": "statement-earrings",
+        "colour": "gold",
+        "pattern": "solid"
+      },
+      {
+        "name": "bracelet",
+        "colour": "gold",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "O19",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "smart-casual"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "dress",
+        "colour": "grey",
+        "pattern": "solid"
+      },
+      {
+        "name": "watch",
+        "colour": "silver",
+        "pattern": "solid"
+      },
+      {
+        "name": "earrings",
+        "colour": "gold",
+        "pattern": "solid"
+      },
+      {
+        "name": "flats",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "R01",
+    "brief": {
+      "context": "owambe",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "traditional"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "gown",
+        "colour": "green",
+        "pattern": "solid"
+      },
+      {
+        "name": "gele",
+        "colour": "gold",
+        "pattern": "solid"
+      },
+      {
+        "name": "heels",
+        "colour": "gold",
+        "pattern": "solid"
+      },
+      {
+        "name": "clutch",
+        "colour": "gold",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "R02",
+    "brief": {
+      "context": "owambe",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "traditional"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "gown",
+        "colour": "pink",
+        "pattern": "solid"
+      },
+      {
+        "name": "gele",
+        "colour": "orange",
+        "pattern": "solid"
+      },
+      {
+        "name": "heels",
+        "colour": "yellow",
+        "pattern": "solid"
+      },
+      {
+        "name": "clutch",
+        "colour": "purple",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "R03",
+    "brief": {
+      "context": "owambe",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "traditional"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "gown",
+        "colour": "green",
+        "pattern": "solid"
+      },
+      {
+        "name": "gele",
+        "colour": "neon",
+        "pattern": "solid"
+      },
+      {
+        "name": "heels",
+        "colour": "gold",
+        "pattern": "solid"
+      },
+      {
+        "name": "clutch",
+        "colour": "gold",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "R04",
+    "brief": {
+      "context": "owambe",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "traditional"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "lace blouse",
+        "colour": "lilac",
+        "pattern": "solid"
+      },
+      {
+        "name": "wrapper",
+        "colour": "lilac",
+        "pattern": "solid"
+      },
+      {
+        "name": "gele",
+        "colour": "lilac",
+        "pattern": "solid"
+      },
+      {
+        "name": "heels",
+        "colour": "silver",
+        "pattern": "solid"
+      },
+      {
+        "name": "clutch",
+        "colour": "silver",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "R05",
+    "brief": {
+      "context": "owambe",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "traditional"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "lace gown",
+        "colour": "blue",
+        "pattern": "solid"
+      },
+      {
+        "name": "gele",
+        "colour": "gold",
+        "pattern": "solid"
+      },
+      {
+        "name": "heels",
+        "colour": "gold",
+        "pattern": "solid"
+      },
+      {
+        "name": "clutch",
+        "colour": "gold",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "P01",
+    "brief": {
+      "context": "casual",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "top",
+        "colour": "pink",
+        "pattern": "floral"
+      },
+      {
+        "name": "jeans",
+        "colour": "blue",
+        "pattern": "solid"
+      },
+      {
+        "name": "sneakers",
+        "colour": "white",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "tan",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "P02",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "smart-casual"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "blouse",
+        "colour": "red",
+        "pattern": "wax-print"
+      },
+      {
+        "name": "midi-skirt",
+        "colour": "navy",
+        "pattern": "solid"
+      },
+      {
+        "name": "flats",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "brown",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "P03",
+    "brief": {
+      "context": "casual",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "midi-skirt",
+        "colour": "green",
+        "pattern": "wax-print"
+      },
+      {
+        "name": "blouse",
+        "colour": "blue",
+        "pattern": "wax-print"
+      },
+      {
+        "name": "sandals",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "gold",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "P04",
+    "brief": {
+      "context": "casual",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "t-shirt",
+        "colour": "white",
+        "pattern": "solid"
+      },
+      {
+        "name": "jeans",
+        "colour": "blue",
+        "pattern": "solid"
+      },
+      {
+        "name": "sneakers",
+        "colour": "white",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "tan",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "A01",
+    "brief": {
+      "context": "date",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "smart-casual"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any"
+    },
+    "items": [
+      {
+        "name": "dress",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "heels",
+        "colour": "gold",
+        "pattern": "solid"
+      },
+      {
+        "name": "clutch",
+        "colour": "silver",
+        "pattern": "solid"
+      },
+      {
+        "name": "necklace",
+        "colour": "gold",
+        "pattern": "solid"
+      }
+    ]
+  },
+  {
+    "id": "S01",
+    "brief": {
+      "context": "work",
+      "denomination": null,
+      "role": null,
+      "announced_colours": null,
+      "assigned_set": null,
+      "temperature_c": null,
+      "dress_code": "business"
+    },
+    "constraints": {
+      "noSleeveless": false,
+      "noShortSkirts": false,
+      "maxHeelHeight": "any",
+      "colorAversions": [
+        "orange"
+      ]
+    },
+    "items": [
+      {
+        "name": "blouse",
+        "colour": "orange",
+        "pattern": "solid"
+      },
+      {
+        "name": "trousers",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "pumps",
+        "colour": "black",
+        "pattern": "solid"
+      },
+      {
+        "name": "bag",
+        "colour": "black",
+        "pattern": "solid"
+      }
+    ]
+  }
+]
