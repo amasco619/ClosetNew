@@ -1373,3 +1373,17 @@ mtime_ms = 1795185014404
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/1a7f7bbe-9c62-4e97-99a1-daa05a4b06c3/6b3f189f-d61b-483f-b75c-2eb68a51958e"
 storage_version_token = "1795185088325859"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "IS_yO5B07A9by-9WmkV47"
+uri = "file://docs/reports/r28-classifier-colour-report.md"
+type = "text"
+title = "R-28 classifier colour report"
+description = "Classifier colour-widening changes, 18-photo regression results, cost and verification."
+logical_id = "8b23b789-86c9-4704-8ff0-93d964400caf"
+content_hash = "sha256:6f1e1ce0b390e1a0ff3e5d80574fbf6c03c639932b830f22f8a4b4c2ca9b0bd7"
+size = 12113
+mtime_ms = 1795187974975
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/8b23b789-86c9-4704-8ff0-93d964400caf/981d236c-1d60-410f-aaae-0bc9075a783d"
+storage_version_token = "1795188213709096"
+content_type = "text/markdown"

@@ -16,10 +16,10 @@ import {
 } from '../server/classifierReliability';
 
 const CAP_USD = 0.5;
-const OLD_PROMPT_SHA256 = '981bba0dc397a45a044fad43c4cbd478b698d24a9199c21b5bbf83f6a92161d6';
+const OLD_PROMPT_SHA256 = '8b86f72745e68a1fd6af99ed836f4ff83ff9c72f9f21ff4666321e6f421e9f2d';
 const PHOTO_DIR = '.local/r28-classifier-photos';
 const OUTPUT_DIR = 'docs/reports/r28-classifier-colour';
-const OLD_PROMPT_PATH = join(OUTPUT_DIR, 'old-classifier-prompt.txt');
+const OLD_PROMPT_PATH = join(OUTPUT_DIR, 'pre-r28-classifier-prompt.txt');
 const NEW_COLOURS = new Set(['purple', 'teal', 'mint', 'mustard', 'gold', 'silver', 'khaki', 'maroon']);
 const FALSE_NIGERIAN_FABRICS = new Set([
   'george', 'swiss voile', 'aso-oke', 'akwete', 'hollandais', 'cord lace',
@@ -68,7 +68,11 @@ for (const photo of PHOTOS) {
 const models = getClassifierModelOrder();
 const allAttempts: Record<string, unknown>[] = [];
 const results: Record<string, any>[] = [];
-let spentUsd = 0;
+// The first 72-call pass used the historical R-16b prompt as its "old" arm.
+// Keep it inside the same authorised task budget while adding the correct
+// pre-R-28 prompt control below.
+const PRIOR_SPEND_USD = 0.0965871;
+let spentUsd = PRIOR_SPEND_USD;
 let reservedUsd = 0;
 let stopForCap = false;
 
@@ -255,7 +259,10 @@ function csvEscape(value: unknown): string {
 
 async function main() {
   mkdirSync(OUTPUT_DIR, { recursive: true });
-  const prompts = [{ name: 'old' as const, text: oldPrompt }, { name: 'new' as const, text: GEMINI_PROMPT }];
+  const onlyOld = process.argv.includes('--old-only');
+  const prompts = onlyOld
+    ? [{ name: 'old' as const, text: oldPrompt }]
+    : [{ name: 'old' as const, text: oldPrompt }, { name: 'new' as const, text: GEMINI_PROMPT }];
   for (const photo of PHOTOS) {
     for (let runNumber = 1; runNumber <= 2; runNumber++) {
       for (const prompt of prompts) {
@@ -277,8 +284,9 @@ async function main() {
       row.final?.accentColor, row.decision, row.parseStatus, row.latencyMs,
     ]),
   ];
-  writeFileSync(join(OUTPUT_DIR, 'regression.csv'), csvRows.map(row => row.map(csvEscape).join(',')).join('\n') + '\n');
-  writeFileSync(join(OUTPUT_DIR, 'attempts.jsonl'), allAttempts.map(row => JSON.stringify(row)).join('\n') + '\n');
+  const outputPrefix = onlyOld ? 'pre-r28-old' : 'regression';
+  writeFileSync(join(OUTPUT_DIR, `${outputPrefix}.csv`), csvRows.map(row => row.map(csvEscape).join(',')).join('\n') + '\n');
+  writeFileSync(join(OUTPUT_DIR, `${outputPrefix}-attempts.jsonl`), allAttempts.map(row => JSON.stringify(row)).join('\n') + '\n');
   const byKey = new Map(results.map(row => [`${row.photo}|${row.run}|${row.prompt}`, row]));
   const comparisons = PHOTOS.flatMap(photo => [1, 2].map(run => {
     const old = byKey.get(`${photo.file}|${run}|old`);
@@ -303,9 +311,14 @@ async function main() {
         photo.plain && FALSE_NIGERIAN_FABRICS.has(String(newResult.fabric ?? '').toLowerCase()),
     };
   })).filter(Boolean);
-  writeFileSync(join(OUTPUT_DIR, 'comparisons.jsonl'), comparisons.map(row => JSON.stringify(row)).join('\n') + '\n');
-  writeFileSync(join(OUTPUT_DIR, 'results.jsonl'), results.map(row => JSON.stringify(row)).join('\n') + '\n');
+  if (!onlyOld) {
+    writeFileSync(join(OUTPUT_DIR, 'comparisons.jsonl'), comparisons.map(row => JSON.stringify(row)).join('\n') + '\n');
+    writeFileSync(join(OUTPUT_DIR, 'results.jsonl'), results.map(row => JSON.stringify(row)).join('\n') + '\n');
+  } else {
+    writeFileSync(join(OUTPUT_DIR, 'pre-r28-old-results.jsonl'), results.map(row => JSON.stringify(row)).join('\n') + '\n');
+  }
   console.log(JSON.stringify({
+    priorGenerationSpendUsd: PRIOR_SPEND_USD,
     oldPromptSha256: hash(oldPrompt),
     newPromptSha256: hash(GEMINI_PROMPT),
     modelsRequested: models,

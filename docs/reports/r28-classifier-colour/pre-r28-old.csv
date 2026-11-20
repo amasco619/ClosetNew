@@ -1,0 +1,37 @@
+photo,expected_fabric,plain_fabric,prompt,run,category,subtype,fabric,colorFamily,accentColor,decision,parse_status,latency_ms
+plain-cotton-blouse.jpg,cotton,true,old,1,top,button-down,cotton,blue,,success,valid,1092
+plain-cotton-blouse.jpg,cotton,true,old,2,top,button-down,cotton,blue,,success,valid,1279
+plain-cotton-tshirt.jpg,cotton|jersey,true,old,1,top,t-shirt,cotton,white,,success,valid,1211
+plain-cotton-tshirt.jpg,cotton|jersey,true,old,2,top,t-shirt,cotton,white,,success,valid,1043
+denim-jacket.jpg,denim,true,old,1,outerwear,denim-jacket,denim,blue,,success,valid,1681
+denim-jacket.jpg,denim,true,old,2,outerwear,denim-jacket,denim,blue,,success,valid,1056
+denim-jeans.jpg,denim,true,old,1,bottom,jeans,denim,blue,,success,valid,1401
+denim-jeans.jpg,denim,true,old,2,bottom,jeans,denim,blue,,success,valid,1232
+linen-dress.jpg,linen|cotton,true,old,1,dress,midi-dress,linen,olive,,success,valid,1742
+linen-dress.jpg,linen|cotton,true,old,2,dress,midi-dress,linen,olive,,success,valid,1104
+linen-shirt.jpg,linen|cotton,true,old,1,top,button-down,linen,beige,,success,valid,1225
+linen-shirt.jpg,linen|cotton,true,old,2,top,button-down,linen,beige,,success,valid,1233
+knit-cardigan.jpg,knit|wool,true,old,1,top,cardigan,knit,red,,success,valid,1311
+knit-cardigan.jpg,knit|wool,true,old,2,top,cardigan,knit,brown,,success,valid,1138
+knit-sweater.jpg,knit|wool,true,old,1,top,sweater,knit,cream,,success,valid,1131
+knit-sweater.jpg,knit|wool,true,old,2,top,sweater,knit,cream,,success,valid,1062
+leather-skirt.jpg,leather,true,old,1,bottom,midi-skirt,leather,brown,,success,valid,1366
+leather-skirt.jpg,leather,true,old,2,bottom,midi-skirt,leather,brown,,success,valid,1198
+leather-jacket.jpg,leather,true,old,1,outerwear,leather-jacket,leather,black,,success,valid,1294
+leather-jacket.jpg,leather,true,old,2,outerwear,leather-jacket,leather,black,,success,valid,976
+silk-blouse.jpg,silk|satin,true,old,1,top,button-down,satin,green,,success,valid,971
+silk-blouse.jpg,silk|satin,true,old,2,top,button-down,satin,green,,success,valid,1184
+silk-wrap-dress.jpg,silk|satin,true,old,1,dress,wrap-dress,satin,cream,,success,valid,985
+silk-wrap-dress.jpg,silk|satin,true,old,2,dress,wrap-dress,satin,cream,,success,valid,1607
+satin-shirt.jpg,satin|silk,true,old,1,top,button-down,satin,navy,,success,valid,942
+satin-shirt.jpg,satin|silk,true,old,2,top,button-down,satin,navy,,success,valid,1075
+satin-slip-dress.jpg,satin|silk,true,old,1,dress,slip-dress,satin,pink,,success,valid,968
+satin-slip-dress.jpg,satin|silk,true,old,2,dress,slip-dress,satin,pink,,success,valid,1198
+nigerian-ankara-dress.jpg,ankara/wax print,false,old,1,dress,midi-dress,ankara/wax print,blue,orange,success,valid,1154
+nigerian-ankara-dress.jpg,ankara/wax print,false,old,2,dress,midi-dress,ankara/wax print,blue,orange,success,valid,1130
+nigerian-lace-blouse.jpg,cord lace|lace|french lace|beaded lace,false,old,1,top,blouse,lace,blue,,success,valid,1188
+nigerian-lace-blouse.jpg,cord lace|lace|french lace|beaded lace,false,old,2,top,blouse,lace,blue,,success,valid,1203
+nigerian-george-wrapper.jpg,george|beaded lace|lace|brocade,false,old,1,bottom,wrapper,beaded lace,red,gold,success,valid,1135
+nigerian-george-wrapper.jpg,george|beaded lace|lace|brocade,false,old,2,bottom,wrapper,beaded lace,purple,gold,success,valid,1264
+nigerian-aso-oke-agbada.jpg,aso-oke,false,old,1,dress,boubou,cotton,blue,burgundy,success,valid,1350
+nigerian-aso-oke-agbada.jpg,aso-oke,false,old,2,dress,boubou,aso-oke,blue,burgundy,success,valid,1103

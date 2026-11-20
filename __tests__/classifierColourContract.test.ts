@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MULTI_ITEM_PROMPT, validateMultiItemResult } from '../server/classify-multi-item';
 import {
-  GEMINI_PROMPT, VALID_COLOR_FAMILIES, isClassificationResponse, processGeminiResult,
+  GEMINI_PROMPT, SERVER_FAMILY_CENTROID_HSL, VALID_COLOR_FAMILIES,
+  isClassificationResponse, processGeminiResult,
 } from '../server/classify-garment';
+import { FAMILY_CENTROID_HSL } from '../constants/colorPerceptual';
 
 const expected = [
   'black', 'white', 'grey', 'cream', 'beige', 'camel', 'brown', 'khaki',
@@ -32,6 +34,11 @@ for (const colour of expected) {
   assert.ok(MULTI_ITEM_PROMPT.includes(`"${colour}"`), `multi-item prompt includes ${colour}`);
 }
 for (const colour of ['purple', 'teal', 'mint', 'mustard', 'gold', 'silver', 'khaki', 'maroon']) {
+  assert.deepEqual(
+    SERVER_FAMILY_CENTROID_HSL[colour],
+    FAMILY_CENTROID_HSL[colour],
+    `${colour} classifier HSL validation uses the shared centroid`,
+  );
   const response = {
     category: 'top', subType: 'blouse', colorFamily: colour, accentColor: colour,
   };

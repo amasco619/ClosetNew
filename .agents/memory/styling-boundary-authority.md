@@ -148,3 +148,14 @@ unchecked policy while retaining required church checks and blind input integrit
 **How to apply:** Keep unchecked coverage separate, never fill missing facts to
 increase coverage, and never treat a final result with unchecked rules as proof
 of accuracy or of those rules having passed.
+
+When classifier colour vocabulary expands beyond v3.7, keep the canonical colour
+on the garment and judge input, and map only unconfirmed classifier-derived
+values in the separate v3.7 compatibility projection. Preserve user-confirmed
+values and pass through colours already supported by v3.7.
+
+**Why:** The user authorised wider classifier labels while requiring unchanged
+v3.7 inputs and unchanged judge facts.
+
+**How to apply:** Keep compatibility aliases outside frozen engine files and do
+not overwrite canonical wardrobe data or judge exports with the legacy value.

@@ -49,6 +49,13 @@ for (const [source, engine] of [
   assert.equal(projection.v37Items[0].colorFamily, engine, `${source} maps only in the v3.7 projection`);
   assert.equal(projection.v37Items[0].accentColor, engine, `${source} accent maps for v3.7`);
 }
+for (const existingEngineColour of ['purple', 'mustard', 'gold']) {
+  const projection = projectWardrobeForStyling([{
+    ...item, colorFamily: existingEngineColour, confirmedFields: [],
+  }]);
+  assert.equal(projection.v37Items[0].colorFamily, existingEngineColour,
+    `${existingEngineColour} already belongs to the v3.7 colour wheel`);
+}
 const confirmedNewColour = projectWardrobeForStyling([{
   ...item, colorFamily: 'teal', accentColor: 'silver',
   confirmedFields: ['colorFamily', 'accentColor'],

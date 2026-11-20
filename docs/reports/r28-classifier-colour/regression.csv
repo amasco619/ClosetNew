@@ -1,73 +1,73 @@
 photo,expected_fabric,plain_fabric,prompt,run,category,subtype,fabric,colorFamily,accentColor,decision,parse_status,latency_ms
-plain-cotton-blouse.jpg,cotton,true,old,1,top,button-down,cotton,blue,,success,valid,1755
-plain-cotton-blouse.jpg,cotton,true,new,1,top,button-down,cotton,blue,,success,valid,981
-plain-cotton-blouse.jpg,cotton,true,old,2,top,button-down,cotton,blue,,success,valid,1703
-plain-cotton-blouse.jpg,cotton,true,new,2,top,button-down,cotton,blue,,success,valid,1183
-plain-cotton-tshirt.jpg,cotton|jersey,true,old,1,top,t-shirt,cotton,white,,success,valid,1406
-plain-cotton-tshirt.jpg,cotton|jersey,true,new,1,top,t-shirt,cotton,white,,success,valid,1272
-plain-cotton-tshirt.jpg,cotton|jersey,true,old,2,top,t-shirt,cotton,white,,success,valid,1173
-plain-cotton-tshirt.jpg,cotton|jersey,true,new,2,top,t-shirt,cotton,white,,success,valid,961
-denim-jacket.jpg,denim,true,old,1,outerwear,denim-jacket,denim,blue,,success,valid,1722
 denim-jacket.jpg,denim,true,new,1,outerwear,denim-jacket,denim,blue,,success,valid,1232
-denim-jacket.jpg,denim,true,old,2,outerwear,denim-jacket,denim,blue,,success,valid,1206
+denim-jacket.jpg,denim,true,old,1,outerwear,denim-jacket,denim,blue,,success,valid,1681
 denim-jacket.jpg,denim,true,new,2,outerwear,denim-jacket,denim,blue,,success,valid,1148
-denim-jeans.jpg,denim,true,old,1,bottom,jeans,denim,blue,,success,valid,1662
+denim-jacket.jpg,denim,true,old,2,outerwear,denim-jacket,denim,blue,,success,valid,1056
 denim-jeans.jpg,denim,true,new,1,bottom,jeans,denim,blue,,success,valid,1217
-denim-jeans.jpg,denim,true,old,2,bottom,jeans,denim,blue,,success,valid,1066
+denim-jeans.jpg,denim,true,old,1,bottom,jeans,denim,blue,,success,valid,1401
 denim-jeans.jpg,denim,true,new,2,bottom,jeans,denim,blue,,success,valid,981
-linen-dress.jpg,linen|cotton,true,old,1,dress,midi-dress,linen,olive,,success,valid,1299
-linen-dress.jpg,linen|cotton,true,new,1,dress,midi-dress,linen,olive,,success,valid,1079
-linen-dress.jpg,linen|cotton,true,old,2,dress,midi-dress,linen,olive,,success,valid,1145
-linen-dress.jpg,linen|cotton,true,new,2,dress,midi-dress,linen,olive,,success,valid,1444
-linen-shirt.jpg,linen|cotton,true,old,1,top,button-down,linen,beige,,success,valid,1366
-linen-shirt.jpg,linen|cotton,true,new,1,top,button-down,linen,beige,,success,valid,1082
-linen-shirt.jpg,linen|cotton,true,old,2,top,button-down,linen,beige,,success,valid,1269
-linen-shirt.jpg,linen|cotton,true,new,2,top,button-down,linen,beige,,success,valid,1280
-knit-cardigan.jpg,knit|wool,true,old,1,top,cardigan,knit,brown,,success,valid,1335
+denim-jeans.jpg,denim,true,old,2,bottom,jeans,denim,blue,,success,valid,1232
 knit-cardigan.jpg,knit|wool,true,new,1,top,cardigan,knit,red,,success,valid,1076
-knit-cardigan.jpg,knit|wool,true,old,2,top,cardigan,knit,red,,success,valid,1081
+knit-cardigan.jpg,knit|wool,true,old,1,top,cardigan,knit,red,,success,valid,1311
 knit-cardigan.jpg,knit|wool,true,new,2,top,cardigan,knit,red,,success,valid,988
-knit-sweater.jpg,knit|wool,true,old,1,top,sweater,knit,cream,,success,valid,1770
+knit-cardigan.jpg,knit|wool,true,old,2,top,cardigan,knit,brown,,success,valid,1138
 knit-sweater.jpg,knit|wool,true,new,1,top,sweater,wool,cream,,success,valid,1101
-knit-sweater.jpg,knit|wool,true,old,2,top,sweater,knit,cream,,success,valid,898
+knit-sweater.jpg,knit|wool,true,old,1,top,sweater,knit,cream,,success,valid,1131
 knit-sweater.jpg,knit|wool,true,new,2,top,sweater,knit,cream,,success,valid,1029
-leather-skirt.jpg,leather,true,old,1,bottom,midi-skirt,leather,brown,,success,valid,1558
-leather-skirt.jpg,leather,true,new,1,bottom,midi-skirt,leather,brown,,success,valid,1039
-leather-skirt.jpg,leather,true,old,2,bottom,midi-skirt,leather,brown,,success,valid,954
-leather-skirt.jpg,leather,true,new,2,bottom,midi-skirt,leather,brown,,success,valid,1058
-leather-jacket.jpg,leather,true,old,1,outerwear,leather-jacket,leather,black,,success,valid,1471
+knit-sweater.jpg,knit|wool,true,old,2,top,sweater,knit,cream,,success,valid,1062
 leather-jacket.jpg,leather,true,new,1,outerwear,leather-jacket,leather,black,,success,valid,1207
-leather-jacket.jpg,leather,true,old,2,outerwear,leather-jacket,leather,black,,success,valid,969
+leather-jacket.jpg,leather,true,old,1,outerwear,leather-jacket,leather,black,,success,valid,1294
 leather-jacket.jpg,leather,true,new,2,outerwear,leather-jacket,leather,black,,success,valid,859
-silk-blouse.jpg,silk|satin,true,old,1,top,button-down,satin,green,,success,valid,1352
-silk-blouse.jpg,silk|satin,true,new,1,top,button-down,satin,teal,,success,valid,1071
-silk-blouse.jpg,silk|satin,true,old,2,top,button-down,satin,blue,,success,valid,1202
-silk-blouse.jpg,silk|satin,true,new,2,top,button-down,satin,teal,,success,valid,958
-silk-wrap-dress.jpg,silk|satin,true,old,1,dress,wrap-dress,satin,cream,,success,valid,4104
-silk-wrap-dress.jpg,silk|satin,true,new,1,dress,wrap-dress,satin,cream,,success,valid,1115
-silk-wrap-dress.jpg,silk|satin,true,old,2,dress,wrap-dress,satin,cream,,success,valid,996
-silk-wrap-dress.jpg,silk|satin,true,new,2,dress,wrap-dress,satin,cream,,success,valid,817
-satin-shirt.jpg,satin|silk,true,old,1,top,button-down,satin,navy,,success,valid,1342
-satin-shirt.jpg,satin|silk,true,new,1,top,button-down,satin,navy,,success,valid,1055
-satin-shirt.jpg,satin|silk,true,old,2,top,button-down,satin,navy,,success,valid,1110
-satin-shirt.jpg,satin|silk,true,new,2,top,button-down,satin,navy,,success,valid,1199
-satin-slip-dress.jpg,satin|silk,true,old,1,dress,slip-dress,satin,pink,,success,valid,1379
-satin-slip-dress.jpg,satin|silk,true,new,1,dress,slip-dress,satin,pink,,success,valid,1093
-satin-slip-dress.jpg,satin|silk,true,old,2,dress,slip-dress,satin,pink,,success,valid,1124
-satin-slip-dress.jpg,satin|silk,true,new,2,dress,slip-dress,satin,pink,,success,valid,1056
-nigerian-ankara-dress.jpg,ankara/wax print,false,old,1,dress,midi-dress,cotton,blue,orange,success,valid,1352
+leather-jacket.jpg,leather,true,old,2,outerwear,leather-jacket,leather,black,,success,valid,976
+leather-skirt.jpg,leather,true,new,1,bottom,midi-skirt,leather,brown,,success,valid,1039
+leather-skirt.jpg,leather,true,old,1,bottom,midi-skirt,leather,brown,,success,valid,1366
+leather-skirt.jpg,leather,true,new,2,bottom,midi-skirt,leather,brown,,success,valid,1058
+leather-skirt.jpg,leather,true,old,2,bottom,midi-skirt,leather,brown,,success,valid,1198
+linen-dress.jpg,linen|cotton,true,new,1,dress,midi-dress,linen,olive,,success,valid,1079
+linen-dress.jpg,linen|cotton,true,old,1,dress,midi-dress,linen,olive,,success,valid,1742
+linen-dress.jpg,linen|cotton,true,new,2,dress,midi-dress,linen,olive,,success,valid,1444
+linen-dress.jpg,linen|cotton,true,old,2,dress,midi-dress,linen,olive,,success,valid,1104
+linen-shirt.jpg,linen|cotton,true,new,1,top,button-down,linen,beige,,success,valid,1082
+linen-shirt.jpg,linen|cotton,true,old,1,top,button-down,linen,beige,,success,valid,1225
+linen-shirt.jpg,linen|cotton,true,new,2,top,button-down,linen,beige,,success,valid,1280
+linen-shirt.jpg,linen|cotton,true,old,2,top,button-down,linen,beige,,success,valid,1233
 nigerian-ankara-dress.jpg,ankara/wax print,false,new,1,dress,midi-dress,ankara/wax print,blue,orange,success,valid,1060
-nigerian-ankara-dress.jpg,ankara/wax print,false,old,2,dress,midi-dress,cotton,blue,orange,success,valid,1277
+nigerian-ankara-dress.jpg,ankara/wax print,false,old,1,dress,midi-dress,ankara/wax print,blue,orange,success,valid,1154
 nigerian-ankara-dress.jpg,ankara/wax print,false,new,2,dress,midi-dress,cotton,blue,orange,success,valid,1034
-nigerian-lace-blouse.jpg,cord lace|lace|french lace|beaded lace,false,old,1,top,buba,lace,blue,,success,valid,1559
-nigerian-lace-blouse.jpg,cord lace|lace|french lace|beaded lace,false,new,1,top,buba,french lace,blue,,success,valid,1060
-nigerian-lace-blouse.jpg,cord lace|lace|french lace|beaded lace,false,old,2,top,buba,lace,blue,,success,valid,964
-nigerian-lace-blouse.jpg,cord lace|lace|french lace|beaded lace,false,new,2,top,blouse,french lace,blue,,success,valid,1064
-nigerian-george-wrapper.jpg,george|beaded lace|lace|brocade,false,old,1,bottom,wrapper,lace,purple,gold,success,valid,1611
-nigerian-george-wrapper.jpg,george|beaded lace|lace|brocade,false,new,1,bottom,wrapper,lace,purple,gold,success,valid,1122
-nigerian-george-wrapper.jpg,george|beaded lace|lace|brocade,false,old,2,bottom,wrapper,lace,purple,gold,success,valid,1074
-nigerian-george-wrapper.jpg,george|beaded lace|lace|brocade,false,new,2,bottom,wrapper,lace,purple,gold,success,valid,1141
-nigerian-aso-oke-agbada.jpg,aso-oke,false,old,1,top,shirt,cotton,blue,burgundy,success,valid,1906
+nigerian-ankara-dress.jpg,ankara/wax print,false,old,2,dress,midi-dress,ankara/wax print,blue,orange,success,valid,1130
 nigerian-aso-oke-agbada.jpg,aso-oke,false,new,1,dress,boubou,aso-oke,blue,burgundy,success,valid,1229
-nigerian-aso-oke-agbada.jpg,aso-oke,false,old,2,dress,boubou,,blue,burgundy,success,valid,985
+nigerian-aso-oke-agbada.jpg,aso-oke,false,old,1,dress,boubou,cotton,blue,burgundy,success,valid,1350
 nigerian-aso-oke-agbada.jpg,aso-oke,false,new,2,dress,boubou,cotton,blue,beige,success,valid,1304
+nigerian-aso-oke-agbada.jpg,aso-oke,false,old,2,dress,boubou,aso-oke,blue,burgundy,success,valid,1103
+nigerian-george-wrapper.jpg,george|beaded lace|lace|brocade,false,new,1,bottom,wrapper,lace,purple,gold,success,valid,1122
+nigerian-george-wrapper.jpg,george|beaded lace|lace|brocade,false,old,1,bottom,wrapper,beaded lace,red,gold,success,valid,1135
+nigerian-george-wrapper.jpg,george|beaded lace|lace|brocade,false,new,2,bottom,wrapper,lace,purple,gold,success,valid,1141
+nigerian-george-wrapper.jpg,george|beaded lace|lace|brocade,false,old,2,bottom,wrapper,beaded lace,purple,gold,success,valid,1264
+nigerian-lace-blouse.jpg,cord lace|lace|french lace|beaded lace,false,new,1,top,buba,french lace,blue,,success,valid,1060
+nigerian-lace-blouse.jpg,cord lace|lace|french lace|beaded lace,false,old,1,top,blouse,lace,blue,,success,valid,1188
+nigerian-lace-blouse.jpg,cord lace|lace|french lace|beaded lace,false,new,2,top,blouse,french lace,blue,,success,valid,1064
+nigerian-lace-blouse.jpg,cord lace|lace|french lace|beaded lace,false,old,2,top,blouse,lace,blue,,success,valid,1203
+plain-cotton-blouse.jpg,cotton,true,new,1,top,button-down,cotton,blue,,success,valid,981
+plain-cotton-blouse.jpg,cotton,true,old,1,top,button-down,cotton,blue,,success,valid,1092
+plain-cotton-blouse.jpg,cotton,true,new,2,top,button-down,cotton,blue,,success,valid,1183
+plain-cotton-blouse.jpg,cotton,true,old,2,top,button-down,cotton,blue,,success,valid,1279
+plain-cotton-tshirt.jpg,cotton|jersey,true,new,1,top,t-shirt,cotton,white,,success,valid,1272
+plain-cotton-tshirt.jpg,cotton|jersey,true,old,1,top,t-shirt,cotton,white,,success,valid,1211
+plain-cotton-tshirt.jpg,cotton|jersey,true,new,2,top,t-shirt,cotton,white,,success,valid,961
+plain-cotton-tshirt.jpg,cotton|jersey,true,old,2,top,t-shirt,cotton,white,,success,valid,1043
+satin-shirt.jpg,satin|silk,true,new,1,top,button-down,satin,navy,,success,valid,1055
+satin-shirt.jpg,satin|silk,true,old,1,top,button-down,satin,navy,,success,valid,942
+satin-shirt.jpg,satin|silk,true,new,2,top,button-down,satin,navy,,success,valid,1199
+satin-shirt.jpg,satin|silk,true,old,2,top,button-down,satin,navy,,success,valid,1075
+satin-slip-dress.jpg,satin|silk,true,new,1,dress,slip-dress,satin,pink,,success,valid,1093
+satin-slip-dress.jpg,satin|silk,true,old,1,dress,slip-dress,satin,pink,,success,valid,968
+satin-slip-dress.jpg,satin|silk,true,new,2,dress,slip-dress,satin,pink,,success,valid,1056
+satin-slip-dress.jpg,satin|silk,true,old,2,dress,slip-dress,satin,pink,,success,valid,1198
+silk-blouse.jpg,silk|satin,true,new,1,top,button-down,satin,teal,,success,valid,1071
+silk-blouse.jpg,silk|satin,true,old,1,top,button-down,satin,green,,success,valid,971
+silk-blouse.jpg,silk|satin,true,new,2,top,button-down,satin,teal,,success,valid,958
+silk-blouse.jpg,silk|satin,true,old,2,top,button-down,satin,green,,success,valid,1184
+silk-wrap-dress.jpg,silk|satin,true,new,1,dress,wrap-dress,satin,cream,,success,valid,1115
+silk-wrap-dress.jpg,silk|satin,true,old,1,dress,wrap-dress,satin,cream,,success,valid,985
+silk-wrap-dress.jpg,silk|satin,true,new,2,dress,wrap-dress,satin,cream,,success,valid,817
+silk-wrap-dress.jpg,silk|satin,true,old,2,dress,wrap-dress,satin,cream,,success,valid,1607
