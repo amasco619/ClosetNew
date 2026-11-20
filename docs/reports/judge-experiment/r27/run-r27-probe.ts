@@ -177,7 +177,7 @@ function prepare(source: SourceLook) {
   }
   for (const [key, value] of Object.entries(source.constraints)) {
     const exported = text.match(/^Coverage and never-wear constraints: (.+)$/m)?.[1];
-    if (!exported || JSON.parse(exported)[key] !== value) {
+    if (!exported || JSON.stringify(JSON.parse(exported)[key]) !== JSON.stringify(value)) {
       throw new Error(`${source.id}: constraint ${key} was not represented (input=${JSON.stringify(value)}, exported=${exported ?? "missing"})`);
     }
   }
