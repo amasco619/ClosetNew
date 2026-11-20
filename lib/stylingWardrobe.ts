@@ -17,9 +17,30 @@ export interface StylingWardrobe {
   readonly garments: readonly StylingGarment[];
   /** Existing Phase A records, not inferred pairs or inherited garment attributes. */
   readonly relationships?: readonly ReadonlyValue<GarmentGroup>[];
-  /** Lossless compatibility snapshot, in original order, for the frozen engine.
+  /** Detached compatibility projection, in original order, for the frozen engine.
    * Its photo/bookkeeping/diagnostic fields are NOT styling semantics. */
   readonly v37Items: WardrobeItem[];
+}
+
+// Project only unconfirmed classifier colours to the closest existing v3.7 name.
+// Canonical wardrobe facts and judge inputs always retain the true colour.
+const V37_CLASSIFIER_COLOUR_ALIASES: Readonly<Record<string, string>> = {
+  maroon: 'burgundy',
+  mint: 'green',
+  teal: 'blue',
+  khaki: 'beige',
+  silver: 'grey',
+};
+
+function copyForV37(item: WardrobeItem): WardrobeItem {
+  const copy = copyValue(item);
+  if (!item.confirmedFields?.includes('colorFamily')) {
+    copy.colorFamily = V37_CLASSIFIER_COLOUR_ALIASES[item.colorFamily] ?? item.colorFamily;
+  }
+  if (!item.confirmedFields?.includes('accentColor') && item.accentColor) {
+    copy.accentColor = V37_CLASSIFIER_COLOUR_ALIASES[item.accentColor] ?? item.accentColor;
+  }
+  return copy;
 }
 
 // Canonical wardrobe/group models are JSON-shaped records. Preserve undefined
@@ -68,5 +89,5 @@ export function projectWardrobeForStyling(
     groupIds: groups === undefined ? undefined : [...(membership.get(item.id) ?? [])],
   })) as StylingGarment[];
 
-  return { garments, relationships, v37Items: items.map(copyValue) };
+  return { garments, relationships, v37Items: items.map(copyForV37) };
 }

@@ -328,7 +328,7 @@ assets/
   body_types/            Illustrated body shape images (6 types)
   recommendations/       Sample images for blueprint slots (19 flat-lay photos)
 
-__tests__/               152 test suites (see §11)
+__tests__/               153 test suites (see §11)
 
 scripts/
   run-tests.mjs          Test runner (tsx, Node)
@@ -440,7 +440,7 @@ npx expo start --localhost   # or use the "Start Frontend" Replit workflow
 
 | Command | Description |
 |---------|-------------|
-| `npm test` | Run all 152 test suites once |
+| `npm test` | Run all 153 test suites once |
 | `npm run test:watch` | Re-run tests on file change (400ms debounce) |
 | `npm run typecheck` | TypeScript type-check (`tsc --noEmit`) |
 | `npm run lint` | Run the Expo SDK 57 ESLint checks for app, component, and source files |
@@ -568,7 +568,9 @@ Matching pairs and coordinated sets worn as a unit count as one item. Multiple-g
 
 **Single/bulk preparation parity:** both routes call `lib/prepareClassificationImage.ts`. It uses the existing Expo manipulator's contextual API to read decoded dimensions, caps the longest edge at 1024 px without upscaling, specifies only one resize axis to preserve proportions, and saves once as JPEG at quality 0.8. Native image/context references are released on success and failure. It does not rely on picker or dev-only staged diagnostics for dimensions. Bulk retains its serial transform queue. The existing successful cutout PNG versus original-JPEG fallback rules and byte-derived MIME stay unchanged. This removes the former width-only bulk resize difference; it does not guarantee deterministic Gemini colour labels or prove a higher real-photo accuracy rate. See `reports/classification-preparation-parity.md`.
 
-**RGB/colourFamily consistency validation:** `processGeminiResult` validates that `dominantRgb`-derived HSL is consistent with the stated `colorFamily` before storing perceptual colour values. Truly achromatic families (`black`, `white`, `grey`) are checked for saturation contamination (threshold: 0.25). All other families are checked for hue distance against a centroid lookup (threshold: 40°). When the RGB is inconsistent — e.g. because background contamination skewed the sampled pixel — both `dominantHsl` and `dominantLab` are corrected to the family centroid rather than discarding the classification. Image-derived colour/hue/saturation values are not logged; the existing safe structured classification diagnostics remain. The `colorFamily` label itself is never changed. Constants: `DOMINANT_RGB_HUE_THRESHOLD_DEG = 40`, `DOMINANT_RGB_ACHROMATIC_SAT_THRESHOLD = 0.25`, `SERVER_FAMILY_CENTROID_HSL` (18-family lookup).
+**RGB/colourFamily consistency validation:** `processGeminiResult` validates that `dominantRgb`-derived HSL is consistent with the stated `colorFamily` before storing perceptual colour values. Truly achromatic families (`black`, `white`, `grey`) are checked for saturation contamination (threshold: 0.25). All other families are checked for hue distance against a centroid lookup (threshold: 40°). When the RGB is inconsistent — e.g. because background contamination skewed the sampled pixel — both `dominantHsl` and `dominantLab` are corrected to the family centroid rather than discarding the classification. Image-derived colour/hue/saturation values are not logged; the existing safe structured classification diagnostics remain. The `colorFamily` label itself is never changed. Constants: `DOMINANT_RGB_HUE_THRESHOLD_DEG = 40`, `DOMINANT_RGB_ACHROMATIC_SAT_THRESHOLD = 0.25`, `SERVER_FAMILY_CENTROID_HSL` (26-family lookup).
+
+**Classifier colour vocabulary (R-28):** Single-item and multi-item classification now accept the same 26 colour names as the Add Item picker, including purple, teal, mint, mustard, gold, silver, khaki and maroon. Their prompt definitions distinguish close colours; existing wardrobe rows are not backfilled. `lib/stylingWardrobe.ts` retains the canonical colour for the judge and applies a separate v3.7-only compatibility projection for unconfirmed classifier values: maroon→burgundy, mint→green, teal→blue, khaki→beige and silver→grey. User-confirmed values are preserved. The frozen v3.7 colour files are unchanged.
 
 **Low-confidence indicator:** Gemini's `modelConfidence` (0–1) is now stored on `WardrobeItem`. Items classified with `modelConfidence < LOW_CONFIDENCE_THRESHOLD (0.65)` display a subtle amber "Review" badge/pill in the wardrobe grid and list views, giving users an opportunity to correct potentially wrong classifications before they affect outfit recommendations. The threshold is exported from `constants/types.ts`.
 
@@ -1500,7 +1502,7 @@ These features are **not yet implemented**. They are the next development priori
 
 ## 11. Testing & Quality
 
-### Test Suites (152 total)
+### Test Suites (153 total)
 
 | Suite | What it tests |
 |-------|--------------|
@@ -1550,6 +1552,7 @@ These features are **not yet implemented**. They are the next development priori
 | `bulkSaveNoShrunk.test.ts` | Missing/null/data-URI `shrunk.base64` never silently drops a bulk-upload item; `addItem` always fires with the local URI as fallback when `resolveUploadArg` returns null |
 | `cancelDialogMessages.test.ts` | `selectCancelDialogBody()` branch selection across all batch states: all-settled → null, in-progress + no auto-saved → running message, in-progress + auto-saved → auto-saved-wins message |
 | `classifyGarment.test.ts` | `processGeminiResult` parsing, field validation (subType, colorFamily, modelConfidence), colour conversion helpers, edge cases (empty `{}`, null subType, mismatched category, boundary `modelConfidence`) |
+| `classifierColourContract.test.ts` | 26-colour parity across the picker, single/multi classifier prompts and judge exporter; validation of all eight added classifier colours and close-colour guidance |
 | `uploadCleanup.test.ts` | Cached PNG versus original fallback for cloud/guest saves; upload-failure isolation; calm states; cutout reuse; serial retry/pacing; opt-in sanitized reporting and release formatter/UI checks; model configuration |
 | `classificationPreparation.test.ts` | Shared single/bulk native preparation policy with decoded dimensions, portrait/landscape/square/small cases, no upscaling, one encoding, payload/MIME and cutout/fallback parity, failures and native-reference cleanup (mock native boundary) |
 | `classifierRefusal.test.ts` | Non-retryable 422 refusals versus transient/permanent errors, calm mounted notice/dialog actions, ID-only manual batch handoff, truthful progress counters and release-mode diagnostic/stamp render elimination |
@@ -2913,10 +2916,11 @@ a second field registry or persistence representation.
 - Omitting groups means relationships and membership are unknown (`undefined`).
   Supplying `[]` means no relationships in the supplied read snapshot. Partial
   wardrobe views retain supplied group members outside the loaded item slice.
-- `v37Items`: a detached, lossless, original-order `WardrobeItem[]` compatibility
-  snapshot, including existing diagnostic/photo/mood/bookkeeping fields. It is
-  deliberately separate from styling semantics so the frozen engine receives
-  identical inputs, not invented required-field substitutes.
+- `v37Items`: a detached, original-order `WardrobeItem[]` compatibility
+  projection, including existing diagnostic/photo/mood/bookkeeping fields. It is
+  deliberately separate from canonical styling semantics; the only allowed
+  colour adaptation is the R-28 legacy-vocabulary mapping on unconfirmed
+  classifier values, while canonical `garments` retains the provider colour.
 
 Current daily-pool and just-added suggestion callers in `AppContext` pass through
 this boundary. They are v3.7-only consumers and do not load groups. A relationship-

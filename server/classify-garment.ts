@@ -342,12 +342,20 @@ export const SERVER_FAMILY_CENTROID_HSL: Record<string, { h: number; s: number; 
   coral:    { h:  10, s: 0.80, l: 0.65 },
   orange:   { h:  25, s: 0.85, l: 0.55 },
   yellow:   { h:  55, s: 0.90, l: 0.60 },
+  mustard:  { h:  48, s: 0.75, l: 0.50 },
+  gold:     { h:  48, s: 0.85, l: 0.55 },
   olive:    { h:  75, s: 0.45, l: 0.35 },
+  khaki:    { h:  50, s: 0.30, l: 0.55 },
   green:    { h: 140, s: 0.50, l: 0.40 },
+  mint:     { h: 150, s: 0.40, l: 0.80 },
+  teal:     { h: 175, s: 0.55, l: 0.40 },
   blue:     { h: 215, s: 0.70, l: 0.50 },
   navy:     { h: 220, s: 0.55, l: 0.20 },
+  silver:   { h:   0, s: 0.00, l: 0.75 },
   lavender: { h: 265, s: 0.40, l: 0.75 },
+  purple:   { h: 275, s: 0.55, l: 0.45 },
   pink:     { h: 340, s: 0.55, l: 0.75 },
+  maroon:   { h:   0, s: 0.70, l: 0.30 },
 };
 
 // Families where hue is meaningless — only saturation/lightness matter.
@@ -434,7 +442,8 @@ export const VALID_SUBTYPES_BY_CATEGORY: Record<string, string[]> = {
 export const VALID_COLOR_FAMILIES = new Set<string>([
   "black","white","grey","cream","beige","camel","brown",
   "red","burgundy","coral","orange","yellow","olive","green",
-  "blue","navy","lavender","pink",
+  "blue","navy","lavender","pink","purple","teal","mint","mustard",
+  "gold","silver","khaki","maroon",
 ]);
 
 const VALID_FABRICS = new Set<string>([
@@ -729,9 +738,11 @@ displayName (required): A concise human-readable name for the specific item, e.g
 wearPosition (required only for jewelry/stole, omit otherwise): Exactly "shoulder-neck" when the image clearly identifies an accessory intended to be worn over the shoulders or around the neck as a stole. If this cannot be established, return a refusal, not a stole classification.
 
 colorFamily (required): The primary/dominant colour of the garment. Exactly one of:
-  "black" | "white" | "grey" | "cream" | "beige" | "camel" | "brown" | "red" | "burgundy" | "coral" | "orange" | "yellow" | "olive" | "green" | "blue" | "navy" | "lavender" | "pink"
+  "black" | "white" | "grey" | "cream" | "beige" | "camel" | "brown" | "red" | "burgundy" | "coral" | "orange" | "yellow" | "olive" | "green" | "blue" | "navy" | "lavender" | "pink" | "purple" | "teal" | "mint" | "mustard" | "gold" | "silver" | "khaki" | "maroon"
 
 accentColor (optional): If the garment has a clearly visible secondary colour, provide it using the same list. Omit if solid or no distinct accent.
+
+Colour distinctions: purple is deeper than lavender; teal is distinct from blue and green; mint is pale green; mustard is earthy yellow; gold and silver have a metallic sheen unlike yellow and grey; khaki is distinct from beige and olive; maroon is darker and browner than burgundy.
 
 fabric (optional): Best-guess material. One of:
   "cotton" | "linen" | "lace" | "silk" | "chiffon" | "satin" | "wool" | "cashmere" | "knit" | "denim" | "leather" | "suede" | "velvet" | "corduroy" | "tweed" | "jersey" | "synthetic"
@@ -787,7 +798,7 @@ interface GeminiResult {
   wearPosition?: string;
 }
 
-function isClassificationResponse(value: unknown): value is GeminiResult {
+export function isClassificationResponse(value: unknown): value is GeminiResult {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const parsed = value as GeminiResult;
   if (parsed.refused === true) return true;

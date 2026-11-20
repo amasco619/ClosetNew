@@ -278,9 +278,12 @@ console.log('\nprocessGeminiResult — invalid subtype → null:');
 
 console.log('\nprocessGeminiResult — colorFamily validation:');
 
-{
-  const r = processGeminiResult({ category: 'top', subType: 't-shirt', colorFamily: 'purple' }) as any;
-  assertEq(r.colorFamily, null, '"purple" not in set → colorFamily null');
+for (const color of ['purple', 'teal', 'mint', 'mustard', 'gold', 'silver', 'khaki', 'maroon']) {
+  const r = processGeminiResult({
+    category: 'top', subType: 'blouse', colorFamily: color, accentColor: color,
+  }) as any;
+  assertEq(r.colorFamily, color, `"${color}" passes primary-colour validation`);
+  assertEq(r.accentColor, color, `"${color}" passes accent-colour validation`);
 }
 
 {
@@ -706,7 +709,8 @@ for (const cat of ['top', 'bottom', 'dress', 'outerwear', 'shoes', 'bag', 'jewel
 
 console.log('\nVALID_COLOR_FAMILIES membership:');
 
-for (const c of ['black', 'white', 'navy', 'beige', 'burgundy', 'lavender']) {
+for (const c of ['black', 'white', 'navy', 'beige', 'burgundy', 'lavender',
+  'purple', 'teal', 'mint', 'mustard', 'gold', 'silver', 'khaki', 'maroon']) {
   assert(VALID_COLOR_FAMILIES.has(c), `"${c}" is in VALID_COLOR_FAMILIES`);
 }
 
@@ -991,8 +995,8 @@ console.log('\nvalidateDominantHsl — unit tests:');
 // 6b. Unknown colorFamily (not in SERVER_FAMILY_CENTROID_HSL) → no correction
 {
   const anyHsl = { h: 90, s: 0.80, l: 0.50 };
-  const { hsl, corrected } = validateDominantHsl(anyHsl, 'purple');
-  assert(!corrected, 'unknown colorFamily "purple" → no correction');
+  const { hsl, corrected } = validateDominantHsl(anyHsl, 'magenta');
+  assert(!corrected, 'unknown colorFamily "magenta" → no correction');
   assert(hsl.h === anyHsl.h, 'unknown colorFamily → original hsl returned');
 }
 

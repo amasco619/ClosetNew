@@ -34,7 +34,32 @@ for (const field of SEMANTIC_FIELDS) {
 assert.equal(projected.relationships, undefined, 'unloaded relationships are unknown, not absent');
 assert.equal(projected.garments[0].groupIds, undefined);
 assert.deepEqual(projectWardrobeForStyling([item], []).garments[0].groupIds, []);
-assert.deepEqual(projected.v37Items, [hydrated], 'compatibility is lossless');
+assert.deepEqual(projected.v37Items, [hydrated], 'compatibility preserves existing colours');
+
+for (const [source, engine] of [
+  ['maroon', 'burgundy'], ['mint', 'green'], ['teal', 'blue'],
+  ['khaki', 'beige'], ['silver', 'grey'],
+] as const) {
+  const classifierItem: WardrobeItem = {
+    ...item, colorFamily: source, accentColor: source, confirmedFields: [],
+  };
+  const projection = projectWardrobeForStyling([classifierItem]);
+  assert.equal(projection.garments[0].colorFamily, source, `${source} stays canonical for the judge`);
+  assert.equal(projection.garments[0].accentColor, source, `${source} accent stays canonical`);
+  assert.equal(projection.v37Items[0].colorFamily, engine, `${source} maps only in the v3.7 projection`);
+  assert.equal(projection.v37Items[0].accentColor, engine, `${source} accent maps for v3.7`);
+}
+const confirmedNewColour = projectWardrobeForStyling([{
+  ...item, colorFamily: 'teal', accentColor: 'silver',
+  confirmedFields: ['colorFamily', 'accentColor'],
+}]).v37Items[0];
+assert.equal(confirmedNewColour.colorFamily, 'teal', 'a user-confirmed colour is not aliased for v3.7');
+assert.equal(confirmedNewColour.accentColor, 'silver', 'a user-confirmed accent is not aliased for v3.7');
+const unconfirmedAccent = projectWardrobeForStyling([{
+  ...item, colorFamily: 'teal', accentColor: 'silver', confirmedFields: ['colorFamily'],
+}]).v37Items[0];
+assert.equal(unconfirmedAccent.colorFamily, 'teal', 'confirmed main colour stays exact');
+assert.equal(unconfirmedAccent.accentColor, 'grey', 'unconfirmed classifier accent uses compatibility alias');
 
 for (const subType of ['buba', 'iro', 'wrapper', 'iro-and-buba', 'boubou', 'aso-ebi',
   'gele', 'headwrap', 'head-scarf', 'structured-headpiece', 'kaftan']) {

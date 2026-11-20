@@ -75,6 +75,7 @@ Rules:
 - subType must match its category exactly: ${JSON.stringify(VALID_SUBTYPES_BY_CATEGORY)}.
 - displayName is a concise title-case garment name.
 - colorFamily and optional accentColor are exactly one of: ${JSON.stringify([...VALID_COLOR_FAMILIES])}.
+- Colour distinctions: purple is deeper than lavender; teal is distinct from blue and green; mint is pale green; mustard is earthy yellow; gold and silver have a metallic sheen unlike yellow and grey; khaki is distinct from beige and olive; maroon is darker and browner than burgundy.
 - Optional fabric: "cotton" | "linen" | "lace" | "silk" | "chiffon" | "satin" | "wool" | "cashmere" | "knit" | "denim" | "leather" | "suede" | "velvet" | "corduroy" | "tweed" | "jersey" | "synthetic" | ${ADDITIONAL_FABRICS.map(value => `"${value}"`).join(" | ")}.
 - Optional pattern: "solid" | "stripe" | "floral" | "check" | "print" | "wax-print" | "color-block" | "geometric" | "animal".
 - Optional patternScale: "small" | "medium" | "large".

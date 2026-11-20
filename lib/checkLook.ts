@@ -62,14 +62,16 @@ function signalsForLook(
   temperatureC: number | undefined,
   profile?: UserProfile,
 ): CheckLookSignals {
+  const v37Items = projectWardrobeForStyling(items).v37Items;
+  const v37ById = new Map(v37Items.map(item => [item.id, item]));
   const components = items.map(item => ({
     category: item.category,
     subType: item.subType,
-    colorFamily: item.colorFamily,
+    colorFamily: v37ById.get(item.id)?.colorFamily ?? item.colorFamily,
     owned: true,
     matchedItemId: item.id,
   }));
-  const score = scoreOutfitCombo(components, items, profile).total;
+  const score = scoreOutfitCombo(components, v37Items, profile).total;
   const levels = items.map(effectiveFormality);
   const spread = levels.length > 1 ? Math.max(...levels) - Math.min(...levels) : 0;
   const patterned = items.filter(item => item.pattern && PATTERNED.has(item.pattern));
