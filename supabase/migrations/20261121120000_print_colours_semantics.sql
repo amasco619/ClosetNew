@@ -37,7 +37,7 @@ BEGIN
           'patternScale', 'fabric', 'fit', 'weight', 'neckline', 'sleeveLength',
           'rise', 'warmthBand', 'formalityLevel', 'seasonTags', 'occasionTags',
           'metalTone', 'dominantHsl', 'dominantLab', 'textileIdentity', 'printColors'] END;
-      IF jsonb_array_length(value->field) > CASE WHEN field = 'printColors' THEN 3 ELSE cardinality(allowed) END THEN
+      IF jsonb_array_length(value->field) > (CASE WHEN field = 'printColors' THEN 3 ELSE cardinality(allowed) END) THEN
         RETURN false;
       END IF;
       IF EXISTS (
