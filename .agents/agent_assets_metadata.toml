@@ -1429,3 +1429,17 @@ mtime_ms = 1795220016915
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/5fd2c304-6ad3-4072-8c64-4213a998454d/f155fb5d-2d51-4c89-97dc-4c6c566f9007"
 storage_version_token = "1795220061274957"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "ZtcmacnehSw_FvVcCUppM"
+uri = "file://docs/reports/judge-experiment/r35/r35-preflight.md"
+type = "text"
+title = "Set 5 preflight table"
+description = "All 35 looks checked through both production export modes; L30 is blocked by its unsupported pattern value."
+logical_id = "b288100a-cf83-4058-98c1-f345633956a1"
+content_hash = "sha256:b4fbebb000da107c00364140238571e9eb4e1eb910d18375581c141d50acb259"
+size = 21345
+mtime_ms = 1795298316465
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/b288100a-cf83-4058-98c1-f345633956a1/977981fc-7d9a-4d0e-8ab8-7ca77346a674"
+storage_version_token = "1795298354665333"
+content_type = "text/markdown"
