@@ -121,6 +121,7 @@ timeoutMs = 180000
 [userenv]
 
 [userenv.shared]
+JUDGE_ROLLOUT_PERCENT = "100"
 
 [[ports]]
 localPort = 5000
