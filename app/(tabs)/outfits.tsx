@@ -31,7 +31,7 @@ import { filterLastAddedSuggestions } from '../../lib/lastAddedSuggestions';
 import { createGarmentGroup, getGarmentGroups } from '@/lib/database';
 import { CHECK_LOOK_FREE_VERDICTS_PER_DAY } from '../../constants/checkLookConfig';
 import { consumeCheckLookAllowance } from '../../lib/checkLookAllowance';
-import { evaluateCheckLook, isValidCheckLookSelection } from '../../lib/checkLook';
+import { evaluateCheckLook, isValidCheckLookSelection, withCheckLookContextCopy } from '../../lib/checkLook';
 import { CheckLookClientError } from '../../lib/checkLookClient';
 import { useCheckLookReview } from '../../hooks/useCheckLookReview';
 import { loadCheckLookMembershipsOnOpen } from '../../lib/checkLookMembership';
@@ -474,7 +474,7 @@ export default function OutfitsScreen() {
           'Your Free plan includes 5 look checks a day. Please try again tomorrow.',
         );
       }
-      return result;
+      return withCheckLookContextCopy(result, brief.context);
     },
   });
 
@@ -958,7 +958,7 @@ export default function OutfitsScreen() {
         </View>
       );
   const conciergeControls = (
-    <View style={{ marginBottom: 12 }}>
+    <View style={[styles.conciergeControls, filtered.length === 0 && styles.conciergeControlsEmpty]}>
       <CheckMyLookSheet
         key={checkLookOwner ?? 'guest'}
         visible={checkLookVisible && checkLookOwner === authenticatedUserId}
@@ -1459,9 +1459,11 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 16 },
   planningRow: {
     minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 12, borderRadius: 16, borderWidth: 1,
+    paddingHorizontal: 20, borderRadius: 24, borderWidth: 1,
     borderColor: Colors.border, backgroundColor: Colors.background,
   },
+  conciergeControls: { gap: 20, marginBottom: 12 },
+  conciergeControlsEmpty: { marginTop: 20 },
   planningMain: { flex: 1, minHeight: 48, justifyContent: 'center' },
   planningTitle: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.textPrimary },
   planningPremium: { fontFamily: 'Inter_600SemiBold', fontSize: rs(9), letterSpacing: 1, color: '#8B7354' },

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import type { GarmentGroup, OccasionTag, WardrobeItem } from '../constants/types';
-import { evaluateCheckLook, isValidCheckLookSelection } from '../lib/checkLook';
-import { CHECK_LOOK_NOT_JUDGED_COPY } from '../lib/checkLook';
+import {
+  CHECK_LOOK_NOT_JUDGED_COPY, CHECK_LOOK_UNAVAILABLE_COPY,
+  evaluateCheckLook, isValidCheckLookSelection, withCheckLookContextCopy,
+} from '../lib/checkLook';
 import {
   consumeCheckLookAllowance, readCheckLookAllowance,
   type CheckLookAllowanceStore,
@@ -77,6 +79,19 @@ const iroBuba = [
   item('buba', 'bottom', 'buba'),
 ];
 assertTraditionalNotJudged(iroBuba);
+const traditionalAbstention = evaluateCheckLook(iroBuba, selection(['iro', 'buba']), { premium: false });
+const traditionalContextCopy = withCheckLookContextCopy(traditionalAbstention, 'traditional-wedding');
+assert.equal(traditionalContextCopy.verdict, 'Not judged');
+if (traditionalContextCopy.verdict === 'Not judged') {
+  assert.equal(traditionalContextCopy.message, CHECK_LOOK_NOT_JUDGED_COPY,
+    'traditional occasions retain the specialist-review copy');
+}
+const casualContextCopy = withCheckLookContextCopy(traditionalAbstention, 'casual');
+assert.equal(casualContextCopy.verdict, 'Not judged');
+if (casualContextCopy.verdict === 'Not judged') {
+  assert.equal(casualContextCopy.message, CHECK_LOOK_UNAVAILABLE_COPY,
+    'non-traditional local fallback explains verdict availability without implying a cultural review');
+}
 
 const ankaraWrapper = [
   item('ankara', 'top', 'blouse', { pattern: 'wax-print' }),

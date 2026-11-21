@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { build, type Plugin } from 'esbuild';
 import React from 'react';
 import type { WardrobeItem } from '../constants/types';
@@ -9,7 +10,9 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const mocks: Record<string, string> = {
   '@react-native-async-storage/async-storage': `export default {getItem:async()=>null,setItem:async()=>{}};`,
-  '@expo/vector-icons': `import React from 'react'; export const Feather=props=>React.createElement('Icon',props);`,
+  '@expo/vector-icons': `import React from 'react'; export const Feather=props=>React.createElement('Icon',props);
+    export const Ionicons=props=>React.createElement('Icon',props);`,
+  '@/components/GarmentTile': `import React from 'react'; export const GarmentTile=props=>React.createElement('GarmentTile',props);`,
   './query-client': `export class ApiRequestError extends Error {}
     export const authenticatedApiRequest=()=>{throw Error('Unexpected feedback request')};`,
   'react-native': `import React from 'react';
@@ -36,6 +39,9 @@ const plugin: Plugin = {
 };
 
 async function main() {
+  const outfitsSource = readFileSync('app/(tabs)/outfits.tsx', 'utf8');
+  assert.match(outfitsSource, /conciergeControls:\s*\{\s*gap:\s*20/);
+  assert.match(outfitsSource, /conciergeControlsEmpty:\s*\{\s*marginTop:\s*20/);
   const bundled = await build({
     entryPoints: ['components/CheckMyLookSheet.tsx'],
     bundle: true, platform: 'node', format: 'cjs', write: false, jsx: 'automatic',
@@ -66,6 +72,8 @@ async function main() {
     onRetryMembership(): void;
     onUpgrade(): void;
     onClearResult(): void;
+    coOrdOwnerId?: string;
+    onLinkCoOrd?(top: WardrobeItem, bottom: WardrobeItem): Promise<void>;
   }>;
   const renderer = requireProject('react-test-renderer');
   let upgradeCalls = 0;
@@ -102,6 +110,13 @@ async function main() {
     node.children.map(child => typeof child === 'string' ? child : '').join(''),
   ).join(' ');
   const text = textContent();
+  const entry = pressable('check-my-look-entry');
+  assert.ok(entry, 'Check my look entry is rendered');
+  assert.equal(screen.root.findAllByType('Icon').some(node => node.props.name === 'eye-outline'), true,
+    'entry uses an icon instead of a letter badge');
+  const entryStyle = (entry.props.style as (state: { pressed: boolean }) => unknown)({ pressed: false }) as Array<Record<string, unknown>>;
+  assert.equal(entryStyle.some(style => style?.borderRadius === 24 && style?.paddingHorizontal === 20), true,
+    'entry uses the larger card radius and padding');
   assert.match(text, /Your verdict/);
   assert.match(text, /Free includes 5 look checks a day/);
   assert.doesNotMatch(text, /What works|Worth reconsidering|Possible swaps/);
@@ -186,18 +201,29 @@ async function main() {
     screen.update(React.createElement(Component, {
       ...props,
       items: [
-        { id: 'test-top', photoUri: 'test://top', category: 'top', subType: 'blouse', colorFamily: 'navy', occasionTags: [], seasonTags: [], createdAt: '' },
+        { id: 'test-top', photoUri: 'test://top.png', category: 'top', subType: 'blouse', colorFamily: 'navy', occasionTags: [], seasonTags: [], createdAt: '' },
         { id: 'test-bottom', photoUri: 'test://bottom', category: 'bottom', subType: 'trousers', colorFamily: 'black', occasionTags: [], seasonTags: [], createdAt: '' },
         { id: 'test-hijab', photoUri: 'test://hijab', category: 'jewelry', subType: 'hijab', colorFamily: 'navy', occasionTags: [], seasonTags: [], createdAt: '' },
       ] as WardrobeItem[],
       freeRemaining: 3,
       membershipUnavailable: true,
+      coOrdOwnerId: 'test-owner',
+      onLinkCoOrd: async () => {},
     }));
   });
   await press('check-my-look-slot-top');
+  assert.ok(screen.root.findAllByType('GarmentTile').some(node =>
+    node.props.accessibilityLabel === 'navy blouse cut-out' && node.props.isCutout === true),
+  'a stored transparent thumbnail is shown beside its picker name');
   await press('check-my-look-item-test-top');
   await press('check-my-look-slot-bottom');
   await press('check-my-look-item-test-bottom');
+  assert.equal(pressable('co-ord-yes')?.props.accessibilityLabel, 'Wearing these as a matching set?',
+    'the manual co-ord link uses the requested quiet prompt');
+  const pressables = screen.root.findAllByType('Pressable');
+  assert.ok(pressables.findIndex(node => node.props.testID === 'co-ord-yes') <
+    pressables.findIndex(node => node.props.testID === 'check-my-look-slot-shoes'),
+  'the co-ord link sits immediately after the bottom field and before optional pieces');
   await press('check-my-look-slot-headwear');
   assert.ok(pressable('check-my-look-item-test-hijab'),
     'covering items can be selected in the headwear slot');

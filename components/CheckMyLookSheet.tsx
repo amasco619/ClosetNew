@@ -9,15 +9,18 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
 import CheckLookFeedback from '@/components/CheckLookFeedback';
 import { CoOrdLinkControls } from '@/components/CoOrdLinkControls';
+import { GarmentTile } from '@/components/GarmentTile';
 import { PrintColourChips } from '@/components/PrintColourChips';
 import type {
   Constraints, GarmentGroup, OccasionTag, WardrobeItem,
 } from '@/constants/types';
 import { wardrobeItemDisplayName } from '@/constants/wardrobeLabels';
+import { isTransparentGarmentImage } from '@/lib/garmentImage';
 import { isHeadwearSubtype } from '@/lib/lookCardPresentation';
 import type { CheckLookDisplayResult, JudgeMissingFact } from '@/lib/checkLookClient';
 import {
@@ -891,6 +894,20 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
       </View>
     );
   };
+  const renderCoOrdControls = () => props.coOrdOwnerId && props.onLinkCoOrd && !props.checking ? (
+    <CoOrdLinkControls
+      key={props.coOrdOwnerId}
+      ownerId={props.coOrdOwnerId}
+      items={selectedItems}
+      groups={props.groups}
+      onLink={async (top, bottom) => {
+        setLinkingCoOrd(true);
+        try { await props.onLinkCoOrd!(top, bottom); }
+        finally { setLinkingCoOrd(false); }
+      }}
+      onChanged={props.onClearResult}
+    />
+  ) : null;
   const verdictColor = props.result?.verdict === 'Works'
     ? Colors.success
     : props.result?.verdict === 'Almost'
@@ -910,7 +927,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
         style={({ pressed }) => [styles.entry, pressed && styles.pressed]}
       >
         <View style={styles.entryMark}>
-          <Text style={styles.entryMarkText}>A</Text>
+          <Ionicons name="eye-outline" size={21} color={Colors.primary} accessibilityElementsHidden />
         </View>
         <View style={styles.entryCopy}>
           <Text style={styles.entryTitle}>Check my look</Text>
@@ -1021,6 +1038,16 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                               <View style={[styles.selectionDot, selected && styles.selectionDotSelected]}>
                                 {selected && <View style={styles.selectionDotInner} />}
                               </View>
+                              {isTransparentGarmentImage(item.photoUri) && (
+                                <GarmentTile
+                                  uri={item.photoUri}
+                                  colorFamily={item.colorFamily}
+                                  variant="list"
+                                  accessibilityLabel={`${itemName(item)} cut-out`}
+                                  isCutout
+                                  style={styles.candidateThumbnail}
+                                />
+                              )}
                               <Text numberOfLines={1} style={styles.candidateName}>{itemName(item)}</Text>
                             </Pressable>
                           );
@@ -1033,24 +1060,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                         )}
                       </View>
                     )}
+                    {slot.key === 'bottom' && renderCoOrdControls()}
                   </View>
                 );
               })}
-
-              {props.coOrdOwnerId && props.onLinkCoOrd && !props.checking && (
-                <CoOrdLinkControls
-                  key={props.coOrdOwnerId}
-                  ownerId={props.coOrdOwnerId}
-                  items={selectedItems}
-                  groups={props.groups}
-                  onLink={async (top, bottom) => {
-                    setLinkingCoOrd(true);
-                    try { await props.onLinkCoOrd!(top, bottom); }
-                    finally { setLinkingCoOrd(false); }
-                  }}
-                  onChanged={props.onClearResult}
-                />
-              )}
 
               <View style={styles.divider} />
               <Text style={styles.sectionTitle}>Where are you wearing it?</Text>
@@ -1275,9 +1288,9 @@ const styles = StyleSheet.create({
     minHeight: 76,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 17,
-    paddingVertical: 13,
-    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: Colors.border,
     backgroundColor: Colors.cardBackground,
@@ -1290,7 +1303,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.garmentStudioTop,
   },
-  entryMarkText: { color: Colors.primary, fontFamily: 'Georgia', fontSize: 21 },
   entryCopy: { flex: 1, marginLeft: 13 },
   entryTitle: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 15 },
   entrySubtitle: { marginTop: 3, color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12 },
@@ -1341,7 +1353,7 @@ const styles = StyleSheet.create({
   slotPlaceholder: { flex: 1, color: Colors.textLight, fontFamily: 'Inter_400Regular', fontSize: 13 },
   slotChevron: { color: Colors.secondary, fontSize: 20, marginLeft: 12 },
   candidateList: { marginTop: 6, padding: 5, borderRadius: 14, backgroundColor: Colors.garmentStudioTop },
-  candidate: { minHeight: 43, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 9, borderRadius: 10 },
+  candidate: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 9, borderRadius: 10 },
   candidateSelected: { backgroundColor: Colors.cardBackground },
   selectionDot: {
     width: 17,
@@ -1356,6 +1368,7 @@ const styles = StyleSheet.create({
   selectionDotSelected: { borderColor: Colors.sage },
   selectionDotInner: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.sage },
   candidateName: { flex: 1, color: Colors.primary, fontFamily: 'Inter_400Regular', fontSize: 13 },
+  candidateThumbnail: { width: 34, height: 34, marginRight: 9, borderRadius: 9 },
   emptySlot: { paddingHorizontal: 10, paddingVertical: 12, color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12 },
   divider: { height: 1, backgroundColor: Colors.border, marginTop: 22, marginBottom: 18 },
   occasionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },

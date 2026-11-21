@@ -59,23 +59,37 @@ export function CoOrdLinkControls({ ownerId, items, groups, onLink, onChanged }:
   }
   return <View style={styles.container}>
     {suggest && <Text style={styles.text}>Is this a co-ord set?</Text>}
-    <View style={styles.row}>
+    {suggest ? <View style={styles.row}>
       <Pressable testID="co-ord-yes" accessibilityRole="button" disabled={pending}
         accessibilityState={{ disabled: pending }} style={styles.chip} onPress={() => { void choose(true); }}>
-        <Text style={styles.text}>{pending ? 'Saving…' : suggest ? 'Yes' : 'Link as co-ord'}</Text>
+        <Text style={styles.text}>{pending ? 'Saving…' : 'Yes'}</Text>
       </Pressable>
-      {suggest && <Pressable testID="co-ord-no" accessibilityRole="button" disabled={pending}
+      <Pressable testID="co-ord-no" accessibilityRole="button" disabled={pending}
         accessibilityState={{ disabled: pending }} style={styles.chip} onPress={() => { void choose(false); }}>
         <Text style={styles.text}>No</Text>
-      </Pressable>}
-    </View>
+      </Pressable>
+    </View> : <Pressable
+      testID="co-ord-yes"
+      accessibilityRole="button"
+      accessibilityLabel="Wearing these as a matching set?"
+      disabled={pending}
+      accessibilityState={{ disabled: pending }}
+      style={styles.manualLink}
+      onPress={() => { void choose(true); }}
+    >
+      <Text style={styles.manualLinkText}>
+        {pending ? 'Saving…' : 'Wearing these as a matching set?'}
+      </Text>
+    </Pressable>}
     {error && <Text accessibilityRole="alert" style={styles.text}>{error}</Text>}
   </View>;
 }
 
 const styles = StyleSheet.create({
-  container: { paddingVertical: 12, gap: 8 },
+  container: { paddingTop: 8, paddingBottom: 4, gap: 8 },
   row: { flexDirection: 'row', gap: 8 },
   chip: { borderWidth: 1, borderColor: Colors.border, borderRadius: 20, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' },
+  manualLink: { alignSelf: 'flex-start', minHeight: 38, justifyContent: 'center', paddingHorizontal: 2 },
+  manualLinkText: { color: Colors.textSecondary, fontSize: 12, textDecorationLine: 'underline' },
   text: { color: Colors.textSecondary, fontSize: 14 },
 });

@@ -9,6 +9,7 @@ import { isHeadwearSubtype } from './lookCardPresentation';
 
 export type CheckLookVerdict = 'Works' | 'Almost' | 'Rethink' | 'Not judged';
 export const CHECK_LOOK_NOT_JUDGED_COPY = "Traditional looks need a stylist's eye. We are still learning these.";
+export const CHECK_LOOK_UNAVAILABLE_COPY = "Your verdict isn't available yet. We're still perfecting it.";
 
 export interface CheckLookSelection {
   itemIds: string[];
@@ -18,8 +19,8 @@ export interface CheckLookSelection {
 
 export type CheckLookResult =
   | { tier: 'free'; verdict: Exclude<CheckLookVerdict, 'Not judged'> }
-  | { tier: 'free'; verdict: 'Not judged'; message: typeof CHECK_LOOK_NOT_JUDGED_COPY }
-  | { tier: 'premium'; verdict: 'Not judged'; message: typeof CHECK_LOOK_NOT_JUDGED_COPY }
+  | { tier: 'free'; verdict: 'Not judged'; message: typeof CHECK_LOOK_NOT_JUDGED_COPY | typeof CHECK_LOOK_UNAVAILABLE_COPY }
+  | { tier: 'premium'; verdict: 'Not judged'; message: typeof CHECK_LOOK_NOT_JUDGED_COPY | typeof CHECK_LOOK_UNAVAILABLE_COPY }
   | {
       tier: 'premium';
       verdict: Exclude<CheckLookVerdict, 'Not judged'>;
@@ -47,6 +48,19 @@ const TRADITIONAL_CORE = new Set(['top', 'bottom', 'dress']);
 const TRADITIONAL_SUBTYPES = new Set([
   'buba', 'iro', 'wrapper', 'iro-and-buba', 'boubou', 'aso-ebi', 'kaftan',
 ]);
+const TRADITIONAL_CHECK_CONTEXTS = new Set([
+  'traditional-event', 'traditional-wedding', 'owambe', 'naming-ceremony',
+]);
+
+export function withCheckLookContextCopy(result: CheckLookResult, context: string): CheckLookResult {
+  if (result.verdict !== 'Not judged') return result;
+  return {
+    ...result,
+    message: TRADITIONAL_CHECK_CONTEXTS.has(context)
+      ? CHECK_LOOK_NOT_JUDGED_COPY
+      : CHECK_LOOK_UNAVAILABLE_COPY,
+  };
+}
 
 export function isValidCheckLookSelection(items: readonly WardrobeItem[], ids: readonly string[]): boolean {
   const selected = ids.map(id => items.find(item => item.id === id)).filter((item): item is WardrobeItem => !!item);
