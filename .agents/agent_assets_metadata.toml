@@ -1443,3 +1443,45 @@ mtime_ms = 1795298316465
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/b288100a-cf83-4058-98c1-f345633956a1/977981fc-7d9a-4d0e-8ab8-7ca77346a674"
 storage_version_token = "1795298354665333"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "i6574bAso-JNUEZuLVjFU"
+uri = "file://docs/reports/judge-experiment/r35/r35-report.md"
+type = "text"
+title = "R-35 Set 5 report"
+description = "Full preflight table followed by raw verdicts, reasons, parser status, latency, token and cost summaries."
+logical_id = "fe6e1757-667f-4c51-9f5a-7f731d3dfb03"
+content_hash = "sha256:2e0a1c70216d15261cb3e1bf3936ddef7b347568d09dc92df58e113dd8fa33d7"
+size = 44623
+mtime_ms = 1795299838915
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/fe6e1757-667f-4c51-9f5a-7f731d3dfb03/4b911d8f-06e5-42fc-9541-2c65b4080102"
+storage_version_token = "1795299898064378"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "9pFGdz1onB83c_SZeF3Lv"
+uri = "file://docs/reports/judge-experiment/r35/r35.csv"
+type = "table"
+title = "R-35 Set 5 results CSV"
+description = "One row per look, arm and repeat, with raw verdicts, reasons, parser acceptance, models, latency and token cost fields."
+logical_id = "3179fec8-37c6-40a3-8be5-0b0be774e868"
+content_hash = "sha256:62833d386f3a90e8add239418ee6e2905ea6d2929ed844fcd6d1eb4ccc7eb4cd"
+size = 44251
+mtime_ms = 1795299838911
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/3179fec8-37c6-40a3-8be5-0b0be774e868/7c68e6b6-8bb4-4b2c-a66e-2a97cd0b2303"
+storage_version_token = "1795299899207625"
+content_type = "text/csv"
+
+[[outputs]]
+id = "A3qzg8beQ0HpdMrqAMnkR"
+uri = "file://docs/reports/judge-experiment/r35/r35-run.jsonl"
+type = "unspecified"
+title = "R-35 Set 5 JSONL log"
+description = "Full request and response log including exact exported Items and Brief inputs, guard facts, raw response text and usage metadata."
+logical_id = "635d1a10-ee5e-4f1e-bebf-0438dea57742"
+content_hash = "sha256:f621b3383227a470483095fe2b2dadf57d84d36a47d1e306e4004eb0a2ec08eb"
+size = 245539
+mtime_ms = 1795299838915
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/635d1a10-ee5e-4f1e-bebf-0438dea57742/eb1db00a-6147-4561-b491-125e8b95d66b"
+storage_version_token = "1795299899936980"
+content_type = "application/octet-stream"

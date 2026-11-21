@@ -18,9 +18,9 @@ import { isValidCheckLookSelection } from "../lib/checkLook";
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "docs/reports/judge-experiment/r35");
-const INPUT = path.join(ROOT, "attached_assets/set5-looks-structured_1795297566926.json");
+const INPUT = path.join(ROOT, "attached_assets/set5-looks-structured-v2_1795298959991.json");
 const DRAFT_PROMPT = path.join(ROOT, "attached_assets/judge-prompt-v2a-draft2_1795297656196.txt");
-const EXPECTED_INPUT_HASH = "e61e346fc24dd8a61dd8319e140fd627d46b39129b33e9e3f1455440f62d3a0a";
+const EXPECTED_INPUT_HASH = "2a5847daf4624bd6f0a7591bda50dd9dae40398f78c2e2497e9629cdaf03045b";
 const EXPECTED_DRAFT_HASH = "bd111899e91fda0ca10182b1a1e079de0c8d20203ccec56524f8a90de9d18c7d";
 const EXPECTED_FROZEN_HASH = "e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf";
 const EXPECTED_SERVED_MODEL = "gemini-3.6-flash";
