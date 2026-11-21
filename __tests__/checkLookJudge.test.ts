@@ -50,7 +50,7 @@ async function adapterTests() {
   assert.deepEqual(body.generationConfig.responseSchema.properties.missing_fact.enum, [...MISSING_FACTS]);
   assert.deepEqual(MISSING_FACTS, [
     "denomination", "assigned_set", "announced_colours", "hem_position", "sleeve_lining", "sleeve_length",
-    "back_strap_coverage",
+    "back_strap_coverage", "print_colours",
   ]);
   assert.equal(parseJudgeResponse(JSON.stringify({ ...works, extra: true }), true), null);
   const trimLogs: string[] = [];
@@ -85,6 +85,7 @@ async function adapterTests() {
     ["sleeve length for the selected dress", "sleeve_length"],
     ["back coverage for the selected top", "back_strap_coverage"],
     ["strap coverage for the selected dress", "back_strap_coverage"],
+    ["print colours for the selected print", "print_colours"],
   ];
   for (const [label, fact] of mappings) {
     const missingFacts = missingFactsFromGuard([label, label]);
@@ -149,6 +150,12 @@ async function adapterTests() {
   assert.equal(parseJudgeResponse(JSON.stringify({
     verdict: "Ask", reason: "Is the back or strap covered?", missing_fact: "back_strap_coverage",
   }), true, false, ["back_strap_coverage"])?.missing_fact, "back_strap_coverage");
+  assert.equal(parseJudgeResponse(JSON.stringify({
+    verdict: "Ask", reason: "Which colours can you see in the print?", missing_fact: "print_colours",
+  }), true, false, ["print_colours"])?.missing_fact, "print_colours");
+  assert.equal(parseJudgeResponse(JSON.stringify({
+    verdict: "Ask", reason: "Which colours can you see in the print?", missing_fact: "print_colours",
+  }), true, false, ["hem_position"]), null, "print-colour Ask needs a matching guard fact");
   assert.deepEqual(profileJudgeConstraints({ colorAversions: ["neon"] }).colorAversions, ["neon"],
     "a saved neon aversion is accepted by the profile schema");
   assert.equal(judgeRequestSchema.safeParse({

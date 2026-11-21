@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import type { WardrobeItem } from '../constants/types';
 import { centroidHsl, hslToLab } from '../constants/colorPerceptual';
+import { COLOR_FAMILY_OPTIONS } from '../constants/colorFamilyOptions';
 
 export const SEMANTIC_FIELDS = [
   'category', 'subType', 'colorFamily', 'accentColor', 'pattern', 'patternScale',
-  'fabric', 'fit', 'weight', 'neckline', 'sleeveLength', 'rise', 'warmthBand',
+  'printColors', 'fabric', 'fit', 'weight', 'neckline', 'sleeveLength', 'rise', 'warmthBand',
   'formalityLevel', 'seasonTags', 'occasionTags', 'metalTone', 'dominantHsl', 'dominantLab',
 ] as const;
 
@@ -12,6 +13,8 @@ export const SEMANTIC_FIELDS = [
 // Only the previously unrepresented signals live in this bounded nullable object.
 export const recommendationSemanticsSchema = z.object({
   accentColor: z.string().min(1).max(64).optional(),
+  printColors: z.array(z.enum(COLOR_FAMILY_OPTIONS)).max(3)
+    .refine(values => new Set(values).size === values.length, 'Print colours must be unique').optional(),
   weight: z.enum(['light', 'mid', 'heavy']).optional(),
   neckline: z.enum(['crew', 'v-neck', 'scoop', 'turtleneck', 'boat', 'square', 'halter', 'off-shoulder', 'collared']).optional(),
   sleeveLength: z.enum(['sleeveless', 'short', 'three-quarter', 'long']).optional(),
@@ -41,6 +44,7 @@ export type RecommendationSemantics = z.infer<typeof recommendationSemanticsSche
 export function serializeRecommendationSemantics(item: Partial<WardrobeItem>): RecommendationSemantics {
   return recommendationSemanticsSchema.parse({
     accentColor: item.accentColor, weight: item.weight, neckline: item.neckline,
+    printColors: item.printColors,
     sleeveLength: item.sleeveLength, rise: item.rise, warmthBand: item.warmthBand,
     formalityLevel: item.formalityLevel, seasonTags: item.seasonTags, metalTone: item.metalTone,
     dominantHsl: item.dominantHsl, dominantLab: item.dominantLab,
@@ -56,6 +60,9 @@ export function mergeWardrobeCorrection(
   const corrected = { ...item, ...updates };
   const changed = SEMANTIC_FIELDS.filter(field => Object.prototype.hasOwnProperty.call(updates, field));
   corrected.confirmedFields = [...new Set([...(item.confirmedFields ?? []), ...changed])];
+  if (Object.prototype.hasOwnProperty.call(updates, 'printColors') && updates.printColors === undefined) {
+    corrected.confirmedFields = corrected.confirmedFields.filter(field => field !== 'printColors');
+  }
   if (changed.length) corrected.modelConfidence = undefined;
   // A user colour correction invalidates image-derived colours, even when an
   // old classifier response also supplies them.

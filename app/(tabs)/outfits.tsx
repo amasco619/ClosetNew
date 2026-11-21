@@ -408,6 +408,7 @@ export default function OutfitsScreen() {
     getStylingRecommendations,
     getEventStylingRecommendations, outfitStylingGapNotes,
     wardrobeItems,
+    updateWardrobeItem,
     wardrobeTotalCount,
     wardrobeHasMore,
     loadAllWardrobeItems,
@@ -987,7 +988,10 @@ export default function OutfitsScreen() {
         result={checkLookPremium || checkLookResult?.tier === 'free' ? checkLookResult : null}
         onOpen={openCheckMyLook}
         onClose={closeCheckMyLook}
-        onCheck={request => { void runCheckMyLook(request); }}
+        onCheck={request => runCheckMyLook(request)}
+        onSavePrintColours={async (itemId, printColors) => {
+          await updateWardrobeItem(itemId, { printColors });
+        }}
         onRetryMembership={retryCheckLookMemberships}
         onUpgrade={() => router.push('/premium')}
         onClearResult={clearCheckLookResult}

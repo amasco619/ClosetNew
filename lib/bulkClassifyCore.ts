@@ -34,6 +34,8 @@ export interface ClassifyResult {
   seasonTags: SeasonTag[];
   pattern?: string;
   patternScale?: string;
+  printColors?: string[];
+  confirmedFields?: string[];
   fabric?: string;
   weight?: string;
   dominantHsl?: { h: number; s: number; l: number };

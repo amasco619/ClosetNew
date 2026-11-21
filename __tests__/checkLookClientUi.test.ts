@@ -60,13 +60,16 @@ async function main() {
   let controls: any;
   let latestRequest: CheckLookRequest;
   let screen: any;
+  let savedPrintColours: Array<{ itemId: string; colours: string[] }> = [];
   let traditional = false;
   let ownerId = 'test-owner';
   const reply = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200 });
   const fail = (kind: string, status?: number, code?: string) => async () => {
     throw new api.ApiRequestError('DO NOT SHOW RAW SERVER DETAILS', kind, status, code);
   };
-  function Harness({ premium = false, guardFailure = false }: { premium?: boolean; guardFailure?: boolean }) {
+  function Harness({ premium = false, guardFailure = false, printAsk = false }: {
+    premium?: boolean; guardFailure?: boolean; printAsk?: boolean;
+  }) {
     controls = api.useCheckLookReview({
       premium, ownerId,
       localCheck: async () => {
@@ -79,7 +82,8 @@ async function main() {
     });
     const props: CheckMyLookSheetProps = {
       visible: true, items: [
-        guardFailure ? { ...top, sleeveLength: 'sleeveless' } : top,
+        { ...top, ...(guardFailure ? { sleeveLength: 'sleeveless' } : {}),
+          ...(printAsk ? { pattern: 'wax-print' } : {}) },
         bottom, replacement, dress,
       ] as any,
       groups: [], isPremium: premium, freeRemaining: 0, allowanceLoading: false,
@@ -89,6 +93,7 @@ async function main() {
       onOpen() {}, onClose: controls.cancel, onRetryMembership() {}, onUpgrade() {},
       onClearResult: controls.clear,
       onCheck(request) { latestRequest = request; void controls.run(request, traditional); },
+      onSavePrintColours: async (itemId, colours) => { savedPrintColours.push({ itemId, colours }); },
     };
     return React.createElement(api.CheckMyLookSheet, props);
   }
@@ -99,9 +104,9 @@ async function main() {
     assert.notEqual(node(id).props.disabled, true, `${id} should be enabled`);
     await React.act(async () => { node(id).props.onPress(); });
   };
-  async function mount(premium = false, reset = true, guardFailure = false) {
+  async function mount(premium = false, reset = true, guardFailure = false, printAsk = false) {
     if (reset) api.resetJudgeClientForTests();
-    calls = []; localCalls = 0;
+    calls = []; localCalls = 0; savedPrintColours = [];
     api._testOverrides.post = async (...args: any[]) => {
       if (args[1] === '/api/check-my-look') {
         assert.equal(judgeRequestSchema.safeParse(args[2]).success, true, 'every mounted request matches the real route schema');
@@ -109,7 +114,7 @@ async function main() {
       calls.push(args);
       return handler();
     };
-    await React.act(async () => { screen = renderer.create(React.createElement(Harness, { premium, guardFailure })); });
+    await React.act(async () => { screen = renderer.create(React.createElement(Harness, { premium, guardFailure, printAsk })); });
     assert.equal(node('check-my-look-submit').props.disabled, true);
     await press('check-my-look-slot-top');
     await press(`check-my-look-item-${top.id}`);
@@ -244,13 +249,16 @@ async function main() {
 
   for (const fact of [
     'denomination', 'assigned_set', 'announced_colours', 'hem_position', 'sleeve_lining',
-    'sleeve_length', 'back_strap_coverage',
+    'sleeve_length', 'back_strap_coverage', 'print_colours',
   ]) {
     handler = reply({ verdict: 'Ask', reason: 'A detail is missing.',
-      question: fact === 'sleeve_length' ? 'How long are the sleeves on this piece?' : 'Could you confirm this detail?',
+      question: fact === 'sleeve_length' ? 'How long are the sleeves on this piece?'
+        : fact === 'print_colours' ? 'Which colours can you see in the print?' : 'Could you confirm this detail?',
       missing_fact: fact, swapSuggestion: null });
-    await mount(true);
-    if (fact === 'denomination' || fact === 'hem_position' || fact === 'sleeve_lining' ||
+    await mount(true, true, false, fact === 'print_colours');
+    if (fact === 'print_colours') {
+      // No brief chip is needed for this fact; it applies to the selected print.
+    } else if (fact === 'denomination' || fact === 'hem_position' || fact === 'sleeve_lining' ||
         fact === 'sleeve_length' || fact === 'back_strap_coverage') {
       await press('check-my-look-occasion-church');
       assert.equal(node('check-my-look-submit').props.disabled, true, 'required choice is not preselected');
@@ -274,10 +282,22 @@ async function main() {
     assert.equal(node('check-look-thumb-up'), undefined, 'Ask never has thumbs');
     assert.match(text(), fact === 'sleeve_length'
       ? /How long are the sleeves on this piece\?/
+      : fact === 'print_colours' ? /Which colours can you see in the print\?/
       : /Could you confirm this detail/);
     assert.doesNotMatch(text(), /Not judged|A detail is missing/);
     handler = reply({ verdict: 'Works', reason: 'Thank you.', swapSuggestion: null });
-    if (fact === 'denomination') await press('check-my-look-answer-anglican');
+    if (fact === 'print_colours') {
+      for (const colour of ['teal', 'purple', 'gold']) {
+        assert.ok(node(`check-my-look-print-colours-${top.id}-${colour}`), `${colour} chip is available`);
+        await press(`check-my-look-print-colours-${top.id}-${colour}`);
+      }
+      assert.equal(node(`check-my-look-print-colours-${top.id}-red`).props.disabled, true,
+        'a fourth colour cannot be selected');
+      handler = reply({ verdict: 'Works', reason: 'Thank you.', swapSuggestion: null });
+      await press('check-my-look-save-print-colours');
+      assert.deepEqual(savedPrintColours, [{ itemId: top.id, colours: ['teal', 'purple', 'gold'] }]);
+    }
+    else if (fact === 'denomination') await press('check-my-look-answer-anglican');
     else if (fact === 'assigned_set') await press('check-my-look-answer-none');
     else if (fact === 'announced_colours') {
       await press('check-my-look-answer-black');
@@ -310,8 +330,22 @@ async function main() {
       assert.equal(latestRequest!.garmentFacts?.[top.id].sleeveLining, undefined);
     }
     if (fact === 'hem_position') assert.equal(latestRequest!.garmentFacts?.[dress.id].hemPosition, 'at-or-below-knee');
+    if (fact === 'print_colours') {
+      assert.deepEqual(calls[1][2], calls[0][2], 'the exact same selection and brief are resubmitted after saving');
+    }
     await unmount();
   }
+
+  handler = reply({ verdict: 'Ask', reason: 'One fact is missing.',
+    question: 'Which colours can you see in the print?', missing_fact: 'print_colours', swapSuggestion: null });
+  await mount(true, true, false, true); await submit();
+  assert.ok(node(`check-my-look-print-colours-${top.id}-not-sure`));
+  await press(`check-my-look-print-colours-${top.id}-not-sure`);
+  handler = reply({ verdict: 'Almost', reason: 'Thank you.', swapSuggestion: null });
+  await press('check-my-look-save-print-colours');
+  assert.deepEqual(savedPrintColours, [{ itemId: top.id, colours: [] }]);
+  assert.deepEqual(calls[1][2], calls[0][2]);
+  await unmount();
 
   for (const premium of [false, true]) {
     const requestId = '12345678-1234-4123-8123-123456789abc';

@@ -38,6 +38,7 @@ import { stepCarousel, canGoPrev, canGoNext } from '@/lib/carouselUtils';
 import { rs } from '../lib/responsive';
 import { GarmentTile } from '@/components/GarmentTile';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { PrintColourChips } from '@/components/PrintColourChips';
 
 // ─── Re-export pure carousel utility for testing ──────────────────────────────
 export { stepCarousel } from '@/lib/carouselUtils';
@@ -442,7 +443,14 @@ export default function BulkItemEditPanel({
                   style={[styles.chip, cl.pattern === p && styles.chipActive]}
                   onPress={() => {
                     const next = cl.pattern === p ? 'solid' : p;
-                    patch({ pattern: next, patternScale: next === 'solid' ? undefined : cl.patternScale });
+                    patch({
+                      pattern: next,
+                      patternScale: next === 'solid' ? undefined : cl.patternScale,
+                      ...(next === 'solid' ? {
+                        printColors: undefined,
+                        confirmedFields: (cl.confirmedFields ?? []).filter(field => field !== 'printColors'),
+                      } : {}),
+                    });
                   }}
                   disabled={isReadOnly}
                 >
@@ -474,6 +482,33 @@ export default function BulkItemEditPanel({
                 </ScrollView>
               </>
             )}
+          </>
+        )}
+
+        {cl.pattern && cl.pattern !== 'solid' && (
+          <>
+            <SectionLabel>Print colours</SectionLabel>
+            <Text style={styles.printColourHint}>Choose up to three colours you can see in the print.</Text>
+            <PrintColourChips
+              testIDPrefix={`bulk-print-colour-${currentItem.uri.replace(/[^a-zA-Z0-9]/g, '-')}`}
+              selected={cl.printColors ?? []}
+              notSure={cl.confirmedFields?.includes('printColors') === true && cl.printColors?.length === 0}
+              disabled={isReadOnly}
+              onToggle={colour => {
+                const current = cl.printColors ?? [];
+                const next = current.includes(colour)
+                  ? current.filter(value => value !== colour)
+                  : current.length < 3 ? [...current, colour] : current;
+                const confirmedFields = next.length
+                  ? [...new Set([...(cl.confirmedFields ?? []), 'printColors'])]
+                  : (cl.confirmedFields ?? []).filter(field => field !== 'printColors');
+                patch({ printColors: next.length ? next : undefined, confirmedFields });
+              }}
+              onNotSure={() => patch({
+                printColors: [],
+                confirmedFields: [...new Set([...(cl.confirmedFields ?? []), 'printColors'])],
+              })}
+            />
           </>
         )}
 
@@ -623,6 +658,7 @@ function SectionLabel({ children }: { children: string }) {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  printColourHint: { color: Colors.textSecondary, fontSize: 12, marginTop: 4 },
   overlay: {
     backgroundColor: Colors.background,
     zIndex: 10,

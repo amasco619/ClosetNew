@@ -26,6 +26,7 @@ import {
   applyOrphanResolution,
 } from '@/constants/orphanDetection';
 import { centroidHsl, hslToLab } from '@/constants/colorPerceptual';
+import { COLOR_FAMILY_OPTIONS } from '@/constants/colorFamilyOptions';
 import { authenticatedApiRequest } from '@/lib/query-client';
 import { fetchAuthoritativeEntitlement, readCurrentEntitlement } from '@/lib/entitlements';
 import { setRevenueCatIdentity } from '@/lib/revenuecat';
@@ -245,16 +246,7 @@ const STORAGE_KEYS = {
 // Add Item / Item Detail under the strict matcher.
 const subTypes: Record<ItemCategory, string[]> = BLUEPRINT_SUBTYPES_BY_CATEGORY;
 
-const colorFamilies = [
-  // Neutrals
-  'black', 'white', 'grey', 'cream', 'beige', 'camel', 'brown', 'khaki',
-  // Warm
-  'mustard', 'gold', 'silver', 'red', 'maroon', 'burgundy', 'coral', 'orange', 'yellow',
-  // Cool
-  'olive', 'green', 'mint', 'teal', 'blue', 'navy',
-  // Specialty
-  'lavender', 'purple', 'pink',
-];
+const colorFamilies: string[] = [...COLOR_FAMILY_OPTIONS];
 
 export { subTypes, colorFamilies };
 export type { WardrobeSlot } from '@/constants/wardrobeBlueprint';

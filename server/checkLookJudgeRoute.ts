@@ -93,6 +93,7 @@ const questions: Record<MissingFact, string> = {
   sleeve_lining: "Are the sleeves lined or sheer?",
   sleeve_length: "How long are the sleeves on this piece?",
   back_strap_coverage: "Is the back or strap exposed on this piece?",
+  print_colours: "Which colours can you see in the print?",
 };
 
 function safeSwap(context: OwnedContext, request: JudgeRequest, userId: string) {

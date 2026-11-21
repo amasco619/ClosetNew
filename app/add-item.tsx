@@ -32,6 +32,7 @@ import { retainManagedPhotoReference } from '../lib/managedPhotoReferences';
 import { rs } from '../lib/responsive';
 import { selectedSingleAsset } from '../lib/imagePickerSelection';
 import { AiProcessingConsent } from '@/components/AiProcessingConsent';
+import { PrintColourChips } from '@/components/PrintColourChips';
 import { limitGuestBulkSelection } from '@/lib/guestBulkUpload';
 import { useDialog, useToast } from '@/contexts/LuxuryFeedbackContext';
 import { PhotoRefusalDialog } from '@/components/PhotoRefusalNotice';
@@ -336,6 +337,10 @@ export default function AddItemScreen() {
   const [showPhotoRefusal, setShowPhotoRefusal] = useState(false);
   const [pattern,         setPattern]         = useState<string | undefined>(hasPreClassified && pcPattern ? pcPattern : undefined);
   const [patternScale,    setPatternScale]    = useState<string | undefined>(hasPreClassified && pcPatternScale ? pcPatternScale : undefined);
+  const [printColors,     setPrintColors]     = useState<string[] | undefined>(replacementItem?.printColors);
+  const [printColorsConfirmed, setPrintColorsConfirmed] = useState(
+    replacementItem?.confirmedFields?.includes('printColors') ?? false,
+  );
   const [fabric,          setFabric]          = useState<string | undefined>(hasPreClassified && pcFabric ? pcFabric : undefined);
   const [weight,          setWeight]          = useState<string | undefined>(hasPreClassified && pcWeight ? pcWeight : undefined);
   const [accentColor,     setAccentColor]     = useState<string | undefined>(hasPreClassified && pcAccentColor ? pcAccentColor : undefined);
@@ -398,6 +403,27 @@ export default function AddItemScreen() {
   const markCorrected = (field: string) => {
     correctedFieldsRef.current.add(field);
     setModelConfidence(undefined);
+  };
+  const togglePrintColor = (color: string) => {
+    const current = printColors ?? [];
+    const next = current.includes(color)
+      ? current.filter(value => value !== color)
+      : current.length < 3 ? [...current, color] : current;
+    if (next.length) {
+      correctedFieldsRef.current.add('printColors');
+      setModelConfidence(undefined);
+      setPrintColorsConfirmed(true);
+      setPrintColors(next);
+    } else {
+      correctedFieldsRef.current.delete('printColors');
+      setPrintColorsConfirmed(false);
+      setPrintColors(undefined);
+    }
+  };
+  const markPrintColorsNotSure = () => {
+    markCorrected('printColors');
+    setPrintColors([]);
+    setPrintColorsConfirmed(true);
   };
 
   useEffect(() => {
@@ -533,6 +559,8 @@ export default function AddItemScreen() {
             setSubType('');
             setPattern(undefined);
             setPatternScale(undefined);
+            setPrintColors(undefined);
+            setPrintColorsConfirmed(false);
             setFabric(undefined);
             setWeight(undefined);
             setFit(undefined);
@@ -541,7 +569,7 @@ export default function AddItemScreen() {
             setRise(undefined);
             setWarmthBand(undefined);
             setMetalTone(undefined);
-            for (const field of ['pattern', 'patternScale', 'fabric', 'weight', 'fit', 'neckline', 'sleeveLength', 'rise', 'warmthBand', 'metalTone']) {
+            for (const field of ['pattern', 'patternScale', 'printColors', 'fabric', 'weight', 'fit', 'neckline', 'sleeveLength', 'rise', 'warmthBand', 'metalTone']) {
               correctedFieldsRef.current.delete(field);
             }
     }
@@ -605,8 +633,11 @@ export default function AddItemScreen() {
   // ─── Image picker ─────────────────────────────────────────────────────────
 
   const resetAllFields = () => {
+    correctedFieldsRef.current.delete('printColors');
     setPattern(undefined);
     setPatternScale(undefined);
+    setPrintColors(undefined);
+    setPrintColorsConfirmed(false);
     setFabric(undefined);
     setWeight(undefined);
     setAccentColor(undefined);
@@ -1167,6 +1198,7 @@ export default function AddItemScreen() {
         purchasePrice: isNaN(parsedPrice) || parsedPrice <= 0 ? undefined : parsedPrice,
         pattern:      asPattern(pattern),
         patternScale: asPatternScale(patternScale),
+        printColors,
         fabric:       asFabric(fabric),
         weight:       asWeight(weight),
         fit:          asFit(fit),
@@ -1722,6 +1754,9 @@ export default function AddItemScreen() {
                         if (!next || next === 'solid') {
                           setPatternScale(undefined);
                           correctedFieldsRef.current.add('patternScale');
+                          correctedFieldsRef.current.delete('printColors');
+                          setPrintColors(undefined);
+                          setPrintColorsConfirmed(false);
                         }
                       }}
                     >
@@ -1750,6 +1785,21 @@ export default function AddItemScreen() {
                         </Pressable>
                       ))}
                     </View>
+                  </>
+                )}
+                {pattern && pattern !== 'solid' && (
+                  <>
+                    <Text style={styles.sectionTitle}>
+                      Print colours <Text style={styles.optionalLabel}>(optional)</Text>
+                    </Text>
+                    <Text style={styles.detailsIntro}>Choose up to three colours you can see in the print.</Text>
+                    <PrintColourChips
+                      testIDPrefix="add-item-print-colour"
+                      selected={printColors ?? []}
+                      notSure={printColorsConfirmed && printColors?.length === 0}
+                      onToggle={togglePrintColor}
+                      onNotSure={markPrintColorsNotSure}
+                    />
                   </>
                 )}
               </>

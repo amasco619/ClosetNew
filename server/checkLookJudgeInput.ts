@@ -10,6 +10,10 @@ import { JUDGE_FABRIC_OPTIONS } from "../constants/fabricOptions";
 import { missingFactsFromGuard } from "./checkLookJudge";
 import { guardCheckLook, type CheckLookBrief, type CheckLookGarmentFacts } from "../lib/checkLookGuard";
 import { MINIMUM_SLEEVE_LENGTHS, minimumSleeveLength, type SleeveConstraints } from "../shared/sleevePreference";
+import { COLOR_FAMILY_OPTIONS } from "../constants/colorFamilyOptions";
+
+export const CHECK_LOOK_PRINT_COLOURS_ENABLED =
+  process.env.CHECK_LOOK_PRINT_COLOURS_ENABLED === "true";
 
 const colours = [
   "black", "white", "grey", "ash", "ivory", "cream", "beige", "stone", "nude", "tan",
@@ -217,14 +221,21 @@ export const SAFE_JUDGE_SUBTYPES = [...new Set([
 ])].filter((value): value is string => typeof value === "string");
 
 /** Generated garment labels only. No description, custom name, ID, image or URL is exported. */
-export function exportJudgeItem(item: WardrobeItem, facts?: CheckLookGarmentFacts): string {
-  return exportJudgeItemWithUnmatchedColour(item, facts).text;
+export function exportJudgeItem(
+  item: WardrobeItem, facts?: CheckLookGarmentFacts,
+  printColoursEnabled = CHECK_LOOK_PRINT_COLOURS_ENABLED,
+): string {
+  return exportJudgeItemWithUnmatchedColour(item, facts, printColoursEnabled).text;
 }
 
 function exportJudgeItemWithUnmatchedColour(
   item: WardrobeItem,
   facts?: CheckLookGarmentFacts,
-): { text: string; unmatchedColours: string[]; name: string; colour: string; fabric: string | undefined; notes: string } {
+  printColoursEnabled = CHECK_LOOK_PRINT_COLOURS_ENABLED,
+): {
+  text: string; unmatchedColours: string[]; name: string; colour: string;
+  fabric: string | undefined; notes: string; printColours?: string;
+} {
   const name = allowedSafeToken(item.subType, SAFE_JUDGE_SUBTYPES)
     ?? allowed(item.category, ["top", "bottom", "dress", "outerwear", "shoes", "bag", "jewelry"])
     ?? "unknown garment";
@@ -244,15 +255,26 @@ function exportJudgeItemWithUnmatchedColour(
     facts?.modestForChurch !== undefined && `modest for church ${facts.modestForChurch}`,
     facts?.sleeveLining && `sleeve lining ${facts.sleeveLining === "not-sure" ? "unknown" : facts.sleeveLining}`,
   ].filter(Boolean);
+  const validPrintColours = item.printColors?.filter(colour =>
+    (COLOR_FAMILY_OPTIONS as readonly string[]).includes(colour),
+  ) ?? [];
+  const printColours = printColoursEnabled && item.pattern && item.pattern !== "solid" &&
+      item.confirmedFields?.includes("printColors")
+    ? validPrintColours.length
+      ? `Print colours: ${validPrintColours.join(", ")}`
+      : "Print colours: not sure"
+    : undefined;
   return {
-    text: `Name: ${name}; Colour: ${colour.value}; ${fabric ? `Fabric: ${fabric}; ` : ""}Quality: unknown; Notes: ${notes.join(", ") || "unknown"}`,
+    text: `Name: ${name}; Colour: ${colour.value}; ${fabric ? `Fabric: ${fabric}; ` : ""}Quality: unknown; Notes: ${notes.join(", ") || "unknown"}${printColours ? `; ${printColours}` : ""}`,
     unmatchedColours: colour.unmatched,
-    name, colour: colour.value, fabric: fabric ?? undefined, notes: notes.join(", ") || "unknown",
+    name, colour: colour.value, fabric: fabric ?? undefined, notes: notes.join(", ") || "unknown", printColours,
   };
 }
 
-export function judgeGuard(request: JudgeRequest, items: WardrobeItem[], groups: GarmentGroup[], constraints: SleeveConstraints):
-  ReturnType<typeof guardCheckLook> & { flags: string[]; confirmedCoOrdSet?: true } {
+export function judgeGuard(
+  request: JudgeRequest, items: WardrobeItem[], groups: GarmentGroup[], constraints: SleeveConstraints,
+  printColoursEnabled = CHECK_LOOK_PRINT_COLOURS_ENABLED,
+): ReturnType<typeof guardCheckLook> & { flags: string[]; confirmedCoOrdSet?: true } {
   const result = guardCheckLook({ ...request, items, groups, constraints });
   const flags: string[] = [];
   if (request.brief.context === "church" && request.brief.denomination === "pentecostal") {
@@ -267,6 +289,31 @@ export function judgeGuard(request: JudgeRequest, items: WardrobeItem[], groups:
       result.failures.push("A selected piece uses a colour the client never wears.");
     }
   }
+  if (printColoursEnabled) {
+    const selected = items.filter(item => request.selection.itemIds.includes(item.id));
+    const base = selected.filter(item => item.category === "top" || item.category === "bottom" || item.category === "dress");
+    const confirmedPairIds = new Set(confirmedCoOrdPairs(selected, groups).flat().map(item => item.id));
+    const strict = request.brief.context === "work" || request.brief.context === "interview" ||
+      ("dressCode" in request.brief && ["business", "conservative", "formal"].includes(request.brief.dressCode ?? ""));
+    const neutrals = new Set(["black", "white", "grey", "ash", "ivory", "cream", "beige", "stone", "tan", "camel", "navy"]);
+    const isNonNeutralColour = (value: string | undefined) => {
+      const normalized = value?.trim().toLowerCase();
+      return !!normalized && normalized !== "unknown" && !neutrals.has(normalized);
+    };
+    const needsPrintColours = base.some(item => {
+      if (item.pattern === undefined || item.pattern === "solid" ||
+          item.confirmedFields?.includes("printColors")) return false;
+      const otherPrintedBase = base.some(other => other.id !== item.id &&
+        other.pattern !== undefined && other.pattern !== "solid");
+      const printPairUnresolved = otherPrintedBase && !confirmedPairIds.has(item.id);
+      const strictContrastUnresolved = strict && selected.some(other => other.id !== item.id &&
+        (other.category === "top" || other.category === "bottom" || other.category === "dress" ||
+          (other.category === "jewelry" && other.subType.trim().toLowerCase() === "gele")) &&
+        other.pattern === "solid" && isNonNeutralColour(other.colorFamily));
+      return printPairUnresolved || strictContrastUnresolved;
+    });
+    if (needsPrintColours) result.missing.push("print colours for the selected print");
+  }
   result.pass = !result.failures.length && !result.missing.length;
   const pairs = confirmedCoOrdPairs(items.filter(item => request.selection.itemIds.includes(item.id)), groups);
   return { ...result, flags, ...(pairs.length ? { confirmedCoOrdSet: true as const } : {}) };
@@ -275,6 +322,7 @@ export function judgeGuard(request: JudgeRequest, items: WardrobeItem[], groups:
 export function exportJudgeText(
   request: JudgeRequest, items: WardrobeItem[], groups: GarmentGroup[], constraints: SleeveConstraints,
   guard = judgeGuard(request, items, groups, constraints),
+  printColoursEnabled = CHECK_LOOK_PRINT_COLOURS_ENABLED,
 ): string {
   const brief = request.brief as CheckLookBrief;
   const assignedId = brief.context === "funeral" ? brief.assignedGroupId
@@ -286,7 +334,7 @@ export function exportJudgeText(
   const recordUnmatchedColour = (token: string) =>
     unmatchedColourCounts.set(token, (unmatchedColourCounts.get(token) ?? 0) + 1);
   const assignedItemText = assignedItems.map(item => {
-    const exported = exportJudgeItemWithUnmatchedColour(item);
+    const exported = exportJudgeItemWithUnmatchedColour(item, undefined, printColoursEnabled);
     exported.unmatchedColours.forEach(recordUnmatchedColour);
     return exported.text;
   }).sort();
@@ -294,7 +342,7 @@ export function exportJudgeText(
   const pairs = confirmedCoOrdPairs(selectedItems, groups);
   const pairedIds = new Set(pairs.flat().map(item => item.id));
   const exportItem = (item: WardrobeItem) => {
-    const exported = exportJudgeItemWithUnmatchedColour(item, request.garmentFacts?.[item.id]);
+    const exported = exportJudgeItemWithUnmatchedColour(item, request.garmentFacts?.[item.id], printColoursEnabled);
     exported.unmatchedColours.forEach(recordUnmatchedColour);
     return exported;
   };
@@ -304,7 +352,8 @@ export function exportJudgeText(
       const a = exportItem(top), b = exportItem(bottom);
       return `Name: confirmed co-ord set; Colour: top ${a.colour}, bottom ${b.colour}; ` +
         `Fabric: top ${a.fabric ?? "unknown"}, bottom ${b.fabric ?? "unknown"}; Quality: unknown; ` +
-        `Notes: top ${a.name} (${a.notes}), bottom ${b.name} (${b.notes}), matching set confirmed`;
+        `Notes: top ${a.name} (${a.notes}${a.printColours ? `; ${a.printColours}` : ""}), ` +
+        `bottom ${b.name} (${b.notes}${b.printColours ? `; ${b.printColours}` : ""}), matching set confirmed`;
     }),
   ].sort();
   const safeBrief = {

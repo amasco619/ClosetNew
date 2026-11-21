@@ -978,9 +978,10 @@ export default function BulkReviewScreen() {
               occasionTags:    c.occasionTags,
               seasonTags:      [...c.seasonTags],
               // Subtype formality remains an engine fallback, not a stored fact.
-              confirmedFields: [],
+              confirmedFields: c.confirmedFields?.includes('printColors') ? ['printColors'] : [],
               pattern:         asPattern(c.pattern),
               patternScale:    asPatternScale(c.patternScale),
+              printColors:     c.printColors,
               fabric:          asFabric(c.fabric),
               weight:          asWeight(c.weight),
               fit:             asFit(c.fit),

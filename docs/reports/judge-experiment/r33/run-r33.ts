@@ -207,7 +207,7 @@ async function main() {
     guard: look.guard,
     selection: look.request.selection,
     itemIds: look.items.map(item => item.id),
-    groups: look.groups ?? [],
+    groups: "groups" in look ? look.groups : [],
     builderLosses: look.builderLosses,
   }));
   if (process.argv.includes("--prepare-only")) {
@@ -334,7 +334,7 @@ async function main() {
         brief: planned.look.briefJson,
         itemsBlock: planned.look.itemsBlock,
         guard: planned.look.guard,
-        groups: planned.look.groups ?? [],
+        groups: "groups" in planned.look ? planned.look.groups : [],
         bodyHash: sha256(JSON.stringify(planned.body)),
       },
     };

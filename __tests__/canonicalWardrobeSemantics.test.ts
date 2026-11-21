@@ -9,11 +9,11 @@ const item: WardrobeItem = {
   id: 'item', category: 'top', subType: 'buba', colorFamily: 'blue',
   photoUri: 'https://example.invalid/signed', storagePath: 'owner/item.jpg',
   createdAt: '2026-10-12', occasionTags: ['wedding'], seasonTags: ['summer'],
-  fabric: 'lace', fit: 'loose', pattern: 'wax-print', patternScale: 'large',
+  fabric: 'lace', fit: 'loose', pattern: 'wax-print', patternScale: 'large', printColors: ['teal', 'gold'],
   accentColor: 'gold', weight: 'light', neckline: 'boat', sleeveLength: 'long',
   warmthBand: 'warm', rise: 'high', formalityLevel: 8, metalTone: 'gold',
   dominantHsl: { h: 220, s: 0.4, l: 0.5 }, dominantLab: { L: 50, a: 12, b: -20 },
-  confirmedFields: ['subType', 'formalityLevel'], modelConfidence: 0.4,
+  confirmedFields: ['subType', 'formalityLevel', 'printColors'], modelConfidence: 0.4,
 };
 const row = (value: WardrobeItem) => ({
   id: value.id, garment_type: value.category, sub_type: value.subType,
@@ -29,12 +29,14 @@ assert.equal(reloaded.subType, 'buba');
 assert.equal(reloaded.formalityLevel, 8, 'stored formality wins over generic mapper defaults');
 assert.equal(reloaded.storagePath, item.storagePath);
 assert.equal(reloaded.fabric, 'lace');
+assert.deepEqual(reloaded.printColors, ['teal', 'gold']);
+assert.ok(reloaded.confirmedFields?.includes('printColors'));
 
 const legacy = mapDbRowToWardrobeItem({
   id: 'legacy', garment_type: 'dress', sub_type: 'kaftan', color_family: 'blue',
   image_url: 'owner/legacy.jpg', created_at: 'old', recommendation_semantics: null,
 });
-for (const field of ['formalityLevel', 'fabric', 'weight', 'neckline', 'rise', 'warmthBand', 'metalTone', 'dominantHsl', 'confirmedFields'] as const) {
+for (const field of ['formalityLevel', 'fabric', 'weight', 'neckline', 'rise', 'warmthBand', 'metalTone', 'dominantHsl', 'confirmedFields', 'printColors'] as const) {
   assert.equal(legacy[field], undefined, `${field}: unknown stays unknown`);
 }
 assert.deepEqual(legacy.seasonTags, []);
@@ -42,6 +44,11 @@ assert.throws(() => mapDbRowToWardrobeItem({ ...row(item), recommendation_semant
 assert.throws(() => serializeRecommendationSemantics({ formalityLevel: 42 }));
 assert.throws(() => serializeRecommendationSemantics({ dominantHsl: { h: 220, s: 99, l: 0.5 } }));
 assert.throws(() => serializeRecommendationSemantics({ confirmedFields: ['premium'] }));
+assert.throws(() => serializeRecommendationSemantics({ printColors: ['teal', 'teal'] }));
+assert.throws(() => serializeRecommendationSemantics({ printColors: ['black', 'white', 'red', 'blue'] }));
+assert.throws(() => serializeRecommendationSemantics({ printColors: ['coral-red'] }));
+assert.deepEqual(serializeRecommendationSemantics({ printColors: [] }).printColors, [],
+  'an explicit empty print-colour answer is valid');
 
 const corrected = mergeWardrobeCorrection(item, { colorFamily: 'red', neckline: undefined });
 assert.deepEqual(corrected.dominantHsl, centroidHsl('red'));
@@ -50,6 +57,12 @@ assert.equal(corrected.modelConfidence, undefined);
 assert.ok(corrected.confirmedFields?.includes('neckline'), 'explicit unknown remains a user correction');
 assert.ok(corrected.confirmedFields?.includes('colorFamily'));
 assert.equal(item.colorFamily, 'blue', 'draft correction does not mutate original');
+const printCorrection = mergeWardrobeCorrection(item, { printColors: [] });
+assert.deepEqual(printCorrection.printColors, []);
+assert.ok(printCorrection.confirmedFields?.includes('printColors'), 'Not sure is explicitly confirmed');
+const clearedPrintCorrection = mergeWardrobeCorrection(printCorrection, { printColors: undefined });
+assert.ok(!clearedPrintCorrection.confirmedFields?.includes('printColors'),
+  'clearing print colours makes the answer unconfirmed rather than a silent Not sure');
 
 async function main() {
   let stored: WardrobeItem | undefined;

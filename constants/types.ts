@@ -108,6 +108,8 @@ export interface WardrobeItem {
   // Sophisticated stylist signals (all optional)
   pattern?: Pattern;
   patternScale?: PatternScale;
+  /** User-confirmed colours visible inside a non-solid print. */
+  printColors?: string[];
   fabric?: Fabric;
   weight?: FabricWeight;       // perceived fabric weight (texture pairing)
   fit?: Fit;

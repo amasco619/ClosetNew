@@ -12,6 +12,7 @@ import type { Neckline } from '@/constants/types';
 import Colors from '@/constants/colors';
 import { wardrobeCategoryLabel, wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
+import { PrintColourChips } from '@/components/PrintColourChips';
 import * as Haptics from 'expo-haptics';
 import { rs } from '../lib/responsive';
 
@@ -299,6 +300,28 @@ export default function ItemDetailScreen() {
                   ))}
                 </View>
               )}
+            </View>
+          )}
+
+          {item.pattern && item.pattern !== 'solid' && (
+            <View style={styles.necklineSection}>
+              <Text style={styles.necklineSectionLabel}>Print colours</Text>
+              <Text style={styles.metaText}>Choose up to three colours you can see in the print.</Text>
+              <PrintColourChips
+                testIDPrefix={`item-print-colour-${item.id}`}
+                selected={item.printColors ?? []}
+                notSure={item.confirmedFields?.includes('printColors') === true && item.printColors?.length === 0}
+                disabled={savingCorrection}
+                onToggle={colour => {
+                  const current = item.printColors ?? [];
+                  const next = current.includes(colour)
+                    ? current.filter(value => value !== colour)
+                    : current.length < 3 ? [...current, colour] : current;
+                  void saveCorrection({ printColors: next.length ? next : undefined }, () => {});
+                }}
+                onNotSure={() => { void saveCorrection({ printColors: [] }, () => {}); }}
+              />
+              {correctionError && <Text style={styles.metaText}>{correctionError}</Text>}
             </View>
           )}
 

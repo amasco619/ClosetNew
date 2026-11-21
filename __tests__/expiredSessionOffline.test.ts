@@ -5,6 +5,7 @@ import path from 'node:path';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
 import { virtualMockModule } from './helpers/virtualMockModule';
+import { COLOR_FAMILY_OPTIONS } from '../constants/colorFamilyOptions';
 
 const appContextSource = readFileSync('contexts/AppContext.tsx', 'utf8');
 const mockNames = new Map<string, string>();
@@ -31,6 +32,7 @@ const testMocks: Record<string, any> = {
     onboardingComplete: true,
   },
   BLUEPRINT_SUBTYPES_BY_CATEGORY: {},
+  COLOR_FAMILY_OPTIONS,
   INITIAL_ROTATION_STATE: {},
   AsyncStorage: {
     getItem: async () => null,

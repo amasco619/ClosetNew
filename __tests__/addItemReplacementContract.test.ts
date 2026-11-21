@@ -110,6 +110,7 @@ async function main() {
     ...initial, replaceItemId: original.id, replacementItem: original,
     rise: initial.rise, modelConfidence: initial.modelConfidence,
     photoUri: changes.photoUri, photoBgRemoved: false, photoWidth: 100, photoHeight: 100,
+    printColors: undefined,
     isGuest: false, authenticatedUserId: 'disposable-owner',
     saveInFlightRef: ref(false), saveMountedRef: ref(true), stagedSaveActiveRef: ref(false),
     stagedSourceUriRef: ref(null), currentPhotoUriRef: ref(changes.photoUri),

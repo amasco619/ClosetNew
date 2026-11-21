@@ -23,8 +23,11 @@ function arrayValues(source: string, declaration: RegExp): string[] {
 }
 
 const app = readFileSync('contexts/AppContext.tsx', 'utf8');
-const picker = arrayValues(app, /const colorFamilies = \[([\s\S]*?)\n\];/);
+const pickerSource = readFileSync('constants/colorFamilyOptions.ts', 'utf8');
+const picker = arrayValues(pickerSource, /COLOR_FAMILY_OPTIONS = \[([\s\S]*?)\n\] as const/);
 assert.deepEqual([...picker].sort(), [...expected].sort(), 'picker and classifier accept the same 26 colours');
+assert.match(app, /const colorFamilies: string\[\] = \[\.\.\.COLOR_FAMILY_OPTIONS\]/,
+  'AppContext exposes the shared 26-colour picker list');
 
 const judgeSource = readFileSync('server/checkLookJudgeInput.ts', 'utf8');
 const judgeColours = arrayValues(judgeSource, /const colours = \[([\s\S]*?)\] as const/);

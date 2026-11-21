@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
 import CheckLookFeedback from '@/components/CheckLookFeedback';
 import { CoOrdLinkControls } from '@/components/CoOrdLinkControls';
+import { PrintColourChips } from '@/components/PrintColourChips';
 import type {
   Constraints, GarmentGroup, OccasionTag, WardrobeItem,
 } from '@/constants/types';
@@ -54,7 +55,8 @@ export interface CheckMyLookSheetProps {
   error?: string | null;
   onOpen(): void;
   onClose(): void;
-  onCheck(request: CheckLookRequest): void;
+  onCheck(request: CheckLookRequest): void | Promise<void>;
+  onSavePrintColours(itemId: string, colours: string[]): Promise<void>;
   onRetryMembership(): void;
   onUpgrade(): void;
   onClearResult(): void;
@@ -222,6 +224,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const [temperatureOverride, setTemperatureOverride] = useState<string | null>(null);
   const [activeSlot, setActiveSlot] = useState<SlotKey | null>(null);
   const [churchFactAnswers, setChurchFactAnswers] = useState<Record<string, ChurchFactAnswers>>({});
+  const [printColourAnswers, setPrintColourAnswers] = useState<Record<string, { values: string[]; answered: boolean }>>({});
+  const [savingPrintColours, setSavingPrintColours] = useState(false);
+  const [printColourSaveError, setPrintColourSaveError] = useState(false);
+  const [lastRequest, setLastRequest] = useState<CheckLookRequest | null>(null);
   const [linkingCoOrd, setLinkingCoOrd] = useState(false);
 
   const selectedIds = useMemo(
@@ -291,6 +297,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
 
   const changeSelection = (next: LocalSelection) => {
     setSelection(next);
+    setLastRequest(null);
+    setPrintColourAnswers({});
     props.onClearResult();
   };
 
@@ -336,6 +344,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     setDressCode(undefined);
     setExpandedBriefField(null);
     setChurchFactAnswers({});
+    setPrintColourAnswers({});
+    setLastRequest(null);
     props.onClearResult();
   };
 
@@ -353,6 +363,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     setDressCode(undefined);
     setExpandedBriefField(null);
     setChurchFactAnswers({});
+    setPrintColourAnswers({});
+    setLastRequest(null);
     props.onClose();
   };
 
@@ -415,10 +427,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     return facts;
   };
 
-  const submit = () => {
-    if (!hasBaseLook || props.membershipLoading || props.membershipUnavailable ||
-        props.checking || !validTemperature || !requiredBriefChosen) return;
-    Keyboard.dismiss();
+  const currentRequest = (): CheckLookRequest => {
     const nextSelection = {
       itemIds: selectedIds,
       occasion,
@@ -426,10 +435,18 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     };
     const brief = currentBrief();
     const garmentFacts = requestGarmentFacts();
-    props.onCheck({
+    return {
       selection: nextSelection, brief,
       ...(Object.keys(garmentFacts).length ? { garmentFacts } : {}),
-    });
+    };
+  };
+  const submit = () => {
+    if (!hasBaseLook || props.membershipLoading || props.membershipUnavailable ||
+        props.checking || !validTemperature || !requiredBriefChosen) return;
+    Keyboard.dismiss();
+    const request = currentRequest();
+    setLastRequest(request);
+    props.onCheck(request);
   };
 
   const checkDisabled = linkingCoOrd || props.membershipLoading || props.membershipUnavailable ||
@@ -736,11 +753,13 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
       }
       garmentFacts[itemId] = next;
     } else return;
-    props.onCheck({
+    const request: CheckLookRequest = {
       selection: { itemIds: selectedIds, occasion,
         ...(parsedTemperature === undefined ? {} : { temperatureC: parsedTemperature }) },
       brief, ...(Object.keys(garmentFacts).length ? { garmentFacts } : {}),
-    });
+    };
+    setLastRequest(request);
+    props.onCheck(request);
   };
 
   const renderedJudgeQuestion = () => {
@@ -754,11 +773,30 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
           { value: 'none', label: 'None announced' }, { value: 'not-sure', label: 'Not sure' },
           ...FUNERAL_COLOURS.map(value => ({ value, label: value })),
         ] : [];
-    const targets = selectedItems.filter(item => fact === 'hem_position'
+    const targets = selectedItems.filter(item => fact === 'print_colours'
+      ? (item.category === 'top' || item.category === 'bottom' || item.category === 'dress') &&
+        !!item.pattern && item.pattern !== 'solid' && !item.confirmedFields?.includes('printColors')
+      : fact === 'hem_position'
       ? item.category === 'dress' || (item.category === 'bottom' && SKIRT_SUBTYPES.has(item.subType))
       : fact === 'sleeve_length'
         ? item.category === 'top' || item.category === 'dress' || item.category === 'outerwear'
         : item.category === 'top' || item.category === 'dress');
+    const savePrintColourAnswers = async () => {
+      if (savingPrintColours || props.checking || !targets.length ||
+          targets.some(item => !printColourAnswers[item.id]?.answered)) return;
+      setSavingPrintColours(true);
+      setPrintColourSaveError(false);
+      try {
+        for (const item of targets) {
+          await props.onSavePrintColours(item.id, printColourAnswers[item.id].values);
+        }
+        if (lastRequest) await props.onCheck(lastRequest);
+      } catch {
+        setPrintColourSaveError(true);
+      } finally {
+        setSavingPrintColours(false);
+      }
+    };
     return (
       <View testID="check-my-look-ask" style={styles.resultSection}>
         <Text style={styles.resultLine}>{result.question}</Text>
@@ -811,6 +849,45 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
             </View>
           </View>
         ))}
+        {fact === 'print_colours' && targets.map(item => {
+          const answer = printColourAnswers[item.id] ?? { values: [], answered: false };
+          const updateAnswer = (values: string[], answered: boolean) =>
+            setPrintColourAnswers(current => ({ ...current, [item.id]: { values, answered } }));
+          return (
+            <View key={item.id} testID={`check-my-look-print-colours-${item.id}`}>
+              <Text style={styles.helper}>{itemName(item)}</Text>
+              <Text style={styles.briefHelper}>Choose up to three colours you can see in the print.</Text>
+              <PrintColourChips
+                testIDPrefix={`check-my-look-print-colours-${item.id}`}
+                selected={answer.values}
+                notSure={answer.answered && answer.values.length === 0}
+                disabled={props.checking || savingPrintColours}
+                onToggle={colour => {
+                  const next = answer.values.includes(colour)
+                    ? answer.values.filter(value => value !== colour)
+                    : answer.values.length < 3 ? [...answer.values, colour] : answer.values;
+                  updateAnswer(next, next.length > 0);
+                }}
+                onNotSure={() => updateAnswer([], true)}
+              />
+            </View>
+          );
+        })}
+        {fact === 'print_colours' && (
+          <>
+            {printColourSaveError && <Text style={styles.helper}>The print colours were not saved. Please try again.</Text>}
+            <Pressable
+              testID="check-my-look-save-print-colours"
+              accessibilityRole="button"
+              disabled={props.checking || savingPrintColours || !targets.length ||
+                targets.some(item => !printColourAnswers[item.id]?.answered)}
+              onPress={() => { void savePrintColourAnswers(); }}
+              style={styles.retryButton}
+            >
+              <Text style={styles.retryText}>{savingPrintColours ? 'Saving…' : 'Save colours and check'}</Text>
+            </Pressable>
+          </>
+        )}
       </View>
     );
   };
