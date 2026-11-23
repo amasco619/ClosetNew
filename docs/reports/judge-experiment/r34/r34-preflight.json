@@ -1,0 +1,19 @@
+{
+  "frozenPromptHash": "e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf",
+  "draftPromptHash": "bd111899e91fda0ca10182b1a1e079de0c8d20203ccec56524f8a90de9d18c7d",
+  "expectedAndComputed108BodyManifestHash": "24794c7e9d65e9563ad0acefae4dccd40efc35d87808f368d83164ca2c246486",
+  "sourceInputs": 108,
+  "frozenArmBodiesMatchingStoredManifest": 108,
+  "factAuditPass": 108,
+  "factAuditFail": 0,
+  "guardMissingCount": 8,
+  "guardFlagCount": 0,
+  "itemsWithSuppliedHem": 12,
+  "itemsWithSuppliedBackOrStrap": 12,
+  "itemsWithSuppliedSleeveLining": 0,
+  "intentionalFixtureFieldOmissions": [
+    "formality (not exported per R-14)",
+    "fabric in the fabric-stripped sensitivity inputs"
+  ],
+  "problems": []
+}

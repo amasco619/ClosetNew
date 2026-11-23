@@ -1485,3 +1485,45 @@ mtime_ms = 1795299838915
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/635d1a10-ee5e-4f1e-bebf-0438dea57742/eb1db00a-6147-4561-b491-125e8b95d66b"
 storage_version_token = "1795299899936980"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "YHtNFyPKwZins1CfIFfUL"
+uri = "file://docs/reports/judge-experiment/r34/r34-report.md"
+type = "text"
+title = "R-34 Set 4 regression report"
+description = "Preflight, prompt and input hashes, per-run results, all verdict comparisons, floor replay, and verification."
+logical_id = "b12ad7c3-b664-47ff-94f0-8bfe37c41677"
+content_hash = "sha256:20d0efbed73822da57657a6ded4da752a02cdc4fcdf35297ab9a70d1643933b0"
+size = 11383
+mtime_ms = 1795442491124
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/b12ad7c3-b664-47ff-94f0-8bfe37c41677/04952179-88d7-4c62-9c54-34d812919644"
+storage_version_token = "1795442523895504"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "u0-0MwvKm4DOw2UI-Sjt0"
+uri = "file://docs/reports/judge-experiment/r34/r34.csv"
+type = "table"
+title = "R-34 per-look verdicts"
+description = "All 324 parser-accepted, unfloored per-look results with guard facts, reasons, missing facts, and served model."
+logical_id = "d510a945-3c57-4ce4-a527-7fb536e291c4"
+content_hash = "sha256:d18e431f75f1e9cdf0ee7982c9ed3471d326c72df334b78a94a6a4a630b4ec50"
+size = 100806
+mtime_ms = 1795441931604
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/d510a945-3c57-4ce4-a527-7fb536e291c4/fd66a223-0a96-44aa-9287-f38a2ce2bd49"
+storage_version_token = "1795442524519616"
+content_type = "text/csv"
+
+[[outputs]]
+id = "LsL1PsHX6JC_ECWF8lZU-"
+uri = "file://docs/reports/judge-experiment/r34/r34-run.jsonl"
+type = "unspecified"
+title = "R-34 full call log"
+description = "Full 328-call log with exported bodies, raw responses, parser results, and per-run summaries."
+logical_id = "f3e98c4b-ae63-4338-a764-401f9d26edfe"
+content_hash = "sha256:fe69bfee12bc235f495368616b93dd643953bc7e8ec395cd52fbaeba3835c56d"
+size = 6714588
+mtime_ms = 1795441931608
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/f3e98c4b-ae63-4338-a764-401f9d26edfe/1c9495d0-19c2-4939-baff-c0a5831a2253"
+storage_version_token = "1795442525310904"
+content_type = "application/octet-stream"
