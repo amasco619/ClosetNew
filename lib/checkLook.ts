@@ -10,6 +10,7 @@ import { isHeadwearSubtype } from './lookCardPresentation';
 export type CheckLookVerdict = 'Works' | 'Almost' | 'Rethink' | 'Not judged';
 export const CHECK_LOOK_NOT_JUDGED_COPY = "Traditional looks need a stylist's eye. We are still learning these.";
 export const CHECK_LOOK_UNAVAILABLE_COPY = "Your verdict isn't available yet. We're still perfecting it.";
+export const CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON = "We can't judge this without the print's colours.";
 
 export interface CheckLookSelection {
   itemIds: string[];

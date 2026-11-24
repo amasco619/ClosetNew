@@ -4,7 +4,9 @@ import { supabaseAdmin } from "./supabase";
 import { getUserEntitlement } from "./entitlements";
 import { mapDbRowToWardrobeItem } from "../lib/wardrobeMapper";
 import { mapDbRowToGarmentGroup } from "../lib/garmentGroupMapper";
-import { evaluateCheckLook, isValidCheckLookSelection } from "../lib/checkLook";
+import {
+  CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON, evaluateCheckLook, isValidCheckLookSelection,
+} from "../lib/checkLook";
 import type { WardrobeItem, GarmentGroup, Constraints } from "../constants/types";
 import { callCheckLookJudge, judgeEnabled, judgeModel, CHECK_LOOK_PROMPT_HASH, missingFactsFromGuard,
   type JudgeAnswer, type MissingFact } from "./checkLookJudge";
@@ -13,6 +15,9 @@ import { judgeRequestSchema, exportJudgeText, judgeGuard, profileJudgeConstraint
 import { consumeJudgeQuota } from "./checkLookJudgeStore";
 import { judgeRolloutEnabled } from "./checkLookRollout";
 import { recordVerdict } from "./checkLookFeedback";
+import {
+  CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_ENABLED, printColoursCantJudgeConditions,
+} from "./checkLookPrintColoursCantJudge";
 
 interface OwnedContext { items: WardrobeItem[]; groups: GarmentGroup[]; constraints: Partial<Constraints> }
 export const _testOverrides: {
@@ -22,6 +27,7 @@ export const _testOverrides: {
   judge?: typeof callCheckLookJudge;
   quota?: typeof consumeJudgeQuota;
   lookupTimeoutMs?: number;
+  cantJudgeEnabled?: boolean;
 } = {};
 
 // No raw user data in cache keys; answers are transient and isolated by owner.
@@ -163,6 +169,22 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
   const guard = judgeGuard(request, context.items, context.groups, context.constraints);
   const floorFacts = { request, items: context.items, guard, constraints: context.constraints };
   console.info(JSON.stringify({ event: "check_look_floor", firedRules: getCheckLookFloorRules(floorFacts) }));
+  const cantJudgeEnabled = process.env.NODE_ENV === "test" && _testOverrides.cantJudgeEnabled !== undefined
+    ? _testOverrides.cantJudgeEnabled : CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_ENABLED;
+  if (cantJudgeEnabled) {
+    const conditions = printColoursCantJudgeConditions(request, context.items, context.groups);
+    if (conditions.length) {
+      console.info(JSON.stringify({
+        event: "check_look_print_colours_cant_judge",
+        switch_enabled: cantJudgeEnabled,
+        conditions,
+      }));
+      res.json(premium
+        ? { verdict: "Can't judge", reason: CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON }
+        : { verdict: "Can't judge" });
+      return;
+    }
+  }
   const missingFacts = missingFactsFromGuard(guard.missing);
   const text = exportJudgeText(request, context.items, context.groups, context.constraints, guard);
   try {

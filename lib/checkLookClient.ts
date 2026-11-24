@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ApiRequestError, authenticatedApiRequest } from './query-client';
 import type { CheckLookLocalPreflightReason, CheckLookResult } from './checkLook';
+import { CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON } from './checkLook';
 import type { CheckLookRequest } from './checkLookGuard';
 
 export const CHECK_LOOK_BUDGET_MS = 6_000;
@@ -11,6 +12,10 @@ export const JUDGE_MISSING_FACTS = [
 ] as const;
 export type JudgeMissingFact = typeof JUDGE_MISSING_FACTS[number];
 export type CheckLookDisplayResult = (CheckLookResult | {
+  source: 'judge'; tier: 'free'; verdict: "Can't judge";
+} | {
+  source: 'judge'; tier: 'premium'; verdict: "Can't judge"; reason: string;
+} | {
   source: 'judge'; tier: 'premium'; verdict: 'Works' | 'Almost' | 'Rethink';
   reason: string; swapSuggestion: { replacesId: string; replacementId: string } | null;
 } | {
@@ -21,7 +26,7 @@ export type CheckLookDisplayResult = (CheckLookResult | {
 const responseSchema = z.union([
   z.object({ useLocalCheck: z.literal(true), reason: z.enum(['disabled', 'unavailable']) }),
   z.object({
-    verdict: z.enum(['Works', 'Almost', 'Rethink', 'Ask']),
+    verdict: z.enum(['Works', 'Almost', 'Rethink', 'Ask', "Can't judge"]),
     reason: z.string().max(1000).optional(),
     swapSuggestion: z.object({ replacesId: z.string().uuid(), replacementId: z.string().uuid() }).nullable().optional(),
     question: z.string().min(1).max(300).optional(),
@@ -162,6 +167,15 @@ export async function requestCheckLook(
       logJudgeClientReason('directive_unavailable');
     }
     return options.localCheck();
+  }
+  if (response.verdict === "Can't judge") {
+    if (options.premium && response.reason !== CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON) {
+      logJudgeClientReason('invalid_response');
+      throw new Error('Invalid Cant judge response');
+    }
+    return options.premium
+      ? { source: 'judge', tier: 'premium', verdict: "Can't judge", reason: response.reason! }
+      : { source: 'judge', tier: 'free', verdict: "Can't judge" };
   }
   // Defence in depth: free UI objects never contain a reason, question or swap.
   if (!options.premium || response.reason === undefined) {

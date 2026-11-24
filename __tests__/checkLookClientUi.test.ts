@@ -221,6 +221,25 @@ async function main() {
   assert.doesNotMatch(text(), /try cream/);
   await unmount();
 
+  for (const premium of [false, true]) {
+    handler = reply(premium
+      ? { verdict: "Can't judge", reason: "We can't judge this without the print's colours." }
+      : { verdict: "Can't judge" });
+    await mount(premium);
+    await submit();
+    assert.equal(controls.result.verdict, "Can't judge");
+    assert.equal(node('check-my-look-error'), undefined, "Can't judge is a result, not an error state");
+    assert.equal(node('check-look-feedback'), undefined, "Can't judge has no thumbs");
+    assert.match(text(), /Can't judge/);
+    assert.doesNotMatch(text(), /One detail to confirm|Which colours can you see|Possible swaps/);
+    if (premium) {
+      assert.match(text(), /We can't judge this without the print's colours\./);
+    } else {
+      assert.doesNotMatch(text(), /We can't judge this without the print's colours\./);
+    }
+    await unmount();
+  }
+
   for (const [kind, status, code, local, message] of [
     ['client', 401, 'authentication_required', true, null],
     ['client', 403, 'ai_processing_consent_required', true, null],

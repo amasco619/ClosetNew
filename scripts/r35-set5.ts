@@ -182,7 +182,7 @@ function makeGroup(lookId: string, members: [WardrobeItem, WardrobeItem]): Garme
   };
 }
 
-function prepare(source: SourceLook, printColoursEnabled: boolean) {
+export function prepare(source: SourceLook, printColoursEnabled: boolean) {
   const items: WardrobeItem[] = [];
   const sourceItems = new Map<number, WardrobeItem[]>();
   for (const [sourceIndex, sourceItem] of source.items.entries()) {

@@ -22,6 +22,10 @@ import { _testOverrides as consentOverrides } from "../server/aiProcessingConsen
 import { parseSyntheticLooks } from "../scripts/check-look-live-eval";
 import { prepareSet4bLook } from "../scripts/run-set4b-judge";
 import { _testOverrides as feedbackOverrides } from "../server/checkLookFeedback";
+import {
+  printColoursCantJudgeConditions,
+} from "../server/checkLookPrintColoursCantJudge";
+import { CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON } from "../lib/checkLook";
 
 const user = "11111111-1111-4111-8111-111111111111";
 const topId = "22222222-2222-4222-8222-222222222222";
@@ -38,6 +42,70 @@ const response = (result: unknown, finishReason = "STOP") => ({ status: 200, dat
   candidates: [{ finishReason, content: { parts: [{ text: typeof result === "string" ? result : JSON.stringify(result) }] } }],
 } });
 const record = () => {};
+
+function printColoursCantJudgeTests() {
+  const makeItem = (
+    id: string, category: WardrobeItem["category"], colorFamily: string, pattern: string,
+    printColors?: string[], confirmed = false, subType: string = category,
+  ) => ({
+    id, category, subType, colorFamily, pattern,
+    ...(printColors ? { printColors } : {}),
+    ...(confirmed ? { confirmedFields: ["printColors"] } : {}),
+    photoUri: "", createdAt: "", occasionTags: [], seasonTags: [],
+  }) as WardrobeItem;
+  const printedTop = makeItem(topId, "top", "navy", "floral", [], true, "blouse");
+  const printedBottom = makeItem(bottomId, "bottom", "cream", "stripe", ["green"], true, "trousers");
+  const casual = judgeRequestSchema.parse({
+    selection: { itemIds: [topId, bottomId], occasion: "casual" },
+    brief: { context: "casual" },
+  });
+  const conditions = (items: WardrobeItem[], request = casual, groups: any[] = []) =>
+    printColoursCantJudgeConditions(request, items, groups);
+
+  assert.deepEqual(conditions([printedTop, printedBottom]), ["two_prints_outside_confirmed_co_ord"]);
+  assert.deepEqual(conditions([
+    makeItem(topId, "top", "navy", "floral"),
+    printedBottom,
+  ]), [], "unconfirmed print colours are not a Not sure answer");
+  assert.deepEqual(conditions([
+    makeItem(topId, "top", "navy", "floral", ["purple"], true),
+    printedBottom,
+  ]), [], "known print colours do not trigger");
+  assert.deepEqual(conditions([
+    makeItem(topId, "top", "navy", "unknown", [], true),
+    makeItem(bottomId, "bottom", "red", "solid"),
+  ]), [], "unknown pattern is not treated as a print");
+
+  const confirmedSet = {
+    id: otherId, userId: user, relationshipType: "coordinated_set", confirmationStatus: "user_confirmed",
+    sharedAttributes: {}, createdAt: "", updatedAt: "",
+    members: [
+      { garmentId: topId, groupId: otherId, userId: user, createdAt: "" },
+      { garmentId: bottomId, groupId: otherId, userId: user, createdAt: "" },
+    ],
+  };
+  assert.deepEqual(conditions([printedTop, printedBottom], casual, [confirmedSet]),
+    [], "two prints in the same confirmed co-ord are exempt");
+
+  const strict = judgeRequestSchema.parse({
+    selection: { itemIds: [topId, bottomId], occasion: "interview" },
+    brief: { context: "interview", dressCode: "business" },
+  });
+  const withPlain = (colour: string) => [
+    makeItem(topId, "top", "navy", "floral", [], true, "blouse"),
+    makeItem(bottomId, "bottom", colour, "solid", undefined, false, "trousers"),
+  ];
+  assert.deepEqual(conditions(withPlain("red"), strict), ["strict_print_with_non_neutral_plain_piece"]);
+  for (const neutral of ["black", "white", "grey", "ash", "ivory", "cream", "beige", "stone", "tan", "camel", "navy", "black and white"]) {
+    assert.deepEqual(conditions(withPlain(neutral), strict), [], `${neutral} is an exempt neutral`);
+  }
+  assert.deepEqual(conditions(withPlain("black and purple"), strict),
+    ["strict_print_with_non_neutral_plain_piece"], "compound picker colours retain non-neutral components");
+  assert.deepEqual(conditions(withPlain("black and wine"), strict), [],
+    "a compound is considered only when every component is a picker colour");
+  assert.equal(CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON,
+    "We can't judge this without the print's colours.");
+}
 
 async function adapterTests() {
   assert.equal(createHash("sha256").update(CHECK_LOOK_PROMPT).digest("hex"), CHECK_LOOK_PROMPT_HASH);
@@ -662,6 +730,97 @@ async function routeTests() {
   const freeFloorVerdict = await send();
   assert.deepEqual(freeFloorVerdict.body, { verdict: "Almost" },
     "Free receives only the floored verdict, not the fixed reason or swap");
+
+  const notSurePrintTop: WardrobeItem = {
+    ...top, pattern: "floral", printColors: [], confirmedFields: ["printColors"],
+  };
+  const knownPrintBottom: WardrobeItem = {
+    ...bottom, pattern: "stripe", printColors: ["purple"], confirmedFields: ["printColors"],
+  };
+  const cantJudgeInput = {
+    selection: { itemIds: [topId, bottomId], occasion: "work" as const },
+    brief: { context: "work" as const },
+  };
+  routeOverrides.load = async () => ({ items: [notSurePrintTop, knownPrintBottom], groups: [], constraints: {} });
+  routeOverrides.judge = async () => {
+    providerCalls++;
+    return { result: works, modelVersion: "gemini-3.6-flash", promptHash: CHECK_LOOK_PROMPT_HASH };
+  };
+  routeOverrides.quota = async () => {
+    quotaCalls++;
+    return { allowed: true, remaining: 4 };
+  };
+  routeOverrides.cantJudgeEnabled = false;
+  providerCalls = 0; quotaCalls = 0;
+  clearJudgeCache(user);
+  let receiptInserts = 0;
+  feedbackOverrides.appVersion = "test";
+  feedbackOverrides.client = { from: () => ({
+    insert: () => {
+      receiptInserts++;
+      return { abortSignal: async () => ({ error: null }) };
+    },
+  }) } as any;
+  const originalInfo = console.info;
+  const cantJudgeLogs: Record<string, unknown>[] = [];
+  console.info = value => {
+    if (typeof value === "string") {
+      try {
+        const event = JSON.parse(value);
+        if (event.event === "check_look_print_colours_cant_judge") cantJudgeLogs.push(event);
+      } catch { /* Existing diagnostic lines are not part of this assertion. */ }
+    }
+  };
+  try {
+    const switchOffResponse = await send(cantJudgeInput);
+    assert.equal(switchOffResponse.body.verdict, "Works", "switch OFF preserves the usual verdict path");
+    assert.ok(switchOffResponse.body.request_id, "the normal judged result retains its usual feedback receipt");
+    assert.equal(providerCalls, 1);
+    assert.equal(quotaCalls, 1);
+    assert.equal(receiptInserts, 1);
+    assert.equal(cantJudgeLogs.length, 0);
+
+    routeOverrides.cantJudgeEnabled = true;
+    providerCalls = 0; quotaCalls = 0; receiptInserts = 0;
+    clearJudgeCache(user);
+    assert.deepEqual((await send(cantJudgeInput)).body, { verdict: "Can't judge" },
+      "Free receives the distinct verdict without reason or swap");
+    assert.equal(providerCalls, 0, "Can't judge does not call the model");
+    assert.equal(quotaCalls, 0, "Can't judge does not consume the daily verdict quota");
+    assert.equal(receiptInserts, 0, "Can't judge creates no feedback receipt");
+    assert.deepEqual(cantJudgeLogs[0], {
+      event: "check_look_print_colours_cant_judge",
+      switch_enabled: true,
+      conditions: ["two_prints_outside_confirmed_co_ord"],
+    });
+
+    premium = true;
+    clearJudgeCache(user);
+    assert.deepEqual((await send(cantJudgeInput)).body, {
+      verdict: "Can't judge",
+      reason: CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON,
+    }, "Premium receives only the fixed reason, without a swap, Ask or receipt");
+    assert.equal(providerCalls, 0);
+    assert.equal(quotaCalls, 0);
+    assert.equal(receiptInserts, 0);
+
+    const strictContrastInput = {
+      selection: { itemIds: [topId, bottomId], occasion: "interview" as const },
+      brief: { context: "interview" as const, dressCode: "business" as const },
+    };
+    routeOverrides.load = async () => ({
+      items: [notSurePrintTop, { ...bottom, pattern: "solid", colorFamily: "black and purple" }],
+      groups: [], constraints: {},
+    });
+    clearJudgeCache(user);
+    assert.equal((await send(strictContrastInput)).body.verdict, "Can't judge");
+    assert.deepEqual(cantJudgeLogs[2].conditions, ["strict_print_with_non_neutral_plain_piece"]);
+  } finally {
+    console.info = originalInfo;
+    delete feedbackOverrides.appVersion;
+    delete feedbackOverrides.client;
+  }
+  premium = false;
   routeOverrides.load = async () => ({ items: [top, bottom], groups: [], constraints: {} });
   clearJudgeCache(user);
   delete authOverrides.authenticatedUser;
@@ -673,6 +832,7 @@ async function routeTests() {
 async function main() {
   assert.equal(process.env.NODE_ENV, "test", "run through the repository test runner");
   await adapterTests();
+  printColoursCantJudgeTests();
   await quotaTests();
   const set4b = JSON.parse(readFileSync("attached_assets/looks4b_1794695292968.json", "utf8"));
   for (const lookId of ["B10", "B11", "B12", "B13", "B14", "B25"]) {

@@ -912,7 +912,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     ? Colors.success
     : props.result?.verdict === 'Almost'
       ? Colors.warning
-      : props.result?.verdict === 'Not judged'
+      : props.result?.verdict === 'Not judged' || props.result?.verdict === "Can't judge"
         ? Colors.textSecondary
         : Colors.error;
 
@@ -1182,6 +1182,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   </Text>
                   {props.result.verdict === 'Not judged' ? (
                     <Text style={styles.premiumQuiet}>{props.result.message}</Text>
+                  ) : props.result.verdict === "Can't judge" ? (
+                    props.result.tier === 'premium'
+                      ? <Text style={styles.premiumQuiet}>{props.result.reason}</Text>
+                      : null
                   ) : props.result.tier === 'free' ? null : props.result.verdict === 'Ask' ? (
                     renderedJudgeQuestion()
                   ) : 'source' in props.result ? (
