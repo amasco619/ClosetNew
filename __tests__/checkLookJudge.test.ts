@@ -631,10 +631,30 @@ async function routeTests() {
   clearJudgeCache(user);
   currentResult = { verdict: "Ask", reason: "Which church denomination?", missing_fact: "denomination" };
   const churchInput = { ...input, brief: { context: "church", denomination: "not-sure" } };
+  const modelAskReceipts: any[] = [];
+  feedbackOverrides.appVersion = "test";
+  feedbackOverrides.client = { from: () => ({
+    insert: (row: any) => {
+      modelAskReceipts.push(row);
+      return { abortSignal: async () => ({ error: null }) };
+    },
+  }) } as any;
   const ask = await send(churchInput);
   assert.equal(ask.body.verdict, "Ask");
   assert.equal(typeof ask.body.question, "string");
   assert.equal(ask.body.missing_fact, "denomination");
+  assert.equal(ask.body.reason, currentResult.reason, "Premium model Ask keeps its reason");
+  assert.equal(modelAskReceipts.at(-1).model_verdict, "Ask");
+  assert.equal(modelAskReceipts.at(-1).final_verdict, "Ask");
+  const modelAskQuotaBeforeFree = quotaCalls;
+  premium = false;
+  clearJudgeCache(user);
+  const freeModelAsk = await send(churchInput);
+  assert.deepEqual(freeModelAsk.body, { verdict: "Can't judge" },
+    "Free model Ask has no question, reason, swap or feedback request ID");
+  assert.equal(quotaCalls, modelAskQuotaBeforeFree + 1, "Free Ask still uses the normal model-call quota");
+  assert.equal(modelAskReceipts.at(-1).model_verdict, "Ask");
+  assert.equal(modelAskReceipts.at(-1).final_verdict, "Ask");
   premium = true;
   clearJudgeCache(user);
   routeOverrides.load = async () => ({
@@ -668,7 +688,8 @@ async function routeTests() {
   routeOverrides.judge = normalJudge;
   premium = false;
   clearJudgeCache(user);
-  assert.deepEqual((await send(churchInput)).body, { verdict: "Almost" }, "Free Ask conversion never exposes reasons");
+  assert.deepEqual((await send(churchInput)).body, { verdict: "Can't judge" },
+    "a cached model Ask is projected to the Free Can't judge variant");
   routeOverrides.quota = async () => ({ allowed: false, remaining: 0 });
   const before = providerCalls;
   assert.equal((await send()).status, 429);
@@ -688,6 +709,10 @@ async function routeTests() {
   assert.deepEqual((await send()).body, { useLocalCheck: true, reason: "unavailable" }, "provider failure uses the unchanged local path");
   premium = true;
   routeOverrides.load = async () => ({ items: [top, bottom], groups: [], constraints: {} });
+  routeOverrides.quota = async () => {
+    quotaCalls++;
+    return { allowed: true, remaining: 4 };
+  };
   clearJudgeCache(user);
   let churchFloorCalls = 0;
   routeOverrides.judge = async (text, options) => {
@@ -699,6 +724,14 @@ async function routeTests() {
   const churchMissingCoverage = {
     ...input, brief: { context: "church" as const, denomination: "anglican" as const },
   };
+  const guardAskReceipts: any[] = [];
+  feedbackOverrides.appVersion = "test";
+  feedbackOverrides.client = { from: () => ({
+    insert: (row: any) => {
+      guardAskReceipts.push(row);
+      return { abortSignal: async () => ({ error: null }) };
+    },
+  }) } as any;
   const churchFloorAsk = await send(churchMissingCoverage);
   assert.equal(churchFloorAsk.body.verdict, "Ask", "N9 turns Works into Ask for required church coverage");
   assert.equal(churchFloorAsk.body.missing_fact, "back_strap_coverage");
@@ -711,6 +744,17 @@ async function routeTests() {
   const churchFloorAskCached = await send(churchMissingCoverage);
   assert.equal(churchFloorAskCached.body.missing_fact, "back_strap_coverage");
   assert.equal(churchFloorCalls, 1, "the cached N9 result remains a response-layer Ask");
+  assert.equal(guardAskReceipts.at(-1).model_verdict, "Works");
+  assert.equal(guardAskReceipts.at(-1).final_verdict, "Ask");
+  const guardAskQuotaBeforeFree = quotaCalls;
+  premium = false;
+  const freeGuardAsk = await send(churchMissingCoverage);
+  assert.deepEqual(freeGuardAsk.body, { verdict: "Can't judge" },
+    "the guard-driven N9 Ask has the same Free projection");
+  assert.equal(quotaCalls, guardAskQuotaBeforeFree + 1);
+  assert.equal(guardAskReceipts.at(-1).model_verdict, "Works");
+  assert.equal(guardAskReceipts.at(-1).final_verdict, "Ask");
+  premium = true;
 
   // The new switch changes delivery only, including already cached raw Works.
   clearJudgeCache(user);
@@ -742,7 +786,13 @@ async function routeTests() {
   assert.equal(storedReceipt.final_verdict, "Ask");
   assert.deepEqual(storedReceipt.floor_rules, [], "no floor rule ID is invented");
   premium = false;
-  assert.deepEqual((await send(decisiveRequest)).body, { verdict: "Almost" });
+  const decisiveQuotaBeforeFree = quotaCalls;
+  const freeDecisiveAsk = await send(decisiveRequest);
+  assert.deepEqual(freeDecisiveAsk.body, { verdict: "Can't judge" },
+    "the R-40 Works-to-Ask conversion uses the same Free projection");
+  assert.equal(quotaCalls, decisiveQuotaBeforeFree + 1);
+  assert.equal(storedReceipt.model_verdict, "Works");
+  assert.equal(storedReceipt.final_verdict, "Ask");
   routeOverrides.decisiveMissingAskEnabled = false;
   premium = true;
   assert.equal((await send(decisiveRequest)).body.verdict, "Works",

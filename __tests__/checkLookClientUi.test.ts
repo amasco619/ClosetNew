@@ -228,6 +228,10 @@ async function main() {
     await mount(premium);
     await submit();
     assert.equal(controls.result.verdict, "Can't judge");
+    if (!premium) {
+      assert.deepEqual(controls.result, { source: 'judge', tier: 'free', verdict: "Can't judge" },
+        'the mounted Free Ask projection contains no reason, question, swap or feedback receipt');
+    }
     assert.equal(node('check-my-look-error'), undefined, "Can't judge is a result, not an error state");
     assert.equal(node('check-look-feedback'), undefined, "Can't judge has no thumbs");
     assert.match(text(), /Can't judge/);

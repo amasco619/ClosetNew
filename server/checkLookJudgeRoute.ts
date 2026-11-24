@@ -251,7 +251,10 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
     });
     const feedback = requestId && answer.result.verdict !== "Ask" ? { request_id: requestId } : {};
     if (!premium) {
-      res.json({ verdict: answer.result.verdict === "Ask" ? "Almost" : answer.result.verdict, ...feedback }); return;
+      if (answer.result.verdict === "Ask") {
+        res.json({ verdict: "Can't judge" }); return;
+      }
+      res.json({ verdict: answer.result.verdict, ...feedback }); return;
     }
     res.json({
       verdict: answer.result.verdict, reason: answer.result.reason,
