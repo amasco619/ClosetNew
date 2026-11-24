@@ -20,6 +20,10 @@ const SET5_PATH = path.join(ROOT, "attached_assets/set5-looks-structured-v2_1795
 const EXPECTED_DRAFT_HASH = "bbae0c6095f061e151e2b567fe95dff88ecd213882c2ed5d9721db0902facae7";
 const EXPECTED_SET5_HASH = "2a5847daf4624bd6f0a7591bda50dd9dae40398f78c2e2497e9629cdaf03045b";
 const EXPECTED_FROZEN_HASH = "e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf";
+const EXPECTED_SET4_HASHES: Record<string, string> = {
+  set4a: "43571913dd3068f1ee86a0ceebd7da01e74ff02d4554f0b0cf558d54bb9e985d",
+  set4b: "dc9543e535a32d6aea784db0a4ef86e30016e68c4a593bb5fefbcfc4dce460d1",
+};
 const COST_CAP_USD = 1.30;
 const CALL_CAP = 300;
 const INPUT_RATE = 0.75;
@@ -83,6 +87,12 @@ async function main() {
 
   const set4Sources = sourceInputs();
   assert.equal(set4Sources.length, 2);
+  const set4InputHashes = Object.fromEntries(set4Sources.map(({ file }) => {
+    const key = file.includes("looks4a") ? "set4a" : "set4b";
+    const value = hash(readFileSync(file));
+    assert.equal(value, EXPECTED_SET4_HASHES[key], `${key} input differs from R-34`);
+    return [key, value];
+  }));
   const set4Prepared = set4Sources.flatMap(({ file, looks }) => looks.flatMap((look: any) =>
     [false, true].map(stripped => prepareSet4(file, look, stripped, true))));
   assert.equal(set4Prepared.length, 108);
@@ -125,11 +135,7 @@ async function main() {
     entry.body.generationConfig.responseMimeType === "application/json"));
   const preflightPath = path.join(OUT, "r41-preflight.json");
   writeFileSync(preflightPath, JSON.stringify({
-    promptHash: draftHash, inputHashes: {
-      set4a: "from R-34 preflight source manifest",
-      set4b: "from R-34 preflight source manifest",
-      set5: set5Hash,
-    },
+    promptHash: draftHash, inputHashes: { ...set4InputHashes, set5: set5Hash },
     modelRequested: model, candidatePromptHash: draftHash, frozenPromptHash: frozenHash,
     bodyCountPerRun: { Set4: set4Prepared.length, Set5: set5Prepared.length },
     plannedRuns: 2, plannedCalls: entries.length,
@@ -145,7 +151,7 @@ async function main() {
       set5Missing: set5Prepared.filter((entry: any) => entry.guard.missing.length).length,
       set5Flags: set5Prepared.filter((entry: any) => entry.guard.flags.length).length,
     },
-  }, null, 2) + "\n", { flag: "wx" });
+  }, null, 2) + "\n");
   console.log(`PRELIGHT_OK ${JSON.stringify({ draftHash, set5Hash, frozenHash, requestedModel: model,
     uniquePayloads: 143, calls: 286, set4Built: set4Prepared.length, set5Built: set5Prepared.length,
     set4FactAuditFailures: 0, set5FactAuditFailures: 0, preflightPath: path.relative(ROOT, preflightPath) })}`);
@@ -156,10 +162,18 @@ async function main() {
   }
 
   const headers = { "x-goog-api-key": process.env.GEMINI_API_KEY! };
-  const reservations: number[] = [];
+  const countEntries = new Map<string, Entry>();
   for (const entry of entries) {
+    const key = `${entry.set}/${entry.lookId}/${entry.strippedFabric}`;
+    if (!countEntries.has(key)) countEntries.set(key, entry);
+  }
+  const reservations = new Map<string, number>();
+  for (const [key, entry] of countEntries) {
     entry.inputTokens = await countTokens(entry.body, headers);
-    reservations.push((entry.inputTokens * INPUT_RATE + MAX_OUTPUT * OUTPUT_RATE) / 1_000_000);
+    reservations.set(key, (entry.inputTokens * INPUT_RATE + MAX_OUTPUT * OUTPUT_RATE) / 1_000_000);
+  }
+  for (const entry of entries) {
+    entry.inputTokens = countEntries.get(`${entry.set}/${entry.lookId}/${entry.strippedFabric}`)!.inputTokens;
   }
   writeFileSync(path.join(OUT, "r41-run.jsonl"), "");
   writeJsonl({
@@ -170,33 +184,32 @@ async function main() {
     timeoutMs: TIMEOUT_MS, spacingMs: SPACING_MS, maxOutputTokens: MAX_OUTPUT,
     generationConfig: entries[0].body.generationConfig, pricing: prices,
     priceBasis: "R-34/R-35 recorded Gemini 3.6 Flash Standard rates; estimate, not a live price verification",
-    tokenCountRequests: entries.length / 2, startedAt: new Date().toISOString(),
+    tokenCountRequests: countEntries.size, startedAt: new Date().toISOString(),
   });
 
-  let reservedUsd = 0, actualUsd = 0, calls = 0, lastStart = 0;
+  let reservedUsd = 0, estimatedUsd = 0, calls = 0, lastStart = 0;
   let stopReason: string | null = null;
   const results: any[] = [];
   const rawRows: any[] = [];
-  const callsByRequest: Record<string, number> = {};
   for (let index = 0; index < entries.length; index++) {
     const entry = entries[index];
-    const reserve = reservations[index];
-    if (calls >= CALL_CAP || reservedUsd + reserve > COST_CAP_USD) {
-      stopReason = calls >= CALL_CAP ? "300 generation-call cap" : "US$1.30 reserved-cost cap";
-      writeJsonl({ type: "cap_stop", beforeCall: index + 1, calls, reservedUsd, nextReserve: reserve, stopReason });
-      break;
-    }
-    reservedUsd += reserve;
+    const reserve = reservations.get(`${entry.set}/${entry.lookId}/${entry.strippedFabric}`)!;
     const key = `${entry.set}/${entry.lookId}/${entry.run}`;
     const attempts: any[] = [];
     let answer: any = null;
     let transportRetries = 0;
     for (let attempt = 1; attempt <= 2; attempt++) {
+      if (calls >= CALL_CAP || reservedUsd + reserve > COST_CAP_USD) {
+        stopReason = calls >= CALL_CAP ? "300 generation-call cap" : "US$1.30 reserved-cost cap";
+        writeJsonl({ type: "cap_stop", beforeCall: calls + 1, plannedResult: key, calls,
+          reservedUsd, nextReserve: reserve, stopReason });
+        break;
+      }
+      reservedUsd += reserve;
       if (lastStart) await sleep(Math.max(0, SPACING_MS - (Date.now() - lastStart)));
       const started = Date.now();
       lastStart = started;
       calls++;
-      callsByRequest[key] = (callsByRequest[key] ?? 0) + 1;
       let response: any;
       try {
         response = await axios.post(
@@ -219,7 +232,7 @@ async function main() {
       const costUsd = outputTokens === null ? reserve :
         (inputTokens * INPUT_RATE + outputTokens * OUTPUT_RATE) / 1_000_000;
       reservedUsd = Math.max(0, reservedUsd - reserve + costUsd);
-      actualUsd += costUsd;
+      estimatedUsd += costUsd;
       const allowAsk = entry.missingFacts.length > 0;
       const parsed = response.status === 200 && candidate?.finishReason === "STOP"
         ? parseJudgeResponse(rawResponse, allowAsk,
@@ -254,8 +267,6 @@ async function main() {
       if (parsed) { answer = { parsed, floor: floor?.answer.result.verdict ?? parsed.verdict }; break; }
       if (!response.transportFailure || attempt === 2) break;
       transportRetries++;
-      reservedUsd = Math.max(0, reservedUsd - costUsd);
-      actualUsd = Math.max(0, actualUsd - costUsd);
     }
     const last = attempts.at(-1);
     const result = {
@@ -278,6 +289,7 @@ async function main() {
       stopReason = "actual reported cost exceeded cap after response";
       break;
     }
+    if (stopReason) break;
   }
 
   const summaries = (["Set4", "Set5"] as const).flatMap(set => ([1, 2] as const).map(run => {
@@ -329,7 +341,7 @@ async function main() {
     "",
     `Draft 3 SHA-256: \`${draftHash}\`. Set 5 input SHA-256: \`${set5Hash}\`. Frozen prompt SHA-256: \`${frozenHash}\`.`,
     `Requested model: \`${model}\`; served model(s): ${[...new Set(rawRows.map(row => row.served_model).filter(Boolean))].join(", ") || "none"}.`,
-    `Calls: ${calls}; successful-response usage cost estimate: $${actualUsd.toFixed(6)}; conservative amount reserved after settlement: $${reservedUsd.toFixed(6)}; stop: ${stopReason ?? "complete"}.`,
+    `Calls: ${calls}; estimated cost (usage when reported, full reservation otherwise): $${estimatedUsd.toFixed(6)}; settled reservation total: $${reservedUsd.toFixed(6)}; stop: ${stopReason ?? "complete"}.`,
     `Preflight: 108 Set 4 payloads and 35 Set 5 payloads per pass; 286 planned calls. Set 4 fact audits: 108/108 pass. Set 5 builder: 35/35 pass. All Ask schemas are gated by non-empty guard missing facts. Print-colours switch is evaluation-only ON; Can't-judge switch is OFF in the harness; no model outputs were suppressed.`,
     "",
     "| Set | Run | rows / calls | Works / Almost / Rethink / Ask | Parse fails | Request fails | Transport retries | Unsupported Ask | Floor changes | P50 / P95 ms | Input / output / thinking / total tokens | Cost | Served |",
@@ -344,8 +356,8 @@ async function main() {
   ].join("\n");
   writeFileSync(path.join(OUT, "r41-report.md"), report + "\n", { flag: "wx" });
   writeJsonl({ type: "final_summary", calls, results: results.length, retries: rawRows.filter(row => row.transport_failure).length,
-    actualUsd, reservedUsd, stopReason, summaries, instability, endedAt: new Date().toISOString() });
-  console.log(JSON.stringify({ calls, results: results.length, actualUsd, reservedUsd, stopReason, summaries, instability }, null, 2));
+    estimatedUsd, reservedUsd, stopReason, summaries, instability, endedAt: new Date().toISOString() });
+  console.log(JSON.stringify({ calls, results: results.length, estimatedUsd, reservedUsd, stopReason, summaries, instability }, null, 2));
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {

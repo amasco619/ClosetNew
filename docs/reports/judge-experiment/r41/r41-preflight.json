@@ -1,8 +1,8 @@
 {
   "promptHash": "bbae0c6095f061e151e2b567fe95dff88ecd213882c2ed5d9721db0902facae7",
   "inputHashes": {
-    "set4a": "from R-34 preflight source manifest",
-    "set4b": "from R-34 preflight source manifest",
+    "set4a": "43571913dd3068f1ee86a0ceebd7da01e74ff02d4554f0b0cf558d54bb9e985d",
+    "set4b": "dc9543e535a32d6aea784db0a4ef86e30016e68c4a593bb5fefbcfc4dce460d1",
     "set5": "2a5847daf4624bd6f0a7591bda50dd9dae40398f78c2e2497e9629cdaf03045b"
   },
   "modelRequested": "gemini-3.5-flash",
