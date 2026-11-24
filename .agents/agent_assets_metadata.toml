@@ -1527,3 +1527,17 @@ mtime_ms = 1795441931608
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/f3e98c4b-ae63-4338-a764-401f9d26edfe/1c9495d0-19c2-4939-baff-c0a5831a2253"
 storage_version_token = "1795442525310904"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "RaJ6U0sadqxGjxP9bGm2m"
+uri = "file://docs/reports/r40-decisive-missing-ask-build.md"
+type = "text"
+title = "R-40 implementation report"
+description = "Behaviour, file list, checks and offline replay results; switch remains OFF."
+logical_id = "536afd89-dea6-4490-93bf-dfa880d23cef"
+content_hash = "sha256:a1ff379de16538ba85e7ddd00d67d86a57b59e3286d84fe22c96a7b25fe592e8"
+size = 5874
+mtime_ms = 1795523994942
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/536afd89-dea6-4490-93bf-dfa880d23cef/52ac183b-03fc-4ad5-ac35-651cf5d9e43d"
+storage_version_token = "1795524015759320"
+content_type = "text/markdown"

@@ -712,6 +712,50 @@ async function routeTests() {
   assert.equal(churchFloorAskCached.body.missing_fact, "back_strap_coverage");
   assert.equal(churchFloorCalls, 1, "the cached N9 result remains a response-layer Ask");
 
+  // The new switch changes delivery only, including already cached raw Works.
+  clearJudgeCache(user);
+  let decisiveCalls = 0;
+  routeOverrides.judge = async () => {
+    decisiveCalls++;
+    return { result: works, modelVersion: "gemini-3.6-flash", promptHash: CHECK_LOOK_PROMPT_HASH };
+  };
+  const decisiveRequest = {
+    ...input, brief: { context: "owambe", role: "guest", asoEbiGroupId: "not-sure" },
+  };
+  feedbackOverrides.appVersion = "test";
+  feedbackOverrides.client = { from: () => ({
+    insert: (row: any) => {
+      storedReceipt = row;
+      return { abortSignal: async () => ({ error: null }) };
+    },
+  }) } as any;
+  routeOverrides.decisiveMissingAskEnabled = false;
+  assert.equal((await send(decisiveRequest)).body.verdict, "Works");
+  routeOverrides.decisiveMissingAskEnabled = true;
+  const decisiveAsk = (await send(decisiveRequest)).body;
+  assert.deepEqual(decisiveAsk, {
+    verdict: "Ask", reason: "An occasion detail needs confirmation.", swapSuggestion: null,
+    question: "Has a particular set been assigned for this occasion?", missing_fact: "assigned_set",
+  });
+  assert.equal(decisiveCalls, 1, "cache hits apply the policy without another provider call");
+  assert.equal(storedReceipt.model_verdict, "Works");
+  assert.equal(storedReceipt.final_verdict, "Ask");
+  assert.deepEqual(storedReceipt.floor_rules, [], "no floor rule ID is invented");
+  premium = false;
+  assert.deepEqual((await send(decisiveRequest)).body, { verdict: "Almost" });
+  routeOverrides.decisiveMissingAskEnabled = false;
+  premium = true;
+  assert.equal((await send(decisiveRequest)).body.verdict, "Works",
+    "the cache still contains the original model Works");
+  assert.equal(decisiveCalls, 1);
+  routeOverrides.decisiveMissingAskEnabled = true;
+  clearJudgeCache(user);
+  assert.equal((await send(churchMissingCoverage)).body.missing_fact, "back_strap_coverage",
+    "N9 retains ownership of church questions with the new switch ON");
+  delete routeOverrides.decisiveMissingAskEnabled;
+  delete feedbackOverrides.client;
+  delete feedbackOverrides.appVersion;
+
   routeOverrides.load = async () => ({
     items: [top, bottom], groups: [], constraints: profileJudgeConstraints({ colorAversions: ["navy"] }),
   });

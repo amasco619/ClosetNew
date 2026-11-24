@@ -16,6 +16,9 @@ import { consumeJudgeQuota } from "./checkLookJudgeStore";
 import { judgeRolloutEnabled } from "./checkLookRollout";
 import { recordVerdict } from "./checkLookFeedback";
 import {
+  CHECK_LOOK_DECISIVE_MISSING_ASK_ENABLED, DECISIVE_MISSING_ASK_REASON, decisiveMissingAsk,
+} from "./checkLookDecisiveMissingAsk";
+import {
   CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_ENABLED, printColoursCantJudgeConditions,
 } from "./checkLookPrintColoursCantJudge";
 
@@ -28,6 +31,7 @@ export const _testOverrides: {
   quota?: typeof consumeJudgeQuota;
   lookupTimeoutMs?: number;
   cantJudgeEnabled?: boolean;
+  decisiveMissingAskEnabled?: boolean;
 } = {};
 
 // No raw user data in cache keys; answers are transient and isolated by owner.
@@ -229,6 +233,17 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
     }
     const floor = floorJudgeAnswer(answer, floorFacts);
     answer = floor.answer;
+    const decisive = decisiveMissingAsk(answer.result.verdict, request.brief, guard.missing,
+      process.env.NODE_ENV === "test" && _testOverrides.decisiveMissingAskEnabled !== undefined
+        ? _testOverrides.decisiveMissingAskEnabled : CHECK_LOOK_DECISIVE_MISSING_ASK_ENABLED);
+    if (decisive) {
+      answer = { ...answer, result: {
+        verdict: "Ask", reason: DECISIVE_MISSING_ASK_REASON, missing_fact: decisive.missingFact,
+      } };
+      console.info(JSON.stringify({
+        event: "check_look_decisive_missing_ask", label: decisive.label, context: request.brief.context,
+      }));
+    }
     const requestId = await recordVerdict({
       user_id: userId, model_verdict: modelVerdict, final_verdict: answer.result.verdict,
       floor_rules: floor.firedRules, payload_text: text, model_served: answer.modelVersion || null,
@@ -240,7 +255,7 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
     }
     res.json({
       verdict: answer.result.verdict, reason: answer.result.reason,
-      swapSuggestion: floor.floored ? null : safeSwap(context, request, userId),
+      swapSuggestion: floor.floored || decisive ? null : safeSwap(context, request, userId),
       ...feedback,
       ...(answer.result.verdict === "Ask" && answer.result.missing_fact
         ? { question: questions[answer.result.missing_fact], missing_fact: answer.result.missing_fact } : {}),

@@ -3908,6 +3908,23 @@ floored answer uses fixed UK-English reason text and has no swap. The cache
 stores the original model answer and re-applies the floor on every delivery. Logs contain only
 fired rule IDs. The floor never adds inputs or changes model-facing text.
 
+The separate response policy `CHECK_LOOK_DECISIVE_MISSING_ASK_ENABLED` defaults
+OFF. When ON, after the floor (also on cache hits), a surviving model Works
+becomes Ask only for the guard's unresolved assigned aso-ebi at
+traditional-wedding/owambe/naming-ceremony, assigned funeral set, or announced
+funeral colours. Set answers must be `not-sure`; funeral colours must be
+`not-sure` or an empty colour selection. Explicit `none` is answered. Church
+questions remain exclusively under N9, whose switch and logic are unchanged.
+The policy never changes Almost, Rethink or Ask and leaves the cached raw
+answer and full model payload unchanged. It records no floor rule ID; the
+receipt preserves model verdict Works and final verdict Ask. Firing logs
+contain only event name, missing label and context. Premium receives the
+existing question and fixed reason “An occasion detail needs confirmation.”
+with no swap or thumbs. Free retains the existing projection: only Almost,
+without a question, reason, swap or feedback receipt ID. A future Free
+“Can't judge” projection would require a deliberate response/client mapping
+to the separate R-37 result variant, not a prompt or input-contract change.
+
 Hard rules are N2, N3, N4, N6, N7, N8 and N9. Two independent hard rules give
 Rethink; one gives Almost. Caution rules N1 and N5 can only cap Works at Almost
 and do not count towards that threshold. The legacy R6 fallback caps Works at
