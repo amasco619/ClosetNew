@@ -1,0 +1,37 @@
+{
+  "promptHash": "bbae0c6095f061e151e2b567fe95dff88ecd213882c2ed5d9721db0902facae7",
+  "inputHashes": {
+    "set4a": "from R-34 preflight source manifest",
+    "set4b": "from R-34 preflight source manifest",
+    "set5": "2a5847daf4624bd6f0a7591bda50dd9dae40398f78c2e2497e9629cdaf03045b"
+  },
+  "modelRequested": "gemini-3.5-flash",
+  "candidatePromptHash": "bbae0c6095f061e151e2b567fe95dff88ecd213882c2ed5d9721db0902facae7",
+  "frozenPromptHash": "e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf",
+  "bodyCountPerRun": {
+    "Set4": 108,
+    "Set5": 35
+  },
+  "plannedRuns": 2,
+  "plannedCalls": 286,
+  "builder": "R-34 prepare + R-35 prepare; judgeRequestSchema/profileJudgeConstraints/judgeGuard/exportJudgeText/buildJudgeBody",
+  "printColours": "evaluation-only enabled for all payloads; server Cant-judge predicate is not called",
+  "askGating": "Ask schema and parser allow Ask only when production guard.missing maps to at least one allowed missing fact; print_colours included when mapped",
+  "set4FactAudit": {
+    "payloads": 108,
+    "pass": 108,
+    "fail": 0,
+    "suppliedGarmentFactsRepresented": true
+  },
+  "set5FactAudit": {
+    "payloads": 35,
+    "pass": 35,
+    "fail": 0
+  },
+  "guards": {
+    "set4Missing": 8,
+    "set4Flags": 0,
+    "set5Missing": 0,
+    "set5Flags": 0
+  }
+}

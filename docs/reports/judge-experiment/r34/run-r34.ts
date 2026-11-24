@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   exportJudgeItem, exportJudgeText, judgeGuard, judgeRequestSchema,
   profileJudgeConstraints,
@@ -61,7 +62,7 @@ type Prepared = {
   audit: string[];
 };
 
-function sourceInputs(): { file: string; looks: SourceLook[] }[] {
+export function sourceInputs(): { file: string; looks: SourceLook[] }[] {
   const files = [...new Set(INPUT_RUNS.map(run => {
     const first = readFileSync(path.join(ROOT, "docs/reports/judge-experiment", run), "utf8")
       .split(/\r?\n/).find(line => line && JSON.parse(line).type === "manifest");
@@ -88,7 +89,7 @@ function briefValue(brief: any, key: string): unknown {
   return brief[key] ?? null;
 }
 
-function prepare(sourceFile: string, look: SourceLook, stripped: boolean, printColoursEnabled: boolean): Prepared {
+export function prepare(sourceFile: string, look: SourceLook, stripped: boolean, printColoursEnabled: boolean): Prepared {
   const items = look.items.map((sourceItem: any, index: number) => ({
     id: uuid(`${look.look_id}/${index}`),
     category: sourceItem.category,
@@ -510,8 +511,10 @@ function batchRowsModel(rows: any[]): string[] {
   return rows.map(row => row.served_model).filter((value): value is string => typeof value === "string");
 }
 
-main().catch(error => {
-  // Avoid echoing provider URLs or request headers in evaluation logs.
-  console.error(error instanceof Error ? error.message.replace(/https?:\/\/\S+/g, "[provider URL]") : "R-34 failed");
-  process.exitCode = 1;
-});
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  main().catch(error => {
+    // Avoid echoing provider URLs or request headers in evaluation logs.
+    console.error(error instanceof Error ? error.message.replace(/https?:\/\/\S+/g, "[provider URL]") : "R-34 failed");
+    process.exitCode = 1;
+  });
+}
