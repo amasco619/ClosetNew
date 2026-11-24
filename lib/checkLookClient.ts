@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ApiRequestError, authenticatedApiRequest } from './query-client';
-import type { CheckLookResult } from './checkLook';
+import type { CheckLookLocalPreflightReason, CheckLookResult } from './checkLook';
 import type { CheckLookRequest } from './checkLookGuard';
 
 export const CHECK_LOOK_BUDGET_MS = 6_000;
@@ -67,6 +67,27 @@ export function resetJudgeClientForTests(now = Date.now()) {
 }
 
 export class CheckLookClientError extends Error {}
+
+type JudgeClientReasonCode =
+  | 'local_preflight_not_judged'
+  | 'cached_disabled'
+  | 'directive_disabled'
+  | 'directive_unavailable'
+  | 'auth_required'
+  | 'consent_required'
+  | 'http_error'
+  | 'timeout'
+  | 'invalid_response';
+
+function logJudgeClientReason(
+  reason_code: JudgeClientReasonCode,
+  details: { condition?: CheckLookLocalPreflightReason; status?: number } = {},
+) {
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    console.info('[check-my-look]', { reason_code, ...details });
+  }
+}
+
 export function checkLookErrorMessage(error: unknown, premium: boolean): string {
   if (error instanceof CheckLookClientError) return error.message;
   if (error instanceof ApiRequestError) {
@@ -79,12 +100,24 @@ export function checkLookErrorMessage(error: unknown, premium: boolean): string 
 
 export async function requestCheckLook(
   request: CheckLookRequest,
-  options: { premium: boolean; forceLocal?: boolean; localCheck(): Promise<CheckLookResult> },
+  options: {
+    premium: boolean;
+    localPreflightReason?: CheckLookLocalPreflightReason;
+    localCheck(): Promise<CheckLookResult>;
+  },
 ): Promise<CheckLookDisplayResult> {
-  if (options.forceLocal || judgeDisabledForSession()) return options.localCheck();
+  if (options.localPreflightReason) {
+    logJudgeClientReason('local_preflight_not_judged', { condition: options.localPreflightReason });
+    return options.localCheck();
+  }
+  if (judgeDisabledForSession()) {
+    logJudgeClientReason('cached_disabled');
+    return options.localCheck();
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let response: z.infer<typeof responseSchema>;
   try {
-    const response = await Promise.race([
+    response = await Promise.race([
       (async () => {
         // Rebuild the envelope: never forward tier, profile, images or other caller data.
         const res = await (_testOverrides.post ?? authenticatedApiRequest)('POST', '/api/check-my-look', {
@@ -98,31 +131,58 @@ export async function requestCheckLook(
           _testOverrides.budgetMs ?? CHECK_LOOK_BUDGET_MS);
       }),
     ]);
-    if ('useLocalCheck' in response) {
-      if (response.reason === 'disabled') disabledUntil = tick() + JUDGE_DISABLED_FOREGROUND_MS;
-      return options.localCheck();
-    }
-    // Defence in depth: free UI objects never contain a reason, question or swap.
-    if (!options.premium || response.reason === undefined) {
-      if (response.verdict === 'Ask') throw new Error('Invalid free verdict');
-      return { tier: 'free', verdict: response.verdict,
-        ...(response.request_id ? { feedbackRequestId: response.request_id } : {}) };
-    }
-    if (response.verdict === 'Ask') {
-      if (!response.question || !response.missing_fact) throw new Error('Incomplete question');
-      return { source: 'judge', tier: 'premium', verdict: 'Ask',
-        question: response.question, missingFact: response.missing_fact };
-    }
-    return { source: 'judge', tier: 'premium', verdict: response.verdict,
-      reason: response.reason, swapSuggestion: response.swapSuggestion ?? null,
-      ...(response.request_id ? { feedbackRequestId: response.request_id } : {}) };
   } catch (error) {
-    if (error instanceof ApiRequestError &&
-        (error.status === 401 || (error.status === 403 && error.code === 'ai_processing_consent_required'))) {
+    if (error instanceof ApiRequestError && error.status === 401) {
+      logJudgeClientReason('auth_required');
       return options.localCheck();
+    }
+    if (error instanceof ApiRequestError &&
+        error.status === 403 && error.code === 'ai_processing_consent_required') {
+      logJudgeClientReason('consent_required');
+      return options.localCheck();
+    }
+    if (error instanceof ApiRequestError &&
+        (error.kind === 'timeout' || error.kind === 'abort')) {
+      logJudgeClientReason('timeout');
+    } else if (error instanceof z.ZodError || error instanceof SyntaxError) {
+      logJudgeClientReason('invalid_response');
+    } else {
+      logJudgeClientReason('http_error', {
+        status: error instanceof ApiRequestError ? error.status ?? 0 : 0,
+      });
     }
     throw error;
   } finally { if (timer) clearTimeout(timer); }
+
+  if ('useLocalCheck' in response) {
+    if (response.reason === 'disabled') {
+      disabledUntil = tick() + JUDGE_DISABLED_FOREGROUND_MS;
+      logJudgeClientReason('directive_disabled');
+    } else {
+      logJudgeClientReason('directive_unavailable');
+    }
+    return options.localCheck();
+  }
+  // Defence in depth: free UI objects never contain a reason, question or swap.
+  if (!options.premium || response.reason === undefined) {
+    if (response.verdict === 'Ask') {
+      logJudgeClientReason('invalid_response');
+      throw new Error('Invalid free verdict');
+    }
+    return { tier: 'free', verdict: response.verdict,
+      ...(response.request_id ? { feedbackRequestId: response.request_id } : {}) };
+  }
+  if (response.verdict === 'Ask') {
+    if (!response.question || !response.missing_fact) {
+      logJudgeClientReason('invalid_response');
+      throw new Error('Incomplete question');
+    }
+    return { source: 'judge', tier: 'premium', verdict: 'Ask',
+      question: response.question, missingFact: response.missing_fact };
+  }
+  return { source: 'judge', tier: 'premium', verdict: response.verdict,
+    reason: response.reason, swapSuggestion: response.swapSuggestion ?? null,
+    ...(response.request_id ? { feedbackRequestId: response.request_id } : {}) };
 }
 
 export const FEEDBACK_REASON_CHIPS = [

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import type { CheckLookResult } from '../lib/checkLook';
+import type { CheckLookLocalPreflightReason, CheckLookResult } from '../lib/checkLook';
 import type { CheckLookRequest } from '../lib/checkLookGuard';
 import {
   requestCheckLook, checkLookErrorMessage, trackJudgeForeground, type CheckLookDisplayResult,
@@ -17,14 +17,17 @@ export function useCheckLookReview(options: {
   const generation = useRef(0);
   const busy = useRef(false);
   const identity = useRef(options.ownerId);
-  identity.current = options.ownerId;
+  useLayoutEffect(() => { identity.current = options.ownerId; }, [options.ownerId]);
   useEffect(() => { trackJudgeForeground(AppState); }, []);
   const cancel = useCallback(() => {
     ++generation.current; busy.current = false;
     setChecking(false); setResult(null); setError(null);
   }, []);
   useEffect(() => () => { ++generation.current; busy.current = false; }, []);
-  const run = async (request: CheckLookRequest, forceLocal = false) => {
+  const run = async (
+    request: CheckLookRequest,
+    localPreflightReason?: CheckLookLocalPreflightReason,
+  ) => {
     if (busy.current) return;
     busy.current = true;
     const id = ++generation.current;
@@ -33,7 +36,7 @@ export function useCheckLookReview(options: {
     setChecking(true); setResult(null); setError(null);
     try {
       const next = await requestCheckLook(request, {
-        premium: options.premium, forceLocal,
+        premium: options.premium, localPreflightReason,
         localCheck: async () => {
           if (!current()) throw new Error('Stale request');
           return options.localCheck(request);

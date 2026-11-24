@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import type { GarmentGroup, OccasionTag, WardrobeItem } from '../constants/types';
 import {
   CHECK_LOOK_NOT_JUDGED_COPY, CHECK_LOOK_UNAVAILABLE_COPY,
-  evaluateCheckLook, isValidCheckLookSelection, withCheckLookContextCopy,
+  evaluateCheckLook, getCheckLookLocalPreflightReason,
+  isValidCheckLookSelection, withCheckLookContextCopy,
 } from '../lib/checkLook';
 import {
   consumeCheckLookAllowance, readCheckLookAllowance,
@@ -116,7 +117,21 @@ const knownSetLook = [
   item('known-top', 'top', 'blouse'),
   item('known-bottom', 'bottom', 'trousers'),
 ];
+assert.equal(getCheckLookLocalPreflightReason(knownSetLook), null,
+  'a confirmed set is not a traditional-review preflight condition');
 assertTraditionalNotJudged(knownSetLook, [group(['known-top', 'known-bottom'])]);
+assert.equal(getCheckLookLocalPreflightReason([
+  item('tagged', 'top', 'blouse', { occasionTags: ['traditional-event'] }),
+]), 'traditional_tag');
+assert.equal(getCheckLookLocalPreflightReason([
+  item('headwear', 'jewelry', 'gele'),
+]), 'headwear');
+assert.equal(getCheckLookLocalPreflightReason([
+  item('iro', 'top', 'iro'),
+]), 'traditional_subtype');
+assert.equal(getCheckLookLocalPreflightReason([
+  item('wax-print', 'top', 'blouse', { pattern: 'wax-print' }),
+]), 'wax_print');
 
 const premiumTraditional = evaluateCheckLook(iroBuba, selection(['iro', 'buba']), {
   premium: true,

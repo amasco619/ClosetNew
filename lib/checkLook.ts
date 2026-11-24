@@ -52,6 +52,12 @@ const TRADITIONAL_CHECK_CONTEXTS = new Set([
   'traditional-event', 'traditional-wedding', 'owambe', 'naming-ceremony',
 ]);
 
+export type CheckLookLocalPreflightReason =
+  | 'traditional_tag'
+  | 'headwear'
+  | 'traditional_subtype'
+  | 'wax_print';
+
 export function withCheckLookContextCopy(result: CheckLookResult, context: string): CheckLookResult {
   if (result.verdict !== 'Not judged') return result;
   return {
@@ -60,6 +66,20 @@ export function withCheckLookContextCopy(result: CheckLookResult, context: strin
       ? CHECK_LOOK_NOT_JUDGED_COPY
       : CHECK_LOOK_UNAVAILABLE_COPY,
   };
+}
+
+/** Traditional-review cases that must stay local before the judge request. */
+export function getCheckLookLocalPreflightReason(
+  selected: readonly WardrobeItem[],
+): CheckLookLocalPreflightReason | null {
+  for (const item of selected) {
+    if (item.occasionTags.includes('traditional-event')) return 'traditional_tag';
+    if (isHeadwearSubtype(item.subType)) return 'headwear';
+    if (!TRADITIONAL_CORE.has(item.category)) continue;
+    if (TRADITIONAL_SUBTYPES.has(item.subType)) return 'traditional_subtype';
+    if (item.pattern === 'wax-print') return 'wax_print';
+  }
+  return null;
 }
 
 export function isValidCheckLookSelection(items: readonly WardrobeItem[], ids: readonly string[]): boolean {
@@ -143,12 +163,7 @@ function needsStylistReview(
   groups: readonly GarmentGroup[] | undefined,
   ownerId: string | undefined,
 ): boolean {
-  if (selected.some(item =>
-    item.occasionTags.includes('traditional-event') ||
-    isHeadwearSubtype(item.subType) ||
-    (TRADITIONAL_CORE.has(item.category) &&
-      (TRADITIONAL_SUBTYPES.has(item.subType) || item.pattern === 'wax-print')),
-  )) return true;
+  if (getCheckLookLocalPreflightReason(selected)) return true;
   if (!groups) return false;
   const selectedIds = new Set(selected.map(item => item.id));
   return confirmedCoordinatedUnits(selected, groups, ownerId)

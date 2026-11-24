@@ -31,7 +31,10 @@ import { filterLastAddedSuggestions } from '../../lib/lastAddedSuggestions';
 import { createGarmentGroup, getGarmentGroups } from '@/lib/database';
 import { CHECK_LOOK_FREE_VERDICTS_PER_DAY } from '../../constants/checkLookConfig';
 import { consumeCheckLookAllowance } from '../../lib/checkLookAllowance';
-import { evaluateCheckLook, isValidCheckLookSelection, withCheckLookContextCopy } from '../../lib/checkLook';
+import {
+  evaluateCheckLook, getCheckLookLocalPreflightReason,
+  isValidCheckLookSelection, withCheckLookContextCopy,
+} from '../../lib/checkLook';
 import { CheckLookClientError } from '../../lib/checkLookClient';
 import { useCheckLookReview } from '../../hooks/useCheckLookReview';
 import { loadCheckLookMembershipsOnOpen } from '../../lib/checkLookMembership';
@@ -558,15 +561,15 @@ export default function OutfitsScreen() {
       return;
     }
     // Preserve the existing Traditional abstention, even if the judge is enabled later.
-    const local = evaluateCheckLook(wardrobeItems, selection, {
-      premium: checkLookPremium, profile, groups: checkLookGroups,
-      ownerId: authenticatedUserId ?? undefined,
-    });
-    await reviewCheckLook({ selection, brief, garmentFacts }, local.verdict === 'Not judged');
+    const selected = selection.itemIds
+      .map(id => wardrobeItems.find(item => item.id === id))
+      .filter((item): item is WardrobeItem => !!item);
+    const localPreflightReason = getCheckLookLocalPreflightReason(selected);
+    await reviewCheckLook({ selection, brief, garmentFacts }, localPreflightReason ?? undefined);
   }, [
     checkLookChecking, checkLookMembershipLoading,
     wardrobeItems, wardrobeDataComplete, dataUnavailable, startupError,
-    checkLookToast, checkLookPremium, authenticatedUserId, profile,
+    checkLookToast, authenticatedUserId,
     checkLookMembershipUnavailable, checkLookGroups, reviewCheckLook,
   ]);
 

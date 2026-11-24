@@ -5,9 +5,17 @@ import { build } from 'esbuild';
 import React from 'react';
 import type { CheckMyLookSheetProps } from '../components/CheckMyLookSheet';
 import type { CheckLookRequest } from '../lib/checkLookGuard';
+import { getCheckLookLocalPreflightReason } from '../lib/checkLook';
 import { judgeRequestSchema } from '../server/checkLookJudgeInput';
 
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, __DEV__: true });
+const judgeDevLogs: Array<Record<string, unknown>> = [];
+const originalConsoleInfo = console.info;
+console.info = (...args: unknown[]) => {
+  if (args[0] === '[check-my-look]' && args[1] && typeof args[1] === 'object') {
+    judgeDevLogs.push(args[1] as Record<string, unknown>);
+  } else originalConsoleInfo(...args);
+};
 const mocks: Record<string, string> = {
   '@react-native-async-storage/async-storage': `export default {getItem:async()=>null,setItem:async()=>{}};`,
   '@expo/vector-icons': `import React from 'react'; export const Feather=props=>React.createElement('Icon',props);
@@ -63,38 +71,64 @@ async function main() {
   let latestRequest: CheckLookRequest;
   let screen: any;
   let savedPrintColours: Array<{ itemId: string; colours: string[] }> = [];
-  let traditional = false;
   let ownerId = 'test-owner';
   const reply = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200 });
   const fail = (kind: string, status?: number, code?: string) => async () => {
     throw new api.ApiRequestError('DO NOT SHOW RAW SERVER DETAILS', kind, status, code);
   };
-  function Harness({ premium = false, guardFailure = false, printAsk = false }: {
-    premium?: boolean; guardFailure?: boolean; printAsk?: boolean;
+  type PreflightMode = 'wax-print' | 'headwear' | 'traditional-tag' | 'traditional-subtype';
+  function Harness({
+    premium = false, guardFailure = false, printAsk = false, coordSet = false,
+    preflightMode,
+  }: {
+    premium?: boolean; guardFailure?: boolean; printAsk?: boolean; coordSet?: boolean;
+    preflightMode?: PreflightMode;
   }) {
+    const sheetItems = [
+      { ...top,
+        ...(guardFailure ? { sleeveLength: 'sleeveless' } : {}),
+        ...(printAsk ? { pattern: 'floral' } : {}),
+        ...(preflightMode === 'wax-print' ? { pattern: 'wax-print' } : {}),
+        ...(preflightMode === 'headwear' ? { subType: 'headwrap' } : {}),
+        ...(preflightMode === 'traditional-tag' ? { occasionTags: ['traditional-event'] } : {}),
+        ...(preflightMode === 'traditional-subtype' ? { subType: 'iro' } : {}),
+      },
+      bottom, replacement, dress,
+    ] as any[];
+    const groups = coordSet ? [{
+      id: '00000000-0000-4000-8000-000000000099', userId: ownerId,
+      relationshipType: 'coordinated_set', confirmationStatus: 'user_confirmed',
+      sharedAttributes: {}, createdAt: '', updatedAt: '',
+      members: [top.id, bottom.id].map(garmentId => ({
+        garmentId, groupId: '00000000-0000-4000-8000-000000000099',
+        userId: ownerId, createdAt: '',
+      })),
+    }] as any : [];
     controls = api.useCheckLookReview({
       premium, ownerId,
       localCheck: async () => {
         localCalls++;
-        return traditional
+        return coordSet || preflightMode
           ? { tier: premium ? 'premium' : 'free', verdict: 'Not judged',
             message: "Traditional looks need a stylist's eye. We are still learning these." }
           : { tier: 'free', verdict: 'Works' };
       },
     });
     const props: CheckMyLookSheetProps = {
-      visible: true, items: [
-        { ...top, ...(guardFailure ? { sleeveLength: 'sleeveless' } : {}),
-          ...(printAsk ? { pattern: 'wax-print' } : {}) },
-        bottom, replacement, dress,
-      ] as any,
-      groups: [], isPremium: premium, freeRemaining: 0, allowanceLoading: false,
+      visible: true, items: sheetItems,
+      groups, isPremium: premium, freeRemaining: 0, allowanceLoading: false,
       membershipLoading: false, membershipUnavailable: false,
       constraints: guardFailure ? { noSleeveless: true } : undefined,
       checking: controls.checking, result: controls.result, error: controls.error,
       onOpen() {}, onClose: controls.cancel, onRetryMembership() {}, onUpgrade() {},
       onClearResult: controls.clear,
-      onCheck(request) { latestRequest = request; void controls.run(request, traditional); },
+      onCheck(request) {
+        latestRequest = request;
+        const selected = request.selection.itemIds
+          .map(id => sheetItems.find(item => item.id === id))
+          .filter((item): item is NonNullable<typeof item> => !!item);
+        void controls.run(request, getCheckLookLocalPreflightReason(selected) ?? undefined);
+      },
       onSavePrintColours: async (itemId, colours) => { savedPrintColours.push({ itemId, colours }); },
     };
     return React.createElement(api.CheckMyLookSheet, props);
@@ -106,7 +140,10 @@ async function main() {
     assert.notEqual(node(id).props.disabled, true, `${id} should be enabled`);
     await React.act(async () => { node(id).props.onPress(); });
   };
-  async function mount(premium = false, reset = true, guardFailure = false, printAsk = false) {
+  async function mount(
+    premium = false, reset = true, guardFailure = false, printAsk = false,
+    coordSet = false, preflightMode?: PreflightMode,
+  ) {
     if (reset) api.resetJudgeClientForTests();
     calls = []; localCalls = 0; savedPrintColours = [];
     api._testOverrides.post = async (...args: any[]) => {
@@ -116,7 +153,11 @@ async function main() {
       calls.push(args);
       return handler();
     };
-    await React.act(async () => { screen = renderer.create(React.createElement(Harness, { premium, guardFailure, printAsk })); });
+    await React.act(async () => {
+      screen = renderer.create(React.createElement(Harness, {
+        premium, guardFailure, printAsk, coordSet, preflightMode,
+      }));
+    });
     assert.equal(node('check-my-look-submit').props.disabled, true);
     await press('check-my-look-slot-top');
     await press(`check-my-look-item-${top.id}`);
@@ -202,6 +243,9 @@ async function main() {
     assert.doesNotMatch(text(), /DO NOT SHOW RAW|consent required/i);
     await unmount();
   }
+  assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'auth_required'));
+  assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'consent_required'));
+  assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'http_error' && entry.status === 429));
   handler = fail('client', 429, 'check_look_daily_limit');
   await mount(true); await submit();
   assert.match(text(), /Premium.*30 look checks/); assert.equal(localCalls, 0);
@@ -226,6 +270,7 @@ async function main() {
   handler = reply({ useLocalCheck: true, reason: 'unavailable' });
   await mount(); await submit(); await submit();
   assert.equal(calls.length, 2); assert.equal(localCalls, 2);
+  assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'directive_unavailable'));
   assert.equal(controls.error, null); await unmount();
 
   const realNow = Date.now;
@@ -235,6 +280,8 @@ async function main() {
     handler = reply({ useLocalCheck: true, reason: 'disabled' });
     await mount(); await submit(); await submit();
     assert.equal(calls.length, 1, 'cached disabled directive sends no second request');
+    assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'directive_disabled'));
+    assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'cached_disabled'));
     now += 14 * 60_000;
     await submit(); assert.equal(calls.length, 1);
     api.recordJudgeActivity(false);
@@ -375,6 +422,7 @@ async function main() {
 
   handler = async () => new Response('not JSON');
   await mount(); await submit(); assert.equal(localCalls, 0); assert.match(text(), /try again/i); await unmount();
+  assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'invalid_response'));
   handler = reply({ useLocalCheck: true }); // Missing reason is not a valid directive.
   await mount(); await submit(); assert.equal(localCalls, 0); assert.match(text(), /try again/i); await unmount();
   handler = async () => new Promise(() => {});
@@ -388,6 +436,7 @@ async function main() {
   await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 30)); });
   assert.equal(controls.checking, false); assert.equal(localCalls, 0);
   assert.match(text(), /try again/i); await unmount();
+  assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'timeout'));
   delete api._testOverrides.budgetMs;
   let release!: (value: Response) => void;
   handler = () => new Promise(resolve => { release = resolve; });
@@ -405,10 +454,53 @@ async function main() {
   await React.act(async () => { release(new Response(JSON.stringify({ verdict: 'Works' }))); });
   assert.equal(controls.result, null, 'a response arriving after close is discarded');
   assert.equal(controls.checking, false); await unmount();
-  traditional = true;
-  await mount(); await submit();
-  assert.equal(calls.length, 0); assert.match(text(), /Traditional looks need a stylist/);
+  handler = reply({ verdict: 'Works' });
+  await mount(false, true, false, false, true);
+  await submit();
+  assert.equal(calls.length, 1, 'a confirmed co-ord is sent to the judge');
+  assert.equal(localCalls, 0);
   await unmount();
+
+  handler = reply({ useLocalCheck: true, reason: 'disabled' });
+  await mount(false, true, false, false, true);
+  await submit();
+  assert.equal(calls.length, 1);
+  assert.equal(localCalls, 1);
+  assert.equal(controls.result.verdict, 'Not judged',
+    'the local evaluator may still abstain for a confirmed set after the server directive');
+  await unmount();
+
+  for (const [preflightMode, condition] of [
+    ['wax-print', 'wax_print'],
+    ['headwear', 'headwear'],
+  ] as const) {
+    handler = reply({ verdict: 'Works' });
+    await mount(false, true, false, false, false, preflightMode);
+    await submit();
+    assert.equal(calls.length, 0, `${preflightMode} remains local`);
+    assert.equal(localCalls, 1);
+    assert.equal(controls.result.verdict, 'Not judged');
+    assert.ok(judgeDevLogs.some(entry =>
+      entry.reason_code === 'local_preflight_not_judged' && entry.condition === condition,
+    ));
+    await unmount();
+  }
+
+  assert.ok(judgeDevLogs.every(entry =>
+    Object.keys(entry).every(key => ['reason_code', 'condition', 'status'].includes(key)),
+  ), 'diagnostics contain only reason codes and safe enum/status fields');
+  assert.ok(!JSON.stringify(judgeDevLogs).includes(ownerId));
+
+  const logsBeforeProductionMode = judgeDevLogs.length;
+  (globalThis as any).__DEV__ = false;
+  handler = reply({ useLocalCheck: true, reason: 'unavailable' });
+  await mount(false, true, false, false, false, 'wax-print');
+  await submit();
+  assert.equal(judgeDevLogs.length, logsBeforeProductionMode,
+    'reason-code logs are suppressed outside development builds');
+  await unmount();
+  (globalThis as any).__DEV__ = true;
+  console.info = originalConsoleInfo;
   console.log('Mounted judge client: payload privacy, responses, errors, fallback scopes, foreground cache, Ask resubmission, loading and deadline passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
