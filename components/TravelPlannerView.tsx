@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { rs } from '@/lib/responsive';
 import {
@@ -498,16 +499,13 @@ export default function TravelPlannerView({
                           {look.disclosures.map((disclosure, disclosureIndex) => (
                             <Text key={`${disclosureIndex}-${disclosure}`} style={styles.disclosure}>{disclosure}</Text>
                           ))}
-                          <Pressable
+                          <AppButton
                             testID={`travel-choice-${index}`}
                             onPress={() => onAssign(look.key, alreadyAssigned)}
-                            accessibilityRole="button"
                             accessibilityLabel={alreadyAssigned ? `Reuse this look, option ${index + 1}` : `Choose this look, option ${index + 1}`}
-                            style={({ pressed }) => [styles.chooseButton, pressed && styles.primaryPressed]}
-                          >
-                            <Text style={styles.chooseButtonText}>{alreadyAssigned ? 'Reuse this look' : 'Choose this look'}</Text>
-                            <Ionicons name={alreadyAssigned ? 'copy-outline' : 'arrow-forward'} size={16} color={Colors.white} />
-                          </Pressable>
+                            label={alreadyAssigned ? 'Reuse this look' : 'Choose this look'}
+                            leadingIcon={<Ionicons name={alreadyAssigned ? 'copy-outline' : 'arrow-forward'} size={16} color={Colors.textOnDark} />}
+                          />
                         </View>
                       );
                     })}
@@ -589,35 +587,26 @@ export default function TravelPlannerView({
           {gated && (
             <View style={styles.footer}>
               {access === 'sign-in' && (
-                <Pressable
+                <AppButton
                   onPress={onSignIn}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
-                >
-                  <Text style={styles.primaryText}>Sign in</Text>
-                  <Ionicons name="arrow-forward" size={17} color={Colors.white} />
-                </Pressable>
+                  label="Sign in"
+                  trailingIcon={<Ionicons name="arrow-forward" size={17} color={Colors.textOnDark} />}
+                />
               )}
               {access === 'not-entitled' && (
-                <Pressable
+                <AppButton
                   onPress={onUpgrade}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
-                >
-                  <Text style={styles.primaryText}>Explore Amodka Premium</Text>
-                  <Ionicons name="arrow-forward" size={17} color={Colors.white} />
-                </Pressable>
+                  label="Explore Amodka Premium"
+                  trailingIcon={<Ionicons name="arrow-forward" size={17} color={Colors.textOnDark} />}
+                />
               )}
               {retryable && (
-                <Pressable
+                <AppButton
                   testID="travel-retry"
                   onPress={onRetry}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
-                >
-                  <Text style={styles.primaryText}>{access === 'not-entitled' ? 'Check access again' : 'Try again'}</Text>
-                  <Ionicons name="refresh-outline" size={17} color={Colors.white} />
-                </Pressable>
+                  label={access === 'not-entitled' ? 'Check access again' : 'Try again'}
+                  trailingIcon={<Ionicons name="refresh-outline" size={17} color={Colors.textOnDark} />}
+                />
               )}
             </View>
           )}
@@ -725,11 +714,6 @@ const styles = StyleSheet.create({
   choiceCard: { padding: 13, borderRadius: 17, backgroundColor: Colors.cardBackground, borderWidth: 1, borderColor: Colors.border, gap: 9 },
   choiceTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(13), lineHeight: rs(18), color: Colors.textPrimary },
   disclosure: { fontFamily: 'Inter_400Regular', fontSize: rs(10), lineHeight: rs(15), color: Colors.textSecondary },
-  chooseButton: {
-    minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    borderRadius: 13, backgroundColor: Colors.primary,
-  },
-  chooseButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(12), color: Colors.white },
   checklistSection: { gap: 8, paddingTop: 14, borderTopWidth: 1, borderTopColor: Colors.border },
   checklist: { gap: 7 },
   checklistItem: {
@@ -761,10 +745,7 @@ const styles = StyleSheet.create({
   statusBody: { marginTop: 7, fontFamily: 'Inter_400Regular', fontSize: rs(13), lineHeight: rs(19), color: Colors.textSecondary, textAlign: 'center', maxWidth: 280 },
   statusMessage: { marginTop: 10, fontFamily: 'Inter_500Medium', fontSize: rs(11), lineHeight: rs(16), color: Colors.error, textAlign: 'center' },
   footer: { paddingTop: 12, gap: 8 },
-  primaryButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 18, borderRadius: 14, backgroundColor: Colors.primary },
-  primaryText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
   disabledButton: { opacity: 0.5 },
   disabledText: { color: Colors.textLight },
   pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
-  primaryPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
 });

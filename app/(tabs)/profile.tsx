@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import { useApp } from '@/contexts/AppContext';
 import { signOut } from '@/lib/auth';
 import { authenticatedApiRequest } from '@/lib/query-client';
@@ -201,53 +202,50 @@ export default function ProfileScreen() {
     }
   };
 
-  const handleDeleteAccount = () => {
-    dialog.alert(
-      'Delete account',
-      'This will permanently delete your account and all wardrobe data. This cannot be undone. Deleting your Amodka account does not cancel your App Store or Google Play subscription. Cancel it separately through your app store.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            let cacheCleared = false;
-            try {
-              cacheCleared = await deleteAccountThenClearLocalData(async () => {
-                const { data: { user } } = await supabase.auth.getUser();
-                if (!user?.id) throw new Error('Not signed in');
-                const response = await authenticatedApiRequest(
-                  'DELETE',
-                  '/api/user/delete-account',
-                  { userId: user.id },
-                );
-                const result = await response.json();
-                if (result.success !== true) throw new Error('Deletion not confirmed');
-              }, clearDeletedAccountLocalData);
-            } catch (error) {
-              dialog.notify(getAccountDeletionFailure(error));
-              return;
-            }
-            let signedOut = true;
-            try {
-              await signOut();
-            } catch {
-              signedOut = false;
-              console.warn('[profile] Deleted account local sign-out failed');
-            }
-            // Deletion is confirmed; never leave deleted-account screens in the navigation history.
-            dismissAllIfPossible(router);
-            router.replace('/sign-in');
-            if (!cacheCleared || !signedOut) {
-              dialog.notify({
-                title: 'Account deleted — device cleanup incomplete',
-                message: 'Your account was deleted, but this device could not fully clear its local data or session. Clear this app’s data before anyone else uses this device.',
-              });
-            }
-          },
-        },
-      ],
-    );
+  const handleDeleteAccount = async (): Promise<boolean> => {
+    const confirmed = await dialog.confirm({
+      title: 'Delete account',
+      message: 'This will permanently delete your account and all wardrobe data. This cannot be undone. Deleting your Amodka account does not cancel your App Store or Google Play subscription. Cancel it separately through your app store.',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      tone: 'destructive',
+    });
+    if (!confirmed) return false;
+
+    let cacheCleared = false;
+    try {
+      cacheCleared = await deleteAccountThenClearLocalData(async () => {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user?.id) throw new Error('Not signed in');
+        const response = await authenticatedApiRequest(
+          'DELETE',
+          '/api/user/delete-account',
+          { userId: user.id },
+        );
+        const result = await response.json();
+        if (result.success !== true) throw new Error('Deletion not confirmed');
+      }, clearDeletedAccountLocalData);
+    } catch (error) {
+      dialog.notify(getAccountDeletionFailure(error));
+      return false;
+    }
+    let signedOut = true;
+    try {
+      await signOut();
+    } catch {
+      signedOut = false;
+      console.warn('[profile] Deleted account local sign-out failed');
+    }
+    // Deletion is confirmed; never leave deleted-account screens in the navigation history.
+    dismissAllIfPossible(router);
+    router.replace('/sign-in');
+    if (!cacheCleared || !signedOut) {
+      dialog.notify({
+        title: 'Account deleted — device cleanup incomplete',
+        message: 'Your account was deleted, but this device could not fully clear its local data or session. Clear this app’s data before anyone else uses this device.',
+      });
+    }
+    return true;
   };
 
   const initials = profile.name?.trim()
@@ -372,8 +370,9 @@ export default function ProfileScreen() {
                 <Text style={styles.rowSubtitle}>Everything you need for a complete wardrobe</Text>
               </View>
             </View>
-            <Pressable
-              accessibilityRole="button"
+            <AppButton
+              label="Upgrade to Premium"
+              variant="primaryOnDark"
               onPress={() => {
                 if (isGuest) {
                   dialog.alert(
@@ -388,10 +387,7 @@ export default function ProfileScreen() {
                 }
                 router.push('/premium');
               }}
-              style={({ pressed }) => [styles.membershipButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.membershipButtonText}>Upgrade to Premium</Text>
-            </Pressable>
+            />
           </Animated.View>
         )}
 
@@ -651,14 +647,14 @@ export default function ProfileScreen() {
             )}
           </View>
           {!isGuest && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Delete your Amodka account"
-              onPress={handleDeleteAccount}
-              style={({ pressed }) => [styles.deleteRow, pressed && styles.pressed]}
-            >
-              <Text style={styles.deleteText}>Delete account</Text>
-            </Pressable>
+            <View style={{ marginTop: 24, paddingHorizontal: 20 }}>
+              <AppButton
+                label="Delete account"
+                accessibilityLabel="Delete your Amodka account"
+                variant="destructive"
+                onPress={handleDeleteAccount}
+              />
+            </View>
           )}
         </Animated.View>
         <Text style={styles.version}>Version {Constants.expoConfig?.version ?? '1.0.0'}</Text>
@@ -787,15 +783,6 @@ const styles = StyleSheet.create({
   },
   membershipHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   membershipCopy: { flex: 1, gap: 3 },
-  membershipButton: {
-    minHeight: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    backgroundColor: Colors.primary,
-  },
-  membershipButtonText: { color: Colors.textOnDark, fontFamily: 'Inter_600SemiBold', fontSize: 15 },
   statsCard: {
     minHeight: 72,
     flexDirection: 'row',
@@ -935,13 +922,6 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   loadError: { minHeight: 44, justifyContent: 'center', marginTop: 12, padding: 12 },
-  deleteRow: {
-    minHeight: 56,
-    justifyContent: 'center',
-    marginTop: 24,
-    paddingHorizontal: 20,
-  },
-  deleteText: { color: DESTRUCTIVE_TEXT, fontFamily: 'Inter_500Medium', fontSize: 16 },
   version: {
     color: Colors.textSecondary,
     fontFamily: 'Inter_400Regular',

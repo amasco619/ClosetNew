@@ -1,12 +1,10 @@
 import { useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -15,86 +13,12 @@ import Animated, {
   Easing,
   FadeInDown,
   FadeInUp,
-  withSpring,
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '@/constants/colors';
+import { UI_COLORS } from '@/constants/uiTokens';
 import { useApp } from '@/contexts/AppContext';
-
-interface GlassButtonProps {
-  label: string;
-  subLabel?: string;
-  iconName?: keyof typeof Ionicons.glyphMap;
-  variant: 'gold' | 'glass';
-  onPress: () => void;
-  delay: number;
-}
-
-function GlassButton({ label, subLabel, iconName, variant, onPress, delay }: GlassButtonProps) {
-  const scale = useSharedValue(1);
-  const opacity = useSharedValue(1);
-
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    opacity: opacity.value,
-  }));
-
-  const onPressIn = () => {
-    Haptics.impactAsync(
-      variant === 'gold'
-        ? Haptics.ImpactFeedbackStyle.Medium
-        : Haptics.ImpactFeedbackStyle.Light,
-    );
-    // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue writes are imperative press animations.
-    scale.value = withSpring(0.97, { damping: 15, stiffness: 300 });
-    // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue writes are imperative press animations.
-    opacity.value = withSpring(0.85, { damping: 15, stiffness: 300 });
-  };
-
-  const onPressOut = () => {
-    // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue writes are imperative press animations.
-    scale.value = withSpring(1, { damping: 15, stiffness: 300 });
-    // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue writes are imperative press animations.
-    opacity.value = withSpring(1, { damping: 15, stiffness: 300 });
-  };
-
-  const isGold = variant === 'gold';
-
-  return (
-    <Animated.View
-      entering={FadeInDown.delay(delay).duration(280)}
-      style={[styles.buttonWrapper, subLabel && styles.buttonWrapperTall]}
-    >
-      <Pressable onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut} style={styles.pressableFill}>
-        <Animated.View
-          style={[
-            styles.glassCard,
-            isGold ? styles.glassCardGold : styles.glassCardSecondary,
-            animStyle,
-          ]}
-        >
-          <BlurView intensity={28} tint="dark" style={StyleSheet.absoluteFill} />
-          <View style={styles.buttonInner}>
-            <View style={styles.buttonContent}>
-              {iconName && (
-                <Ionicons
-                  name={iconName}
-                  size={19}
-                  color={isGold ? Colors.secondary : '#FFFFFF'}
-                  style={styles.buttonIcon}
-                />
-              )}
-              <Text style={[styles.buttonText, isGold && styles.buttonTextGold]}>{label}</Text>
-            </View>
-            {subLabel && (
-              <Text style={styles.buttonSubLabel}>{subLabel}</Text>
-            )}
-          </View>
-        </Animated.View>
-      </Pressable>
-    </Animated.View>
-  );
-}
+import { AppButton } from '@/components/AppButton';
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
@@ -166,21 +90,24 @@ export default function WelcomeScreen() {
 
         {/* Action Stack */}
         <View style={styles.buttonStack}>
-          <GlassButton
-            label="Get started"
-            subLabel="No account required"
-            iconName="sparkles-outline"
-            variant="gold"
-            delay={200}
-            onPress={handleGetStarted}
-          />
-          <GlassButton
-            label="I already have an account"
-            iconName="person-outline"
-            variant="glass"
-            delay={280}
-            onPress={handleSignIn}
-          />
+          <Animated.View entering={FadeInDown.delay(200).duration(280)}>
+            <AppButton
+              label="Get started"
+              subLabel="No account required"
+              leadingIcon={<Ionicons name="sparkles-outline" size={19} color={UI_COLORS.ink} />}
+              variant="primaryOnDark"
+              onPress={handleGetStarted}
+            />
+          </Animated.View>
+          <Animated.View entering={FadeInDown.delay(280).duration(280)}>
+            <AppButton
+              label="I already have an account"
+              leadingIcon={<Ionicons name="person-outline" size={19} color={UI_COLORS.ivory} />}
+              variant="secondary"
+              onDark
+              onPress={handleSignIn}
+            />
+          </Animated.View>
         </View>
 
         {/* Privacy footer */}
@@ -232,59 +159,6 @@ const styles = StyleSheet.create({
   buttonStack: {
     gap: 12,
     marginBottom: 20,
-  },
-  buttonWrapper: {
-    width: '100%',
-    height: 56,
-  },
-  buttonWrapperTall: {
-    height: 68,
-  },
-  pressableFill: {
-    flex: 1,
-  },
-  glassCard: {
-    flex: 1,
-    borderRadius: 18,
-    overflow: 'hidden',
-    borderWidth: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  glassCardGold: {
-    backgroundColor: Colors.glassSurfaceGold,
-    borderColor: Colors.glassBorder,
-  },
-  glassCardSecondary: {
-    backgroundColor: Colors.glassSurface,
-    borderColor: Colors.glassBorderWhite,
-  },
-  buttonInner: {
-    alignItems: 'center',
-  },
-  buttonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonIcon: {
-    marginRight: 10,
-  },
-  buttonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-    color: '#FFFFFF',
-    letterSpacing: -0.2,
-  },
-  buttonTextGold: {
-    color: '#FFFFFF',
-  },
-  buttonSubLabel: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 11,
-    color: 'rgba(255,255,255,0.55)',
-    letterSpacing: 0.2,
-    marginTop: 3,
   },
   footerRow: {
     flexDirection: 'row',

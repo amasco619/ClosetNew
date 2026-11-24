@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useApp, BodyType, EyeColor, SkinTone, Undertone, StyleGoal } from '@/contexts/AppContext';
 import type { HairColor, HeightBand, ContrastLevel, MoodGoal, LifePhase, MetalPreference, Industry, FaceShape } from '@/constants/types';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown, FadeInRight, FadeInUp } from 'react-native-reanimated';
 import { LIFESTYLE_OPTIONS, LIFESTYLE_SCENARIOS, type LifestyleKey } from '@/constants/lifestyle';
@@ -270,7 +271,6 @@ export default function OnboardingScreen() {
   };
 
   const handleNext = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (step < TOTAL_STEPS - 1) {
       saveProgress(step + 1);
       setStep(step + 1);
@@ -713,24 +713,14 @@ export default function OnboardingScreen() {
         entering={FadeInUp.delay(240).duration(280)}
         style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}
       >
-        <Pressable
-          style={({ pressed }) => [
-            styles.nextButton,
-            !canProceed() && styles.nextButtonDisabled,
-            pressed && canProceed() && { transform: [{ scale: 0.97 }], opacity: 0.9 },
-          ]}
+        <AppButton
+          label={step === TOTAL_STEPS - 1 ? 'Get Started' : 'Continue'}
+          trailingIcon={<Ionicons name="arrow-forward" size={20} color={canProceed() ? Colors.secondary : 'rgba(16,24,38,0.3)'} />}
           onPress={handleNext}
           disabled={!canProceed()}
-        >
-          <Text style={[styles.nextButtonText, !canProceed() && styles.nextButtonTextDisabled]}>
-            {step === TOTAL_STEPS - 1 ? 'Get Started' : 'Continue'}
-          </Text>
-          <Ionicons
-            name="arrow-forward"
-            size={20}
-            color={canProceed() ? Colors.secondary : 'rgba(16,24,38,0.3)'}
-          />
-        </Pressable>
+          static
+          testID="onboarding-continue"
+        />
       </Animated.View>
     </View>
   );
@@ -872,34 +862,5 @@ const styles = StyleSheet.create({
   skipText: { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.textLight, textDecorationLine: 'underline' as const },
   finishIcon: { alignSelf: 'center', marginBottom: 20, marginTop: 40 },
 
-  // Footer CTA — Navy with Champagne Gold text
   footer: { paddingHorizontal: 24, paddingTop: 12, backgroundColor: Colors.background },
-  nextButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: Colors.primary,
-    borderRadius: 18,
-    height: 56,
-    shadowColor: Colors.primary,
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
-  },
-  nextButtonDisabled: {
-    backgroundColor: 'rgba(16, 24, 38, 0.12)',
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  nextButtonText: {
-    fontFamily: 'Inter_700Bold',
-    fontSize: rs(16),
-    color: Colors.secondary,
-    letterSpacing: -0.1,
-  },
-  nextButtonTextDisabled: {
-    color: 'rgba(16, 24, 38, 0.30)',
-  },
 });

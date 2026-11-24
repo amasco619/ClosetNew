@@ -12,6 +12,7 @@ import { useApp } from '@/contexts/AppContext';
 import { computeNextSmartBuy, generateRecommendedOutfitGroups, UIRecommendedOutfitGroup, WardrobeSlot } from '@/constants/wardrobeBlueprint';
 import { OutfitSet, ReactionType, OccasionTag } from '@/constants/types';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
 
@@ -453,16 +454,10 @@ export default function OutfitIdeasScreen() {
               onSubmitEditing={confirmRename}
             />
             <View style={styles.modalActionsRow}>
-              <Pressable onPress={resetRename} style={styles.modalSecondaryBtn}>
-                <Text style={styles.modalSecondaryText}>Reset</Text>
-              </Pressable>
+              <AppButton label="Reset" variant="text" onPress={resetRename} />
               <View style={{ flex: 1 }} />
-              <Pressable onPress={closeRename} style={styles.modalSecondaryBtn}>
-                <Text style={styles.modalSecondaryText}>Cancel</Text>
-              </Pressable>
-              <Pressable onPress={confirmRename} style={styles.modalPrimaryBtn}>
-                <Text style={styles.modalPrimaryText}>Save</Text>
-              </Pressable>
+              <AppButton label="Cancel" variant="secondary" onPress={closeRename} />
+              <AppButton label="Save" onPress={confirmRename} />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -826,27 +821,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 16,
     gap: 8,
-  },
-  modalSecondaryBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  modalSecondaryText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 14,
-    color: Colors.textSecondary,
-  },
-  modalPrimaryBtn: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  modalPrimaryText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
-    color: Colors.white,
   },
 
   emptyState: {

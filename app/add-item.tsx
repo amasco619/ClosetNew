@@ -13,6 +13,7 @@ import { ALL_PATTERNS as PATTERNS, ALL_PATTERN_SCALES as PATTERN_SCALES, ALL_FAB
 import { FABRIC_OPTIONS as FABRICS, fabricOptionLabel, isFabricOption } from '@/constants/fabricOptions';
 import { centroidHsl, centroidLab } from '@/constants/colorPerceptual';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import { wardrobeCategoryLabel, wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 import * as Haptics from 'expo-haptics';
@@ -1035,20 +1036,26 @@ export default function AddItemScreen() {
     setAiPreferenceError(null);
   };
 
-  const retryAiForCurrentPhoto = async () => {
+  const retryAiForCurrentPhoto = async (): Promise<boolean> => {
     const asset = pendingAiAsset;
-    if (!asset || savingAiPreference) return;
+    if (!asset || savingAiPreference) return false;
     setAiPreferenceError(null);
+    setSavingAiPreference(true);
     try {
       const preference = await getAiProcessingPreference();
       setAiPreference(preference);
       if (preference === 'allowed') {
         await pickImage(false, asset, true);
+        return true;
       } else {
         setShowAiConsent(true);
+        return false;
       }
     } catch {
       setAiPreferenceError('Your AI preference could not be checked. This photo has not been sent.');
+      return false;
+    } finally {
+      setSavingAiPreference(false);
     }
   };
 
@@ -1081,18 +1088,18 @@ export default function AddItemScreen() {
     stagedSourceUriRef.current = null;
   }, [returnToBulk]);
 
-  const saveConfirmed = async () => {
-    if (!photoUri || saveInFlightRef.current) return;
+  const saveConfirmed = async (): Promise<boolean> => {
+    if (!photoUri || saveInFlightRef.current) return false;
 
     if (!subType) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       dialog.notify({ title: 'Choose an item type', message: 'Select the specific type before saving this piece.' });
-      return;
+      return false;
     }
     if (!colorFamily) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       dialog.notify({ title: 'Choose a colour', message: 'Select the dominant colour family before saving this piece.' });
-      return;
+      return false;
     }
     saveInFlightRef.current = true;
     setSaving(true);
@@ -1241,7 +1248,7 @@ export default function AddItemScreen() {
           pathname: '/bulk-review',
           params: { selectionId: bulkSelectionId, manualSavedPhotoIndex: bulkPhotoIndex },
         });
-        return;
+        return true;
       }
       try {
         await cleanupStagedSelection();
@@ -1269,6 +1276,7 @@ export default function AddItemScreen() {
         });
       }
       router.back();
+      return true;
     } catch (e) {
       stagedSaveActiveRef.current = false;
       // A lost RPC response does not prove the DB rolled back; do not delete
@@ -1295,12 +1303,13 @@ export default function AddItemScreen() {
       } else {
         dialog.notify({ title: 'This piece could not be saved', message: 'Your photo is safe. Please check your connection and try again.' });
       }
+      return false;
     }
   };
 
-  const handleSave = () => {
-    if (saving || saveInFlightRef.current) return;
-    void saveConfirmed();
+  const handleSave = async (): Promise<boolean> => {
+    if (saving || saveInFlightRef.current) return false;
+    return saveConfirmed();
   };
 
   const handleDismiss = useCallback(async () => {
@@ -1457,18 +1466,25 @@ export default function AddItemScreen() {
               <View style={styles.aiPausedCard}>
                 <Text style={styles.aiPausedTitle}>{analysisFailure.title}</Text>
                 <Text style={styles.aiPausedCopy}>{analysisFailure.hint}</Text>
-                <Pressable accessibilityRole="button" disabled={retryingClassification} onPress={() => {
-                  if (analysisFailure.kind === 'session') {
-                    router.push('/sign-in');
-                  } else if (retryPhotoRef.current) {
-                    void retryClassification();
-                  }
-                }} style={[styles.aiPausedAction, retryingClassification && { opacity: 0.55 }]}>
-                  <Text>{retryingClassification ? 'Checking AI preference…' : analysisFailure.action}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => setAnalysisFailure(null)} style={styles.aiPausedAction}>
-                  <Text>Add details manually</Text>
-                </Pressable>
+                <AppButton
+                  label={retryingClassification ? 'Checking AI preference…' : analysisFailure.action}
+                  loadingLabel="Checking AI preference…"
+                  variant="secondary"
+                  disabled={retryingClassification}
+                  successHoldMs={0}
+                  onPress={async () => {
+                    if (analysisFailure.kind === 'session') {
+                      router.push('/sign-in');
+                      return true;
+                    }
+                    if (retryPhotoRef.current) {
+                      await retryClassification();
+                      return true;
+                    }
+                    return false;
+                  }}
+                />
+                <AppButton label="Add details manually" variant="text" onPress={() => setAnalysisFailure(null)} />
               </View>
             )}
 
@@ -1479,14 +1495,14 @@ export default function AddItemScreen() {
                   Your selected photo stays here. You can enter item details yourself or choose to use AI for this photo.
                 </Text>
                 {aiPreferenceError && <Text style={styles.aiPausedError}>{aiPreferenceError}</Text>}
-                <Pressable
-                  accessibilityRole="button"
+                <AppButton
+                  label="Use AI for this photo"
+                  loadingLabel="Checking preference…"
+                  variant="secondary"
+                  successHoldMs={0}
                   disabled={savingAiPreference || !pendingAiAsset}
                   onPress={retryAiForCurrentPhoto}
-                  style={({ pressed }) => [styles.aiPausedAction, (savingAiPreference || !pendingAiAsset) && { opacity: 0.5 }, pressed && { opacity: 0.75 }]}
-                >
-                  <Text style={styles.aiPausedActionText}>Use AI for this photo</Text>
-                </Pressable>
+                />
               </View>
             )}
 
@@ -2102,7 +2118,7 @@ export default function AddItemScreen() {
       {/* ── Save button / progress ──────────────────────────────────────────── */}
       {step === 1 && (
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}>
-          {saving ? (
+          {saving && (
             <Animated.View entering={FadeInDown.duration(200)} style={styles.savingContainer}>
               <View style={styles.stageTrack}>
                 {SAVE_STAGES.map((s, i) => {
@@ -2119,16 +2135,15 @@ export default function AddItemScreen() {
                 </Animated.Text>
               </View>
             </Animated.View>
-          ) : (
-            <Pressable
-              style={[styles.saveButton, !canSave && { opacity: 0.4 }]}
-              onPress={handleSave}
-              disabled={!canSave}
-            >
-              <Ionicons name="checkmark" size={22} color={Colors.white} />
-              <Text style={styles.saveButtonText}>Save to Wardrobe</Text>
-            </Pressable>
           )}
+          <AppButton
+            label="Save to Wardrobe"
+            loadingLabel={saving ? displayedLabel || 'Saving…' : 'Saving…'}
+            onPress={handleSave}
+            disabled={!canSave || saving}
+            successHoldMs={0}
+            testID="add-item-save"
+          />
         </View>
       )}
       <AiProcessingConsent
@@ -2206,8 +2221,6 @@ const styles = StyleSheet.create({
   aiPausedTitle:     { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.primary },
   aiPausedCopy:      { fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary, lineHeight: 20 },
   aiPausedError:     { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.error },
-  aiPausedAction:    { minHeight: 42, borderRadius: 9, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, marginTop: 2 },
-  aiPausedActionText:{ fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.primary },
   classifyingCard:   { backgroundColor: Colors.white, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16, borderWidth: 1, borderColor: Colors.border, gap: 8 },
   classifyingRow:    { flexDirection: 'row', alignItems: 'center', gap: 8 },
   classifyingText:   { fontFamily: 'Inter_600SemiBold', fontSize: rs(13), color: Colors.primary },
@@ -2232,8 +2245,6 @@ const styles = StyleSheet.create({
   colorDot:          { width: 14, height: 14, borderRadius: 7, borderWidth: 0.5, borderColor: Colors.border },
   colorLabel:        { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.textSecondary, textTransform: 'capitalize' },
   footer:            { paddingHorizontal: 20, paddingTop: 12, backgroundColor: Colors.background, borderTopWidth: 1, borderTopColor: Colors.border },
-  saveButton:        { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: Colors.primary, borderRadius: 14, paddingVertical: 16 },
-  saveButtonText:    { fontFamily: 'Inter_600SemiBold', fontSize: rs(16), color: Colors.white },
   addedBanner:       { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.white, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 14, borderWidth: 1, borderColor: Colors.border, borderLeftWidth: 3, borderLeftColor: Colors.secondary, shadowColor: Colors.secondary, shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   addedBannerIconWrap: { width: 22, height: 22, borderRadius: 11, backgroundColor: Colors.secondary, alignItems: 'center', justifyContent: 'center' },
   addedBannerText:   { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.primary, flex: 1 },

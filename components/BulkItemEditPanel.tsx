@@ -17,7 +17,6 @@ import {
   Dimensions,
   Platform,
   BackHandler,
-  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -29,6 +28,7 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import { subTypes, colorFamilies } from '@/contexts/AppContext';
 import type { ItemCategory, OccasionTag, SeasonTag } from '@/constants/types';
 import { ALL_PATTERNS as PATTERNS, ALL_PATTERN_SCALES as PATTERN_SCALES, ALL_FABRIC_WEIGHTS as FABRIC_WEIGHTS, ALL_FITS as FITS, ALL_NECKLINES as NECKLINES, ALL_SLEEVES as SLEEVES } from '@/constants/types';
@@ -112,7 +112,7 @@ export interface BulkItemEditPanelProps {
   patchItem: (uri: string, updates: Partial<ClassifyResult>) => void;
   onClose: () => void;
   /** CTA — delegates directly to bulk-review's handleSaveAll. */
-  onSaveAll: () => void;
+  onSaveAll: () => void | Promise<boolean>;
   canSaveAll: boolean;
   saving: boolean;
   settledCount: number;
@@ -620,30 +620,16 @@ export default function BulkItemEditPanel({
         styles.footer,
         { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) },
       ]}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.saveBtn,
-            !canSaveAll && styles.saveBtnDisabled,
-            pressed && canSaveAll && { opacity: 0.82, transform: [{ scale: 0.97 }] },
-          ]}
+        <AppButton
+          label={saveBtnLabel}
+          loadingLabel={saveBtnLabel}
+          successHoldMs={0}
           onPress={() => {
             commitDesc();
-            onSaveAll();
+            return onSaveAll();
           }}
           disabled={!canSaveAll}
-        >
-          {saving
-            ? <ActivityIndicator size="small" color={Colors.white} />
-            : <Ionicons
-                name="checkmark"
-                size={20}
-                color={canSaveAll ? Colors.white : Colors.textLight}
-              />
-          }
-          <Text style={[styles.saveBtnText, !canSaveAll && styles.saveBtnTextDisabled]}>
-            {saveBtnLabel}
-          </Text>
-        </Pressable>
+        />
       </View>
     </Animated.View>
   );
@@ -921,32 +907,5 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
-  },
-  saveBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: Colors.primary,
-    borderRadius: 14,
-    paddingVertical: 16,
-    shadowColor: Colors.primary,
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
-  },
-  saveBtnDisabled: {
-    backgroundColor: Colors.border,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  saveBtnText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: rs(16),
-    color: Colors.white,
-  },
-  saveBtnTextDisabled: {
-    color: Colors.textLight,
   },
 });

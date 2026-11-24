@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import CheckLookFeedback from '@/components/CheckLookFeedback';
 import { CoOrdLinkControls } from '@/components/CoOrdLinkControls';
 import { GarmentTile } from '@/components/GarmentTile';
@@ -449,7 +450,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     Keyboard.dismiss();
     const request = currentRequest();
     setLastRequest(request);
-    props.onCheck(request);
+    return props.onCheck(request);
   };
 
   const checkDisabled = linkingCoOrd || props.membershipLoading || props.membershipUnavailable ||
@@ -1234,28 +1235,16 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 </View>
               )}
 
-              <Pressable
+              <AppButton
                 testID="check-my-look-submit"
-                accessibilityRole="button"
                 accessibilityLabel="Check this look"
-                accessibilityState={{
-                  disabled: checkDisabled,
-                  busy: props.checking,
-                }}
+                label="Check this look"
+                loadingLabel="Checking…"
+              showSuccess={false}
+                successHoldMs={0}
                 disabled={checkDisabled}
                 onPress={submit}
-                style={({ pressed }) => [
-                  styles.primaryButton,
-                  checkDisabled && styles.primaryDisabled,
-                  pressed && !checkDisabled && styles.pressed,
-                ]}
-              >
-                <Text style={styles.primaryText}>
-                  {props.checking
-                      ? 'Reviewing your look…'
-                      : 'Check this look'}
-                </Text>
-              </Pressable>
+              />
               {(
                 <Text style={styles.remainingCount}>
                   {props.isPremium
@@ -1452,9 +1441,6 @@ const styles = StyleSheet.create({
   resultSection: { marginTop: 10 },
   resultSectionTitle: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 13, marginBottom: 4 },
   resultLine: { color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 19 },
-  primaryButton: { minHeight: 54, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 18, borderRadius: 17, backgroundColor: Colors.primary },
-  primaryDisabled: { opacity: 0.45 },
-  primaryText: { color: Colors.textOnDark, fontFamily: 'Inter_600SemiBold', fontSize: 14 },
   remainingCount: { marginTop: 10, textAlign: 'center', color: Colors.textLight, fontFamily: 'Inter_400Regular', fontSize: 11 },
   secondaryUpgrade: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 14 },
   secondaryUpgradeText: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 12 },

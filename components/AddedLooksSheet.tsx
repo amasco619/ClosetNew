@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import { rs } from '@/lib/responsive';
 import { useApp, type AddedLooksPrompt as AddedLooksPromptState } from '@/contexts/AppContext';
 import { filterLastAddedSuggestions } from '@/lib/lastAddedSuggestions';
@@ -76,26 +77,19 @@ export function AddedLooksSheet({
               {copy.empty}
             </Text>
           )}
-          <Pressable
+          <AppButton
             testID="added-looks-see"
-            accessibilityRole="button"
             accessibilityLabel={copy.action}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
+            label={copy.action}
             onPress={onSeeLooks}
-          >
-            <Text style={styles.primaryText}>
-              {copy.action}
-            </Text>
-          </Pressable>
-          <Pressable
+          />
+          <AppButton
             testID="added-looks-not-now"
-            accessibilityRole="button"
             accessibilityLabel="Not now"
-            style={styles.dismissButton}
+            label="Not now"
+            variant="secondary"
             onPress={onDismiss}
-          >
-            <Text style={styles.dismissText}>Not now</Text>
-          </Pressable>
+          />
         </View>
       </View>
     </Modal>
@@ -168,14 +162,4 @@ const styles = StyleSheet.create({
   },
   message: { marginTop: 4, fontFamily: 'Inter_400Regular', fontSize: rs(14), lineHeight: 20, color: Colors.textSecondary },
   emptyNote: { marginBottom: 12, fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textLight, textAlign: 'center' },
-  primaryButton: {
-    minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18,
-    borderRadius: 18, backgroundColor: Colors.primary,
-    shadowColor: Colors.primary, shadowOpacity: 0.26, shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 }, elevation: 4,
-  },
-  primaryText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(15), color: Colors.white, textAlign: 'center' },
-  pressed: { opacity: 0.86, transform: [{ scale: 0.97 }] },
-  dismissButton: { minHeight: 52, justifyContent: 'center', alignItems: 'center', marginTop: 6 },
-  dismissText: { fontFamily: 'Inter_500Medium', fontSize: rs(14), color: Colors.textSecondary },
 });

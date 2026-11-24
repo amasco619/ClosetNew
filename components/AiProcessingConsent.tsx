@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Dimensions, Linking, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import { getAiConsentDisposition, type AiConsentAction, type AiConsentContext } from '@/lib/aiConsentFlow';
 
 export function AiProcessingConsent({
@@ -18,8 +19,8 @@ export function AiProcessingConsent({
   context: AiConsentContext;
   error?: string | null;
   privacyPolicyUrl?: string | null;
-  onAllow: () => void;
-  onDecline?: () => void;
+  onAllow: () => void | Promise<void>;
+  onDecline?: () => void | Promise<void>;
   onDismiss: () => void;
 }) {
   const [learnMore, setLearnMore] = useState(false);
@@ -50,8 +51,8 @@ export function AiProcessingConsent({
   }), [busy, context, dismiss, translateY]);
   const handleSecondaryAction = () => {
     const action: AiConsentAction = context === 'upload' ? 'decline' : 'not_now';
-    if (getAiConsentDisposition(context, action) === 'persist_declined') onDecline?.();
-    else dismiss();
+    if (getAiConsentDisposition(context, action) === 'persist_declined') return onDecline?.();
+    dismiss();
   };
   const opacity = translateY.interpolate({
     inputRange: [0, 240],
@@ -160,23 +161,21 @@ export function AiProcessingConsent({
           </ScrollView>
           <View style={styles.actions}>
             {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy }}
+            <AppButton
+              label="Allow AI processing"
+              loadingLabel="Saving preference…"
               disabled={busy}
               onPress={onAllow}
-              style={({ pressed }) => [styles.allowButton, pressed && !busy && styles.pressed, busy && styles.disabled]}
-            >
-              <Text style={styles.allowText}>{busy ? 'Saving preference…' : 'Allow AI processing'}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
+              successHoldMs={0}
+            />
+            <AppButton
+              variant="secondary"
+              label={context === 'upload' ? 'Decline' : 'Not now'}
+              loadingLabel={context === 'upload' ? 'Decline' : 'Not now'}
               disabled={busy && context !== 'profile'}
               onPress={handleSecondaryAction}
-              style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed, busy && context !== 'profile' && styles.disabled]}
-            >
-              <Text style={styles.cancelText}>{context === 'upload' ? 'Decline' : 'Not now'}</Text>
-            </Pressable>
+              successHoldMs={0}
+            />
           </View>
         </Animated.View>
       </View>
@@ -246,24 +245,5 @@ const styles = StyleSheet.create({
   detailBody: { color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
   policyButton: { minHeight: 44, justifyContent: 'center', alignItems: 'center', borderColor: Colors.border, borderWidth: 1, borderRadius: 9, marginTop: 8 },
   actions: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 20, gap: 10 },
-  allowButton: {
-    minHeight: 51,
-    borderRadius: 9,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  allowText: { color: Colors.secondary, fontSize: 14, fontWeight: '600', letterSpacing: 0.2 },
-  cancelButton: {
-    minHeight: 51,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.white,
-  },
-  cancelText: { color: Colors.primary, fontSize: 14, fontWeight: '600' },
-  pressed: { opacity: 0.74 },
   disabled: { opacity: 0.55 },
 });

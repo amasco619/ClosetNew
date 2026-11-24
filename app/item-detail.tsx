@@ -10,6 +10,7 @@ import { useApp, subTypes, colorFamilies } from '@/contexts/AppContext';
 import { useDialog } from '@/contexts/LuxuryFeedbackContext';
 import type { Neckline } from '@/constants/types';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import { wardrobeCategoryLabel, wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 import { PrintColourChips } from '@/components/PrintColourChips';
@@ -68,8 +69,8 @@ export default function ItemDetailScreen() {
   const saveCorrection = async (
     updates: Parameters<typeof updateWardrobeItem>[1],
     onSaved: () => void,
-  ) => {
-    if (!id || correctionPending.current) return;
+  ): Promise<boolean> => {
+    if (!id || correctionPending.current) return false;
     correctionPending.current = true;
     setSavingCorrection(true);
     setCorrectionError(null);
@@ -77,11 +78,27 @@ export default function ItemDetailScreen() {
       await updateWardrobeItem(id, updates);
       onSaved();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      return true;
     } catch {
       setCorrectionError('Your change wasn’t saved. Please try again.');
+      return false;
     } finally {
       correctionPending.current = false;
       setSavingCorrection(false);
+    }
+  };
+
+  const handleRetryLookup = async (): Promise<boolean> => {
+    setLookupError(false);
+    setLookupLoading(true);
+    try {
+      await loadAllWardrobeItems();
+      return true;
+    } catch {
+      setLookupError(true);
+      return false;
+    } finally {
+      setLookupLoading(false);
     }
   };
 
@@ -100,18 +117,14 @@ export default function ItemDetailScreen() {
             <>
               <Ionicons name="cloud-offline-outline" size={42} color={Colors.textLight} />
               <Text style={styles.emptyText}>Item details could not be loaded</Text>
-              <Pressable
-                style={styles.retryLookup}
-                onPress={() => {
-                  setLookupError(false);
-                  setLookupLoading(true);
-                  loadAllWardrobeItems()
-                    .catch(() => setLookupError(true))
-                    .finally(() => setLookupLoading(false));
-                }}
-              >
-                <Text style={styles.retryLookupText}>Try again</Text>
-              </Pressable>
+              <View style={{ marginTop: 14, width: '100%' }}>
+                <AppButton
+                  label="Try again"
+                  loadingLabel="Trying again…"
+                  variant="secondary"
+                  onPress={handleRetryLookup}
+                />
+              </View>
             </>
           ) : (
             <>
@@ -155,13 +168,14 @@ export default function ItemDetailScreen() {
     router.back();
   };
 
-  const handleSavePrice = async () => {
+  const handleSavePrice = async (): Promise<boolean> => {
     const parsed = parseFloat(priceInput.replace(/[^0-9.]/g, ''));
     if (!isNaN(parsed) && parsed > 0) {
-      await saveCorrection({ purchasePrice: parsed }, () => setEditingPrice(false));
+      return saveCorrection({ purchasePrice: parsed }, () => {});
     } else if (priceInput === '') {
-      await saveCorrection({ purchasePrice: undefined }, () => setEditingPrice(false));
+      return saveCorrection({ purchasePrice: undefined }, () => {});
     }
+    return false;
   };
 
   const startEditingPrice = () => {
@@ -413,9 +427,15 @@ export default function ItemDetailScreen() {
                     onSubmitEditing={handleSavePrice}
                   />
                 </View>
-                <Pressable disabled={savingCorrection} style={styles.priceSaveBtn} onPress={handleSavePrice}>
-                  <Text style={styles.priceSaveBtnText}>Save</Text>
-                </Pressable>
+                <AppButton
+                  label="Save"
+                  loadingLabel="Saving…"
+                  successLabel="Saved"
+                  variant="secondary"
+                  disabled={savingCorrection}
+                  onPress={handleSavePrice}
+                  onDone={() => setEditingPrice(false)}
+                />
                 <Pressable style={styles.priceCancelBtn} onPress={() => setEditingPrice(false)}>
                   <Ionicons name="close" size={16} color={Colors.textSecondary} />
                 </Pressable>
@@ -461,8 +481,6 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.sage, textTransform: 'capitalize' },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyText: { fontFamily: 'Inter_500Medium', fontSize: rs(16), color: Colors.textSecondary, marginTop: 12 },
-  retryLookup: { marginTop: 14, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: Colors.primary },
-  retryLookupText: { color: Colors.white, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
 
   statsCard: {
     flexDirection: 'row', backgroundColor: Colors.white, borderRadius: 16,
@@ -505,7 +523,5 @@ const styles = StyleSheet.create({
   },
   priceCurrencySymbol: { fontFamily: 'Inter_500Medium', fontSize: rs(16), color: Colors.textSecondary, marginRight: 4 },
   priceTextInput: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: rs(16), color: Colors.primary, paddingVertical: 13 },
-  priceSaveBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
-  priceSaveBtnText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
   priceCancelBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
 });

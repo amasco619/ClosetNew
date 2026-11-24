@@ -82,6 +82,7 @@ const mocks: Record<string, string> = {
   '../../lib/checkLookClient': `export class CheckLookClientError extends Error {}`,
   '../../components/TravelPlanner': `export default ()=>null;`,
   '@/components/CheckMyLookSheet': `export const CheckMyLookSheet=()=>null;`,
+  '@/components/AppButton': `import React from 'react';export const AppButton=props=>React.createElement('AppButton',props);`,
   '../../components/LockedLookSilhouettes': `import React from 'react';export default ()=>React.createElement('Svg');`,
   '@/contexts/LuxuryFeedbackContext': `export const useDialog=()=>({confirm:async()=>false,notify:()=>{},alert:()=>{}});export const useToast=()=>({show:()=>{}});`,
   '@/components/GarmentTile': `import React from 'react';export const GarmentTile=({uri,...props})=>React.createElement('Image',{...props,source:{uri}});`,
@@ -126,7 +127,12 @@ async function main() {
   const Screen = (module.exports as { default: React.ComponentType }).default;
   let screen!: { root: Node; update(node: React.ReactNode): void; unmount(): void };
   await React.act(async () => { screen = renderer.create(React.createElement(Screen)); });
-  const ids = (id: string) => screen.root.findAllByType('Pressable').filter(node => node.props.testID === id);
+  assert.ok(screen.root.findAllByType('AppButton').some(node => node.props.label === 'Plan an occasion or a travel capsule'),
+    'Outfits mounts the shared CTA for occasion planning');
+  const ids = (id: string) => [
+    ...screen.root.findAllByType('Pressable'),
+    ...screen.root.findAllByType('AppButton'),
+  ].filter(node => node.props.testID === id);
   const status = (name: string) => screen.root.findAllByType('View').some(node => node.props.testID === `concierge-result-${name}`);
   const text = (value: string) => screen.root.findAllByType('Text').some(node => words(node).includes(value));
   const click = async (id: string) => React.act(async () => {

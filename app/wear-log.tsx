@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useApp, WearEntry, WardrobeItem } from '@/contexts/AppContext';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { OccasionTag } from '@/constants/types';
 import { computeItemCpw, formatCpw, computeWardrobeDividends, DividendItem } from '@/constants/cpw';
@@ -233,10 +234,11 @@ export default function WearLogScreen() {
           <Text style={styles.emptySubtitle}>
             Tap &ldquo;Wearing this today&rdquo; on any outfit card in the Outfits tab to start tracking what you wear.
           </Text>
-          <Pressable style={styles.emptyAction} onPress={() => router.push('/(tabs)/outfits')}>
-            <Ionicons name="sparkles-outline" size={16} color={Colors.white} />
-            <Text style={styles.emptyActionText}>Browse Outfits</Text>
-          </Pressable>
+          <AppButton
+            label="Browse Outfits"
+            leadingIcon={<Ionicons name="sparkles-outline" size={16} color={Colors.textOnDark} />}
+            onPress={() => router.push('/(tabs)/outfits')}
+          />
         </View>
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -546,12 +548,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary,
     textAlign: 'center', lineHeight: 20, marginTop: 10,
   },
-  emptyAction: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: Colors.primary, borderRadius: 12,
-    paddingHorizontal: 20, paddingVertical: 12, marginTop: 24,
-  },
-  emptyActionText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
 
   historyGate: {
     flexDirection: 'row', alignItems: 'center', gap: 12,

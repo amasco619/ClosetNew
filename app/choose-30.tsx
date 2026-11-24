@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp, type WardrobeItem } from '@/contexts/AppContext';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import { GarmentTile } from '@/components/GarmentTile';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
 
@@ -76,15 +77,17 @@ export default function ChooseThirtyScreen() {
     });
   };
 
-  const handleSave = async () => {
-    if (validSelectedIds.length !== Math.min(30, wardrobeTotalCount) || saving) return;
+  const handleSave = async (): Promise<boolean> => {
+    if (validSelectedIds.length !== Math.min(30, wardrobeTotalCount) || saving) return false;
     setSaving(true);
     setError(null);
     try {
       await setFreeWardrobeSelection(validSelectedIds);
       router.back();
+      return true;
     } catch {
       setError('Your choices could not be saved. Nothing was removed; please try again.');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -164,20 +167,15 @@ export default function ChooseThirtyScreen() {
         />
       )}
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={handleSave}
-        disabled={saving || loading || !dataComplete || validSelectedIds.length !== Math.min(30, wardrobeTotalCount)}
-        style={({ pressed }) => [
-          styles.saveButton,
-          (saving || loading || !dataComplete || validSelectedIds.length !== Math.min(30, wardrobeTotalCount)) && styles.saveDisabled,
-          pressed && !saving && { opacity: 0.85 },
-        ]}
-      >
-        {saving
-          ? <ActivityIndicator color={Colors.white} />
-          : <Text style={styles.saveText}>Save selection</Text>}
-      </Pressable>
+      <View style={{ marginHorizontal: 20, marginTop: 10, marginBottom: 16 }}>
+        <AppButton
+          label="Save selection"
+          loadingLabel="Saving…"
+          onPress={handleSave}
+          disabled={saving || loading || !dataComplete || validSelectedIds.length !== Math.min(30, wardrobeTotalCount)}
+          successHoldMs={0}
+        />
+      </View>
     </View>
   );
 }
@@ -208,10 +206,4 @@ const styles = StyleSheet.create({
   itemName: { fontFamily: 'Inter_600SemiBold', color: Colors.primary, fontSize: 14, textTransform: 'capitalize' },
   itemColor: { fontFamily: 'Inter_400Regular', color: Colors.textSecondary, fontSize: 12, textTransform: 'capitalize' },
   empty: { textAlign: 'center', padding: 28, fontFamily: 'Inter_400Regular', color: Colors.textSecondary },
-  saveButton: {
-    marginHorizontal: 20, marginTop: 10, minHeight: 50, borderRadius: 14,
-    backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center',
-  },
-  saveDisabled: { opacity: 0.45 },
-  saveText: { fontFamily: 'Inter_600SemiBold', color: Colors.white, fontSize: 15 },
 });

@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, ScrollView, Platform, ActivityIndicator,
+  KeyboardAvoidingView, ScrollView, Platform,
   BackHandler,
 } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
+import { AppButton } from '@/components/AppButton'
 import { requestPasswordReset, isValidEmail } from '../lib/auth'
 import { dismissAllIfPossible } from '../lib/navigation'
 
@@ -45,15 +46,16 @@ export default function ForgotPasswordScreen() {
     return true
   }
 
-  const handleSubmit = async () => {
-    if (!validateEmail()) return
+  const handleSubmit = async (): Promise<boolean> => {
+    if (!validateEmail()) return false
     setAuthError(null)
     setLoading(true)
     try {
       await requestPasswordReset(email)
-      setSuccess(true)
+      return true
     } catch (err: any) {
       setAuthError(err.message?.replace('[requestPasswordReset] ', '') ?? 'Something went wrong.')
+      return false
     } finally {
       setLoading(false)
     }
@@ -135,7 +137,9 @@ export default function ForgotPasswordScreen() {
             keyboardType="email-address"
             autoComplete="email"
             returnKeyType="send"
-            onSubmitEditing={handleSubmit}
+            onSubmitEditing={() => {
+              void handleSubmit().then(sent => { if (sent) setSuccess(true) })
+            }}
             placeholderTextColor="#8AA39B"
           />
           {emailError && (
@@ -145,19 +149,17 @@ export default function ForgotPasswordScreen() {
           )}
         </View>
 
-        <TouchableOpacity
-          style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
+        <AppButton
+          label="Send reset link"
+          loadingLabel="Sending…"
+          successLabel="Link sent"
+          successHoldMs={650}
           onPress={handleSubmit}
-          activeOpacity={0.82}
+          onDone={() => setSuccess(true)}
           disabled={loading}
-          accessibilityRole="button"
           accessibilityLabel="Send reset link"
-        >
-          {loading
-            ? <ActivityIndicator color="#D0B892" size="small" />
-            : <Text style={styles.submitBtnText}>Send reset link</Text>
-          }
-        </TouchableOpacity>
+          testID="forgot-password-submit"
+        />
 
         {authError && (
           <View style={[styles.errorBox, styles.authErrorBox]}>
@@ -258,20 +260,5 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     fontSize: 13,
     color: '#101826',
-  },
-  submitBtn: {
-    height: 52,
-    borderRadius: 10,
-    backgroundColor: '#101826',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  submitBtnDisabled: { opacity: 0.5 },
-  submitBtnText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 15,
-    fontWeight: '500',
-    color: '#D0B892',
   },
 })

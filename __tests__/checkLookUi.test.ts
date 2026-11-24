@@ -13,6 +13,7 @@ const mocks: Record<string, string> = {
   '@expo/vector-icons': `import React from 'react'; export const Feather=props=>React.createElement('Icon',props);
     export const Ionicons=props=>React.createElement('Icon',props);`,
   '@/components/GarmentTile': `import React from 'react'; export const GarmentTile=props=>React.createElement('GarmentTile',props);`,
+  '@/components/AppButton': `import React from 'react'; export const AppButton=props=>React.createElement('AppButton',props);`,
   './query-client': `export class ApiRequestError extends Error {}
     export const authenticatedApiRequest=()=>{throw Error('Unexpected feedback request')};`,
   'react-native': `import React from 'react';
@@ -81,7 +82,10 @@ async function main() {
   let lastCheckRequest: unknown;
   let membershipRetries = 0;
   let screen!: {
-    root: { findAllByType(type: string): Array<{ props: Record<string, unknown>; children: unknown[] }> };
+    root: {
+      findAllByType(type: string): Array<{ props: Record<string, unknown>; children: unknown[] }>;
+      findByProps(props: Record<string, unknown>): { props: Record<string, unknown> };
+    };
     update(element: React.ReactElement): void;
     unmount(): void;
   };
@@ -98,8 +102,10 @@ async function main() {
       onUpgrade() { upgradeCalls++; }, onClearResult() {},
   };
   await React.act(async () => { screen = renderer.create(React.createElement(Component, props)); });
-  const pressable = (id: string) => screen.root.findAllByType('Pressable')
-    .find(node => node.props.testID === id);
+  const pressable = (id: string) => [
+    ...screen.root.findAllByType('Pressable'),
+    ...screen.root.findAllByType('AppButton'),
+  ].find(node => node.props.testID === id);
   assert.equal(pressable('check-my-look-paywall'), undefined,
     'old device allowance must not block a server-owned check');
   assert.equal(pressable('check-my-look-submit')?.props.disabled, true,
@@ -433,6 +439,10 @@ async function main() {
     assert.ok(pressable(`check-my-look-fact-${shortsBottom.id}-hemPosition-${value}`),
       `${value} hem choice is shown for shorts`);
   }
+  const checkButton = screen.root.findByProps({ testID: 'check-my-look-submit' });
+  assert.equal(checkButton.props.label, 'Check this look');
+  assert.equal(checkButton.props.loadingLabel, 'Checking…');
+  assert.equal(checkButton.props.successHoldMs, 0);
   await React.act(async () => { screen.unmount(); });
   console.log('Check My Look free verdict privacy, transient chip payloads and server-owned quota entry passed.');
 }

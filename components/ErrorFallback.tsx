@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { rs } from '../lib/responsive';
+import { AppButton } from '@/components/AppButton';
 
 export type ErrorFallbackProps = {
   error: Error;
@@ -29,18 +30,18 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
     backgroundSecondary: isDark ? "#1C1C1E" : "#F2F2F7",
     text: isDark ? "#FFFFFF" : "#000000",
     textSecondary: isDark ? "rgba(255, 255, 255, 0.7)" : "rgba(0, 0, 0, 0.7)",
-    link: "#007AFF",
-    buttonText: "#FFFFFF",
   };
 
   const [isModalVisible, setIsModalVisible] = useState(false);
 
-  const handleRestart = async () => {
+  const handleRestart = async (): Promise<boolean> => {
     try {
       await reloadAppAsync();
+      return true;
     } catch (restartError) {
       console.error("Failed to restart app:", restartError);
       resetError();
+      return false;
     }
   };
 
@@ -87,21 +88,12 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
           Please reload to continue. Your wardrobe is safe.
         </Text>
 
-        <Pressable
+        <AppButton
+          label="Try Again"
+          loadingLabel="Try Again"
+          successHoldMs={0}
           onPress={handleRestart}
-          style={({ pressed }) => [
-            styles.button,
-            {
-              backgroundColor: theme.link,
-              opacity: pressed ? 0.9 : 1,
-              transform: [{ scale: pressed ? 0.98 : 1 }],
-            },
-          ]}
-        >
-          <Text style={[styles.buttonText, { color: theme.buttonText }]}>
-            Try Again
-          </Text>
-        </Pressable>
+        />
       </View>
 
       {__DEV__ ? (
@@ -217,25 +209,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10,
-  },
-  button: {
-    paddingVertical: 16,
-    borderRadius: 8,
-    paddingHorizontal: 24,
-    minWidth: 200,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  buttonText: {
-    fontWeight: "600",
-    textAlign: "center",
-    fontSize: rs(16),
   },
   modalOverlay: {
     flex: 1,

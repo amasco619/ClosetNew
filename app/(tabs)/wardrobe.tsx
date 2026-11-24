@@ -7,6 +7,7 @@ import { useApp, WardrobeItem } from '@/contexts/AppContext';
 import { wardrobeHeaderCopy } from '@/lib/guestWardrobePresentation';
 import { LOW_CONFIDENCE_THRESHOLD } from '@/constants/types';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useState, useEffect, useCallback } from 'react';
@@ -85,7 +86,6 @@ export default function WardrobeScreen() {
   }
 
   const handleAdd = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (canAddItem) {
       router.push('/add-item');
     } else if (!isPremium) {
@@ -93,6 +93,10 @@ export default function WardrobeScreen() {
     } else {
       router.push('/premium');
     }
+  };
+  const handleAddFromIcon = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    handleAdd();
   };
   const handleLoadMore = async () => {
     if (!wardrobeHasMore || loadingMore) return;
@@ -239,7 +243,7 @@ export default function WardrobeScreen() {
           </View>
           <Pressable
             style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.8 }]}
-            onPress={handleAdd}
+            onPress={handleAddFromIcon}
           >
             <Ionicons name="add" size={24} color={Colors.white} />
           </Pressable>
@@ -333,13 +337,11 @@ export default function WardrobeScreen() {
               : 'Try a different category, or add an item here'}
           </Text>
           {activeWardrobeItems.length === 0 && (
-            <Pressable
-              style={({ pressed }) => [styles.emptyAction, pressed && { opacity: 0.82, transform: [{ scale: 0.97 }] }]}
+            <AppButton
+              label="Add First Item"
+              leadingIcon={<Ionicons name="add" size={16} color={Colors.textOnDark} />}
               onPress={handleAdd}
-            >
-              <Ionicons name="add" size={16} color={Colors.white} />
-              <Text style={styles.emptyActionText}>Add First Item</Text>
-            </Pressable>
+            />
           )}
         </View>
       ) : viewMode === 'list' ? (
@@ -449,14 +451,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular', fontSize: rs(14), color: Colors.textSecondary,
     marginTop: 8, textAlign: 'center', lineHeight: 21,
   },
-  emptyAction: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: Colors.primary, borderRadius: 14,
-    paddingHorizontal: 24, paddingVertical: 13, marginTop: 24,
-    shadowColor: Colors.primary, shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
-  },
-  emptyActionText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
 
   // ─── List view ───────────────────────────────────────────
   listContent: { paddingHorizontal: 20, paddingBottom: 120, gap: 10 },
