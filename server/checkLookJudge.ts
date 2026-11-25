@@ -71,12 +71,21 @@ const resultSchema = z.object({
 }).strict();
 
 export function parseJudgeResponse(text: string, allowAsk: boolean, allowSleeveLengthAsk = false,
-  missingFacts: readonly MissingFact[] = MISSING_FACTS): JudgeResult | null {
+  missingFacts: readonly MissingFact[] = MISSING_FACTS, context?: string): JudgeResult | null {
   try {
     const parsed = resultSchema.parse(JSON.parse(text));
     if (parsed.verdict === "Ask") {
-      if (!allowAsk || !MISSING_FACTS.includes(parsed.missing_fact as MissingFact)) return null;
-      if (!missingFacts.includes(parsed.missing_fact as MissingFact)) return null;
+      if (!allowAsk) return null;
+      if (parsed.missing_fact === null || parsed.missing_fact.trim() === "") {
+        const candidates = MISSING_FACTS.filter(fact => missingFacts.includes(fact));
+        if (candidates.length !== 1) return null;
+        if (candidates[0] === "sleeve_length" && !allowSleeveLengthAsk) return null;
+        parsed.missing_fact = candidates[0];
+        console.info(JSON.stringify({
+          event: "check_look_missing_fact_filled", filled_value: parsed.missing_fact, context: context ?? null,
+        }));
+      } else if (!MISSING_FACTS.includes(parsed.missing_fact as MissingFact) ||
+          !missingFacts.includes(parsed.missing_fact as MissingFact)) return null;
       if (parsed.missing_fact === "sleeve_length" && !allowSleeveLengthAsk) return null;
     } else if (parsed.missing_fact !== null) return null;
     const words = parsed.reason.split(/\s+/);
@@ -121,6 +130,7 @@ export async function callCheckLookJudge(text: string, options: {
   model?: string;
   timeoutMs?: number;
   missingFacts?: readonly MissingFact[];
+  context?: string;
   record?: (metadata: JudgeCallMetadata) => void;
 } = {}): Promise<JudgeAnswer> {
   if (process.env.NODE_ENV === "test" && !options.post) {
@@ -167,7 +177,7 @@ export async function callCheckLookJudge(text: string, options: {
         const candidate = data?.candidates?.[0];
         const textResponse = candidate?.content?.parts?.filter(part => !part.thought).map(part => part.text ?? "").join("") ?? "";
         const result = candidate?.finishReason === "STOP"
-          ? parseJudgeResponse(textResponse, allowAsk, missingFacts.includes("sleeve_length"), missingFacts) : null;
+          ? parseJudgeResponse(textResponse, allowAsk, missingFacts.includes("sleeve_length"), missingFacts, options.context) : null;
         if (result && modelVersion) return { result, modelVersion, promptHash: CHECK_LOOK_PROMPT_HASH };
         // One retry for malformed output. Unsupported Ask uses a non-Ask schema,
         // so any conversion is still the model's answer, never an invented score.

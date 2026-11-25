@@ -215,6 +215,47 @@ async function adapterTests() {
   const sleeveAsk = JSON.stringify({ verdict: "Ask", reason: "How long are the sleeves?", missing_fact: "sleeve_length" });
   assert.equal(parseJudgeResponse(sleeveAsk, true), null, "sleeve length is unsupported without an explicit guard allowance");
   assert.equal(parseJudgeResponse(sleeveAsk, true, true)?.missing_fact, "sleeve_length");
+  const fillLogs: string[] = [];
+  const previousInfo = console.info;
+  console.info = value => fillLogs.push(String(value));
+  try {
+    const nullAsk = JSON.stringify({ verdict: "Ask", reason: "Missing fact: assigned aso-ebi", missing_fact: null });
+    assert.equal(parseJudgeResponse(nullAsk, true, false, ["assigned_set"], "owambe")?.missing_fact, "assigned_set");
+    assert.equal(parseJudgeResponse(nullAsk.replace('"missing_fact":null', '"missing_fact":""'),
+      true, false, ["assigned_set"])?.missing_fact, "assigned_set", "empty missing_fact is filled too");
+    assert.equal(parseJudgeResponse(nullAsk, true, false, []), null, "zero candidates retain today's rejection");
+    assert.equal(parseJudgeResponse(nullAsk, true, false, ["assigned_set", "announced_colours"]), null,
+      "multiple candidates retain today's rejection");
+    const explicitAsk = JSON.stringify({ verdict: "Ask", reason: "Which set?", missing_fact: "assigned_set" });
+    assert.equal(parseJudgeResponse(explicitAsk, true, false, ["assigned_set"])?.missing_fact, "assigned_set",
+      "an explicit valid value is preserved");
+    assert.deepEqual(parseJudgeResponse(JSON.stringify(works), true, false, ["assigned_set"]), works,
+      "a non-Ask null is untouched");
+    assert.equal(parseJudgeResponse(JSON.stringify({ ...works, missing_fact: "" }), true, false, ["assigned_set"]), null,
+      "a non-Ask empty value is still invalid");
+    assert.equal(parseJudgeResponse(nullAsk.replace('"missing_fact":null', '"missing_fact":"denomination"'),
+      true, false, ["assigned_set"]), null, "an explicit conflicting value is not replaced");
+    assert.equal(parseJudgeResponse(sleeveAsk.replace('"sleeve_length"', 'null'),
+      true, false, ["sleeve_length"]), null, "filling does not bypass sleeve-length Ask gating");
+    assert.deepEqual(fillLogs.map(log => JSON.parse(log)), [
+      { event: "check_look_missing_fact_filled", filled_value: "assigned_set", context: "owambe" },
+      { event: "check_look_missing_fact_filled", filled_value: "assigned_set", context: null },
+    ], "only valid single-candidate fills emit a data-minimal structured log");
+    assert.ok(!fillLogs.some(log => log.includes("Missing fact:") || log.includes("owambe guest")));
+  } finally { console.info = previousInfo; }
+
+  const r41W6Run2 = readFileSync("docs/reports/judge-experiment/r41/r41-run.jsonl", "utf8")
+    .split("\n").filter(Boolean).map(line => JSON.parse(line))
+    .find(row => row.type === "call" && row.look_id === "W6-C" && row.run === 2 &&
+      row.stripped_fabric === false && row.attempt === 1);
+  assert.ok(r41W6Run2, "the stored R-41 W6-C run 2 call is available for offline replay");
+  assert.equal(r41W6Run2.raw_response,
+    '{"verdict":"Ask","reason":"Missing fact: assigned aso-ebi","missing_fact":null}');
+  const r41Replay = parseJudgeResponse(r41W6Run2.raw_response, true, false,
+    missingFactsFromGuard(r41W6Run2.guard.missing), "owambe");
+  assert.deepEqual(r41Replay, {
+    verdict: "Ask", reason: "Missing fact: assigned aso-ebi", missing_fact: "assigned_set",
+  }, "the stored null-fact Ask is accepted offline without a provider call");
   assert.equal(parseJudgeResponse(JSON.stringify({
     verdict: "Ask", reason: "Is the back or strap covered?", missing_fact: "back_strap_coverage",
   }), true, false, ["back_strap_coverage"])?.missing_fact, "back_strap_coverage");
@@ -224,6 +265,18 @@ async function adapterTests() {
   assert.equal(parseJudgeResponse(JSON.stringify({
     verdict: "Ask", reason: "Which colours can you see in the print?", missing_fact: "print_colours",
   }), true, false, ["hem_position"]), null, "print-colour Ask needs a matching guard fact");
+  for (const missingFacts of [[], ["assigned_set", "announced_colours"]] as const) {
+    let nullAskAttempts = 0;
+    await assert.rejects(callCheckLookJudge("Synthetic", {
+      record, missingFacts, post: async (_url, requestBody) => {
+        nullAskAttempts++;
+        const schema = (requestBody as ReturnType<typeof buildJudgeBody>).generationConfig.responseSchema;
+        if (nullAskAttempts === 2) assert.ok(!schema.properties.verdict.enum.includes("Ask"));
+        return response({ verdict: "Ask", reason: "One detail is missing.", missing_fact: null });
+      },
+    }), /Judge response invalid/);
+    assert.equal(nullAskAttempts, 2, "zero or multiple candidates retain the one-retry-then-unavailable path");
+  }
   assert.deepEqual(profileJudgeConstraints({ colorAversions: ["neon"] }).colorAversions, ["neon"],
     "a saved neon aversion is accepted by the profile schema");
   assert.equal(judgeRequestSchema.safeParse({
@@ -802,6 +855,54 @@ async function routeTests() {
   clearJudgeCache(user);
   assert.equal((await send(churchMissingCoverage)).body.missing_fact, "back_strap_coverage",
     "N9 retains ownership of church questions with the new switch ON");
+
+  // A null model fact is filled from exactly one guard mapping; N9 and R-40 keep their precedence.
+  let nullAskCalls = 0;
+  const fillEvents: string[] = [];
+  const savedInfo = console.info;
+  console.info = value => fillEvents.push(String(value));
+  routeOverrides.judge = async (text, options) => callCheckLookJudge(text, {
+    missingFacts: options?.missingFacts, context: options?.context, record: () => {},
+    post: async () => {
+      nullAskCalls++;
+      return response({ verdict: "Ask", reason: "Missing fact: assigned aso-ebi", missing_fact: null });
+    },
+  });
+  try {
+    clearJudgeCache(user);
+    const filledAsoEbiAsk = await send(decisiveRequest);
+    assert.deepEqual({
+      verdict: filledAsoEbiAsk.body.verdict, missing_fact: filledAsoEbiAsk.body.missing_fact,
+      question: filledAsoEbiAsk.body.question,
+    }, {
+      verdict: "Ask", missing_fact: "assigned_set",
+      question: "Has a particular set been assigned for this occasion?",
+    }, "a parsed Ask fill is not overwritten by the R-40 Works-only conversion");
+    assert.equal(modelAskReceipts.at(-1).model_verdict, "Ask");
+    assert.equal(modelAskReceipts.at(-1).final_verdict, "Ask");
+    const cachedFilledAsk = await send(decisiveRequest);
+    assert.equal(cachedFilledAsk.body.missing_fact, "assigned_set");
+    assert.equal(nullAskCalls, 1, "cache retains the accepted guard-filled missing fact");
+    assert.equal(modelAskReceipts.at(-1).model_verdict, "Ask",
+      "the receipt retains the raw model verdict after the parsed fact is filled");
+    assert.equal(modelAskReceipts.at(-1).final_verdict, "Ask");
+    premium = false;
+    assert.deepEqual((await send(decisiveRequest)).body, { verdict: "Can't judge" },
+      "Free keeps the existing Ask projection for a guard-filled question");
+    assert.equal(nullAskCalls, 1, "Free projection uses the cached accepted Ask");
+    assert.equal(modelAskReceipts.at(-1).model_verdict, "Ask");
+    assert.equal(modelAskReceipts.at(-1).final_verdict, "Ask");
+    premium = true;
+
+    clearJudgeCache(user);
+    routeOverrides.load = async () => ({ items: [top, bottom], groups: [], constraints: {} });
+    const filledChurchAsk = await send(churchMissingCoverage);
+    assert.equal(filledChurchAsk.body.missing_fact, "back_strap_coverage",
+      "a missing church back/strap fact remains with N9 rather than R-40");
+    assert.equal(filledChurchAsk.body.question, "Is the back or strap exposed on this piece?");
+    assert.ok(fillEvents.some(log => log.includes('"event":"check_look_missing_fact_filled"') &&
+      log.includes('"filled_value":"assigned_set"') && log.includes('"context":"owambe"')));
+  } finally { console.info = savedInfo; }
   delete routeOverrides.decisiveMissingAskEnabled;
   delete feedbackOverrides.client;
   delete feedbackOverrides.appVersion;

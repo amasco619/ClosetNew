@@ -1522,7 +1522,7 @@ These features are **not yet implemented**. They are the next development priori
 | `stylingRelationships.test.ts` | Additive Phase A membership projection, owner/parent checks, all three types, pre-evaluation coordinated construction under shortlist crowding, relationship removal and renamed-garment controls, Western complements, normal alternatives, immutable canonical/shared facts, transient provenance and provider-free graph |
 | `swipeDismiss.test.ts` | Exact-top gesture capture, scroll gating during movement/release, 120 px threshold, and scroll-ref/accessible-close wiring on all three sheet routes |
 | `accountDeletion.test.ts` | Both account-deletion routes: authentication boundary, per-stage Storage/table/Auth failures, paginated removal, no-op removal detection, pending-receipt preservation and cleanup across partial retries |
-| `checkLookJudge.test.ts` | Mocked-only judge adapter and mounted route: frozen prompt/export, seven Ask values, response-only church back/strap question, route-floor and cache behavior, privacy, consent/auth, tier payloads, quota, membership timeout |
+| `checkLookJudge.test.ts` | Mocked-only judge adapter and mounted route: frozen prompt/export, eight Ask values, response-only church back/strap question, route-floor and cache behavior, privacy, consent/auth, tier payloads, quota, membership timeout |
 | `checkLookFloor.test.ts` | Per-rule firing and boundaries, guard failure mapping, N9 Ask precedence, property sweep, monotonicity and idempotence |
 | `accountDeletionNavigation.test.ts` | Real Expo Router reducers and mounted Profile cases verify confirmed deletion clears cached account data and removes stale routes even when sign-out fails, while preserving the incomplete-cleanup warning |
 | `accountDeletionRateLimit.test.ts` | In-app deletion's 60/hour IP and 5/hour authenticated-user limits, ordering, fixed-window Retry-After, user isolation, and failed-attempt counting |
@@ -3893,11 +3893,20 @@ budget covers both attempts together; only malformed output is retried once.
 An unsupported Ask requests the model's best non-Ask answer using a constrained
 retry, or falls back locally if still invalid. Allowed missing-fact values are
 `denomination`, `assigned_set`, `announced_colours`, `hem_position`,
-`sleeve_lining`, `sleeve_length` and `back_strap_coverage`. Back/strap is a
+`sleeve_lining`, `sleeve_length`, `back_strap_coverage` and `print_colours`.
+Back/strap is a
 response-schema capability only: it adds no input field and does not change
 the exported Items/Brief text or frozen prompt. Model version, prompt hash,
 attempt, status and duration are logged; verdict text, reasons, item facts,
 owner IDs and raw errors are not.
+
+If an accepted Ask has a null or empty `missing_fact` and the deterministic
+guard maps to exactly one allowed value, the adapter fills that value and logs
+only the event, filled value and context. Zero or multiple candidates remain
+invalid and follow the existing single-retry path. This is applied before the
+parsed answer is cached, so cache hits retain the accepted question. Receipt
+fields remain unchanged: the raw model verdict is still recorded as Ask and no
+provider response-text field is stored.
 
 Free returns a verdict (and optional non-sensitive receipt ID), converting Ask to Almost. Premium returns a
 reason, nullable safe owned-item swap IDs and a single fixed friendly question
@@ -3905,7 +3914,8 @@ for Ask. The deterministic floor runs after parsing and before returning,
 including on cache hits. It never changes an existing Ask; N9 alone may turn Works into Ask
 for an unanswered required church denomination, hem, or back/strap fact. A
 floored answer uses fixed UK-English reason text and has no swap. The cache
-stores the original model answer and re-applies the floor on every delivery. Logs contain only
+stores the accepted parsed answer (including any deterministic missing-fact fill)
+and re-applies the floor on every delivery. Logs contain only
 fired rule IDs. The floor never adds inputs or changes model-facing text.
 
 The separate response policy `CHECK_LOOK_DECISIVE_MISSING_ASK_ENABLED` defaults

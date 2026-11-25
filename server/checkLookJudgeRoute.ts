@@ -212,7 +212,7 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
     }
     else {
       const judge = process.env.NODE_ENV === "test" && _testOverrides.judge ? _testOverrides.judge : callCheckLookJudge;
-      answer = await judge(text, { model, missingFacts });
+      answer = await judge(text, { model, missingFacts, context: request.brief.context });
       if (answer.result.verdict === "Ask" &&
           (!answer.result.missing_fact || !missingFacts.includes(answer.result.missing_fact))) {
         throw new Error("Unsupported judge question");
