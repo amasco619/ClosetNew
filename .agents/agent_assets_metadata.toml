@@ -1639,3 +1639,17 @@ mtime_ms = 1795609347334
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/c9da16b3-c3cf-40da-9ad0-8e07cfbf14ea/9a41a192-1514-45fb-bf2e-03e67e559d78"
 storage_version_token = "1795609743162572"
 content_type = "text/csv"
+
+[[outputs]]
+id = "nZ-S6VKMAHrlho7t4GvB-"
+uri = "file://docs/reports/u2-design-tokens-stitch-button.md"
+type = "text"
+title = "U-2 implementation report"
+description = "Shared tokens, button behavior, migrations, exclusions and final verification results."
+logical_id = "bb84630f-df6d-452e-ad89-11f01d4edcca"
+content_hash = "sha256:079eb95491ee97ba43e8696bfe05cf604d1024eee65f507bc841774e60fdb252"
+size = 7379
+mtime_ms = 1795643288241
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/bb84630f-df6d-452e-ad89-11f01d4edcca/4d97acf9-2c00-42ec-aab6-04df183f409c"
+storage_version_token = "1795643295034732"
+content_type = "text/markdown"

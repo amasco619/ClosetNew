@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 import { traditionalGroups, traditionalProfile, traditionalWardrobe } from './fixtures/traditionalWardrobe';
 import { projectWardrobeForStyling } from '../lib/stylingWardrobe';
 import { buildStylingContextCandidates, asTraditionalOutfits } from '../lib/traditionalStyling';
@@ -41,6 +42,7 @@ const m = {
 };
 Object.assign(globalThis, { __traditionalUi: m, IS_REACT_ACT_ENVIRONMENT: true });
 const modules: Record<string, string> = {
+  '@/components/AppButton': appButtonBoundary,
   '../../hooks/useCheckLookReview': `const noop=()=>{};export const useCheckLookReview=()=>({checking:false,result:null,error:null,run:async()=>{},clear:noop,cancel:noop});`,
   '../../lib/checkLookClient': `export class CheckLookClientError extends Error {}`,
   '../../components/TravelPlanner': `export default ()=>null;`,

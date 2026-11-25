@@ -138,7 +138,7 @@ async function main() {
   };
   const save = await execute(`${source.slice(source.indexOf('const saveConfirmed = async'),
     source.indexOf('const handleSave ='))} saveConfirmed;`, saveEnv);
-  await save();
+  await assert.rejects(save(), /injected upload failure/);
   assert.equal(replacements.length, 0, 'upload failure never starts replacement');
   assert.equal(backs, 0, 'failed upload stays retryable on screen');
   assert.equal(notices.length, 1);

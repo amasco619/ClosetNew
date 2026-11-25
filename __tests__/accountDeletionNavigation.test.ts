@@ -5,6 +5,7 @@ import path from 'node:path';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
 import { virtualMockModule } from './helpers/virtualMockModule';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 
 const profile = readFileSync('app/(tabs)/profile.tsx', 'utf8');
 const appContext = readFileSync('contexts/AppContext.tsx', 'utf8');
@@ -138,6 +139,7 @@ const mountedMocks: any = {
 Object.assign(globalThis, { __accountDeletionMountedMocks: mountedMocks, IS_REACT_ACT_ENVIRONMENT: true });
 
 const mountedModules: Record<string, string> = {
+  '@/components/AppButton': appButtonBoundary,
   'react-native': `
     import React from 'react';
     const host = name => ({ children, ...props }) => React.createElement(name, props, children);

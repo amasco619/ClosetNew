@@ -140,7 +140,7 @@ export default function UpdatePasswordScreen() {
             <Text style={styles.heading}>Recovery link unavailable</Text>
             <Text style={styles.successText}>This password recovery link is invalid or has expired.</Text>
             <AppButton label="Request another link" onPress={requestAnotherLink}
-              variant="text" size="compact" buttonStyle={styles.requestLink} />
+              variant="primary" size="compact" buttonStyle={styles.requestLink} />
           </>
         )}
       </View>

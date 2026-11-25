@@ -165,7 +165,21 @@ async function main() {
     const instant = await mount({ label: 'Instant', onPress: () => Promise.resolve() });
     await act(async () => { await button(instant).props.onPress(); });
     assert.equal(stitchCount(instant), 0, 'instant actions do not flash a stitch');
+    assert(state.haptics.includes('notification:success'), 'successful async actions notify even without success copy');
     unmount(instant);
+
+    let instantDone = false;
+    const noCopySuccess = await mount({
+      label: 'Save',
+      onPress: () => Promise.resolve(),
+      onDone: () => { instantDone = true; },
+    });
+    await act(async () => { await button(noCopySuccess).props.onPress(); });
+    await advance(649);
+    assert.equal(instantDone, false, 'onDone respects the success hold without a success label');
+    await advance(1);
+    assert.equal(instantDone, true);
+    unmount(noCopySuccess);
 
     let resolveSlow!: () => void;
     let completed = false;
@@ -187,6 +201,7 @@ async function main() {
     assert.equal(stitchCount(slow), 0, 'the 250 ms threshold is exact');
     await advance(1);
     assert.equal(stitchCount(slow), 1, 'the needle appears with the stitch at 250 ms');
+    assert.equal(button(slow).props.accessibilityState.busy, true, 'loading is exposed to assistive technology');
     await act(async () => { button(slow).props.onPress(); });
     assert.equal(slowCalls, 1, 'a second press is ignored while loading');
     await act(async () => { resolveSlow(); await flush(); });
@@ -207,6 +222,7 @@ async function main() {
     assert.equal(state.haptics.filter(value => value === 'impact:light').length >= 2, true,
       'each accepted press gets a light impact; a double press while busy is ignored');
     assert.equal(state.haptics.includes('notification:success'), true);
+    assert.equal(state.announcements.includes('Saved'), true, 'success copy is announced');
     unmount(slow);
 
     let rejectAction!: (error: Error) => void;
@@ -273,10 +289,12 @@ async function main() {
 
     let deleteResolved!: () => void;
     const deletion = new Promise<void>(resolve => { deleteResolved = resolve; });
-    const destructive = await mount({ label: 'Delete', variant: 'destructive', onPress: () => deletion });
+    const destructive = await mount({
+      label: 'Delete', variant: 'destructive', loadingLabel: 'Removing…', onPress: () => deletion,
+    });
     await act(async () => { button(destructive).props.onPress(); });
     await advance(250);
-    assert.equal(text(button(destructive)), 'Deleting…');
+    assert.equal(text(button(destructive)), 'Deleting…', 'destructive work uses the fixed plain loading label');
     assert.equal(destructive.root.findAllByType('Svg').length, 0, 'destructive work never uses a stitch');
     await act(async () => { deleteResolved(); await flush(); });
     await advance(600);
@@ -307,6 +325,8 @@ async function main() {
       'bronze small text on ivory meets 4.5:1');
     assert.ok(contrast(UI_TOKENS.color.muted, UI_TOKENS.color.ivory) >= 4.5,
       'muted text on ivory meets 4.5:1');
+    assert.ok(contrast(UI_TOKENS.color.muted, UI_TOKENS.color.sand) >= 4.5,
+      'disabled muted text on sand meets 4.5:1');
     console.log('AppButton fake-timer state, timing, accessibility, reduced motion and token contrast tests passed.');
   } finally {
     clock.restore();

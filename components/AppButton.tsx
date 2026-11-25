@@ -311,16 +311,13 @@ export function AppButton({
         await new Promise<void>(resolve => schedule(resolve, 600));
       }
       if (!mounted.current) return;
-      if (successLabel) {
-        setStatusSafely('success');
-        safelyHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-        announce(successLabel);
-      } else {
-        setStitchSafely(false);
-        setStatusSafely('idle');
-        if (successHoldMs === 0) onDone?.();
-        return;
-      }
+      safelyHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+      setStatusSafely('success');
+      if (successLabel) announce(successLabel);
+      const successAnimationMs = stitchVisibleRef.current
+        ? reduceMotion ? 0 : UI_TOKENS.motion.success
+        : 0;
+      const holdMs = successLabel || onDone ? successHoldMs : 0;
       const done = () => {
         if (!mounted.current) return;
         onDone?.();
@@ -329,7 +326,7 @@ export function AppButton({
           setStatusSafely('idle');
         }
       };
-      schedule(done, (reduceMotion ? 0 : UI_TOKENS.motion.success) + successHoldMs);
+      schedule(done, successAnimationMs + holdMs);
     } catch (error) {
       clearTimer(showTimer);
       await holdVisibleStitch();
@@ -359,7 +356,7 @@ export function AppButton({
             ? UI_TOKENS.color.bordeaux
             : UI_TOKENS.color.ivory;
   const visibleLabel = status === 'loading'
-    ? loadingLabel ?? (variant === 'destructive' ? 'Deleting…' : label)
+    ? variant === 'destructive' ? 'Deleting…' : loadingLabel ?? label
     : status === 'success'
       ? successLabel ?? label
       : label;
@@ -402,6 +399,7 @@ export function AppButton({
         <AnimatedView style={[styles.labelBlock, labelMotionStyle]}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, typeStyles.label, size === 'compact' && styles.compactLabel, { color: labelColor }, labelStyle,
+              { fontFamily: typeStyles.label.fontFamily, fontSize: size === 'compact' ? 15 : 16, fontWeight: '600' },
               showDisabled && isPrimaryVariant && { color: UI_TOKENS.color.muted }]} numberOfLines={2}>
               {visibleLabel}
             </Text>

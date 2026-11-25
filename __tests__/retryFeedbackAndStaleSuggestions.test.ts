@@ -11,7 +11,7 @@ async function testRetryFeedback() {
   assert.match(addItem, /const \[retryingClassification, setRetryingClassification\] = useState\(false\)/);
   assert.match(addItem, /retryingClassificationRef\.current\) return/);
   assert.match(addItem, /disabled=\{retryingClassification\}/);
-  assert.match(addItem, /retryingClassification \? 'Checking AI preference…'/);
+  assert.match(addItem, /retryingClassification\s*\?\s*'Checking AI preference…'/);
   assert.match(addItem, /\(aiPreference !== 'allowed' \|\| !!aiPreferenceError\)/,
     'preference failures remain visible when cached state is allowed');
 

@@ -1,6 +1,6 @@
 # U-2 remaining CTA inventory
 
-Scope: remaining primary/secondary calls to action inspected outside the U-2-owned screens and components, including the subsequent Choose 30, Wardrobe, Profile, AuthNotice and CoOrdLinkControls pass. No token, shared button, font, auth/onboarding/welcome, Add Item, Bulk Review, Check My Look, test, backend, frozen, judge, or database files were edited in this pass.
+Scope: inventory and migration record for the app-wide primary/secondary actions in U-2. It includes the main button, auth, onboarding, Add Item, Bulk Review, Check My Look, wardrobe and planner changes, plus the later Choose 30, Profile, AuthNotice and CoOrdLinkControls review. Explicitly excluded Looks-card, Profile Premium, Premium-sheet and plain Upgrade actions remain untouched.
 
 ## Migrated controls
 
@@ -8,6 +8,19 @@ Scope: remaining primary/secondary calls to action inspected outside the U-2-own
 
 | Original → current file:line | Action | Kind | Original height / radius / font | Result |
 |---|---|---|---|---|
+| `app/welcome.tsx:169,177 → :96,108` | Get started / I already have an account | Navigation | 68 / 56 dp; radius 16; original 16 dp label | Migrated; dimensions and stack position retained; primary-on-dark / secondary. |
+| `app/sign-in.tsx:273,290,421,438` | Google / Apple / Sign in or Create account / Forgot password? | Async auth, static navigation | Social 52 dp / radius 16 / 15 dp; submit 56 / radius 18 / 16 dp; link compact | Migrated; 52/56 dimensions retained; auth loading/success labels are listed in the main U-2 report. |
+| `app/forgot-password.tsx:145` | Send reset link | Async reset request | 52 / radius 10 / 15 dp | Migrated; 52 dp retained, primary radius 16; `Sending…` / `Link sent`, 650 ms hold. |
+| `app/auth/update-password.tsx:248` | Update password | Async password update | 52 / radius 10 / 15 dp | Migrated; 52 dp retained, primary radius 16; `Resetting…` / `Password updated`, 650 ms hold. |
+| `app/auth/update-password.tsx:119,142` | Go to my wardrobe / Request another link | Navigation | 52 / radius 10 / 15 dp | Migrated as primary; dimensions retained, shared radius 16. |
+| `app/auth/callback.tsx:33`, `app/auth/confirm.tsx:34` | Recovery actions | Navigation | Compact text actions; original content-sized | Migrated; compact 48 dp touch target, wording retained. |
+| `app/onboarding.tsx:385,516,647` | Skip this onboarding step | Local state update | Content-sized text link; no fixed height/radius; 13 dp | Migrated to text compact; original placement and labels retained, touch target at least 48 dp. |
+| `app/onboarding.tsx:713` | Continue / Get Started | Static profile save/navigation | 56 / radius 18 / 16 dp | Migrated to primary; 56 dp retained, shared radius 16; static action has no stitch. |
+| `app/add-item.tsx:1341,1351` | Take Photo / From Gallery | Native picker launch | Content-sized photo card (~130 dp); radius 16; 14 dp | Migrated to secondary; vertical icon/label layout and card dimensions retained. |
+| `app/add-item.tsx:2079` | Save to Wardrobe | Async save/upload | Content-sized with 16 dp vertical padding; radius 14; 16 dp | Migrated to primary; 56 dp footer button; existing stage messages are retained as loading labels. |
+| `app/bulk-review.tsx:1366` | Save selected wardrobe items | Async save/upload | Content-sized with 16 dp vertical padding; radius 14; 16 dp | Migrated to primary; 56 dp footer button; existing `Saving...` label retained. |
+| `components/BulkItemEditPanel.tsx:627` | Save all edited items | Async save via existing callback | 56 dp; radius 14; 16 dp | Migrated to primary; 56 dp retained, shared radius 16; external `saving` state retained. |
+| `components/CheckMyLookSheet.tsx:1238` | Check this look | Async review | 54 / radius 17 / 14 dp | Migrated to primary; 54 dp retained, shared radius 16; `Checking…`; result branches untouched. |
 | `components/OccasionPlanner.tsx:197 → components/OccasionPlanner.tsx:198` | Create today’s look / choose occasion | Static local action | 52 min / 14 / 14 dp | Migrated; primary compact; height 52 retained, radius is now 16; disabled follows shared disabled treatment. |
 | `components/OccasionPlanner.tsx:226 → components/OccasionPlanner.tsx:216` | Sign in | Navigation | 52 min / 14 / 14 dp | Migrated; primary compact; height 52 retained, radius 16. |
 | `components/OccasionPlanner.tsx:237 → components/OccasionPlanner.tsx:237` | Explore Amodka Premium | Premium navigation / upgrade CTA | 52 min / 14 / 14 dp | Excluded; preserved as a plain premium-upgrade action regardless of wording. |
@@ -23,7 +36,7 @@ Scope: remaining primary/secondary calls to action inspected outside the U-2-own
 | `components/AddedLooksSheet.tsx:89 → components/AddedLooksSheet.tsx:89` | Not now | Static dismissal | 52 min / none / 14 dp | Migrated; text variant compact; height 52 retained, radius 16. |
 | `components/AmodkaErrorState.tsx:57 → components/AmodkaErrorState.tsx:58` | Try again | Static retry; handler supplied by caller | Original retry style: margin-top 8, vertical padding 10, horizontal 24, radius 10; height content-dependent (~48 dp), 13 dp | Migrated; primary compact, height 48 retained, radius 16. |
 | `components/ErrorFallback.tsx:90 → components/ErrorFallback.tsx:91` | Try Again | Async reload; fallback resets on a handled failure | Padding 16 vertical / 24 horizontal; min width 200; radius 8; 16 dp | Migrated; primary regular; min width 200 and height 56 retained, radius 16. Handler resolves `false` on the existing recovery branch. |
-| `components/LuxuryDialog.tsx:117 → components/LuxuryDialog.tsx:118` | Dialog primary / quiet / destructive choice | Static resolve (dialog caller owns follow-up) | 50 min / 25 / 15 dp | Migrated by tone to primary / secondary / destructive variants; height 50 retained, radius 16. Resolve/close chain unchanged. |
+| `components/LuxuryDialog.tsx:117 → components/LuxuryDialog.tsx:118` | Dialog primary / quiet / destructive choice | Static resolve (dialog caller owns follow-up) | 50 min / 25 / 15 dp | Migrated by tone to primary / text / destructive variants; height 50 retained, radius 16. The button owns its impact haptic; dialog resolve/close chain unchanged. |
 | `components/AiProcessingConsent.tsx:162 → components/AiProcessingConsent.tsx:164` | Allow AI processing | Preference action; externally tracked by `busy` | 51 min / 9 / 14 dp | Migrated; primary compact with external busy; height 51 retained, radius 16. Existing `onAllow` unchanged. |
 | `components/AiProcessingConsent.tsx:172 → components/AiProcessingConsent.tsx:174` | Decline / Not now | Consent action or dismissal | 51 min / 9 / 14 dp | Migrated; secondary compact; height 51 and handler/disabled condition retained, radius 16. |
 | `app/(tabs)/index.tsx:332 → app/(tabs)/index.tsx:333` | Load styles / Retry loading styles | Async local load | 38 min / 10 / 12 dp | Migrated; primary compact; height 38 retained, radius 16; external `busy` follows `loadingStyles`. |
@@ -55,8 +68,8 @@ Scope: remaining primary/secondary calls to action inspected outside the U-2-own
 | `app/multi-item-review.tsx:228 → app/multi-item-review.tsx:227` | Retry or sign-in route from failure | Navigation / state reset | Previously referenced missing style entries; dimensions unavailable | Migrated to primary compact; handler branches unchanged. |
 | `app/multi-item-review.tsx:243 → app/multi-item-review.tsx:240` | Return to Add Item | Navigation | Previously referenced missing style entries; dimensions unavailable | Migrated to secondary compact. |
 | `app/multi-item-review.tsx:321 → app/multi-item-review.tsx:318` | Confirm N pieces and save | Async save via existing confirmation flow | Previously referenced missing style entries; height unavailable | Migrated; `busy={saving}` externally manages async state and keeps the existing confirm/save handler. Existing handled save failures remain handled by the screen. |
-| `app/item-detail.tsx:416 → app/item-detail.tsx:417` | Save purchase price | Async, inline error handling | padding 12 vertical / 16 horizontal, radius 10; content-dependent (~48 dp), 14 dp | Migrated; primary compact, 48/10 retained; `busy` follows existing saving state and handler is passed through. |
-| `app/item-detail.tsx:104 → app/item-detail.tsx:104` | Try again (load item details) | Async retry; error is caught in the handler | Padding 10 vertical / 18 horizontal; radius 12; height content-dependent (~37 dp), 13 dp | Migrated; primary compact, 48/12; existing inline error state is preserved and handler returns `false` on the handled failure. |
+| `app/item-detail.tsx:416 → app/item-detail.tsx:417` | Save purchase price | Async, inline error handling | padding 12 vertical / 16 horizontal, radius 10; content-dependent (~48 dp), 14 dp | Migrated; primary compact, 48 dp, shared radius 16; `busy` follows existing saving state and handler is passed through. |
+| `app/item-detail.tsx:104 → app/item-detail.tsx:104` | Try again (load item details) | Async retry; error is caught in the handler | Padding 10 vertical / 18 horizontal; radius 12; height content-dependent (~37 dp), 13 dp | Migrated; primary compact, 48 dp, shared radius 16; inline error remains and handled failure returns `false`. |
 
 ## Read-only exclusions (required inventory)
 
@@ -133,9 +146,8 @@ Explicit non-migrations from this pass:
 
 All migrated buttons use radius 16, including those retained at prior non-standard heights/widths. No font-size overrides were added to button styles.
 
-## Verification and dependencies
+## Dependencies and verification
 
-- No dependency was added. Installed versions: `react-native-reanimated@4.5.1`, `react-native-svg@15.15.4`, `expo-haptics@57.0.3`, `expo-font@57.0.4`, `@expo-google-fonts/inter@0.4.2`, `@expo-google-fonts/cormorant-garamond@0.4.1`; these are present alongside Expo `57.0.31`.
+- Installed versions: Expo `57.0.31`, Reanimated `4.5.1`, SVG `15.15.4`, Haptics `57.0.3`, Font `57.0.4`, Inter fonts `0.4.2`, and Cormorant fonts `0.4.1`. Cormorant was the only added runtime package; it is a bundled font package and needs no development build.
+- `npx expo install --check` reports existing SDK patch drift in Expo and several Expo modules. U-2 did not upgrade the SDK or any pre-installed package. See the main U-2 report for the exact gates and device-verification limits.
 - No generation calls or deployment.
-- `npm run typecheck -- --pretty false` was run after the follow-up edits; the only reported error is in the concurrently modified protected test `__tests__/wardrobeRetryScreens.test.ts:224` (`busy` is missing from inferred type `{}`). No diagnostics point to the frontend files changed in this pass.
-- `git diff --check` passes. No tests/full suite or device verification were run.

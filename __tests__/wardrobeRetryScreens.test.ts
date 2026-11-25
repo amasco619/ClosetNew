@@ -172,6 +172,8 @@ type Node = {
 type Mounted = { root: Node; update(element: React.ReactNode): void; unmount(): void };
 const words = (node: Node | string): string =>
   typeof node === 'string' ? node : node.children.map(words).join('');
+const hasBusyButton = (root: Node) => root.findAllByType('Pressable')
+  .some(node => (node.props.accessibilityState as { busy?: boolean } | undefined)?.busy === true);
 const requireProject = createRequire(path.join(process.cwd(), 'package.json'));
 const renderer = requireProject('react-test-renderer');
 const screens = [
@@ -220,8 +222,7 @@ async function main() {
     const rerender = async () => React.act(async () => { mounted.update(element()); });
     const assertLoading = (message: string) => {
       if (screenCase.name === 'Home' || screenCase.name === 'Wear Log') {
-        assert.ok(mounted.root.findAllByType('ActivityIndicator').length > 0 ||
-          mounted.root.findAllByType('Pressable').some(node => node.props.accessibilityState?.busy === true), message);
+        assert.ok(mounted.root.findAllByType('ActivityIndicator').length > 0 || hasBusyButton(mounted.root), message);
       } else {
         assert.ok(text('loading your') || text('loading your full wardrobe'), message);
       }
@@ -311,7 +312,7 @@ async function main() {
     const rerender = async () => React.act(async () => { mounted.update(element()); });
     const assertLoading = (message: string) => {
       if (screenCase.name === 'Home' || screenCase.name === 'Wear Log') {
-        assert.ok(mounted.root.findAllByType('ActivityIndicator').length > 0, message);
+        assert.ok(mounted.root.findAllByType('ActivityIndicator').length > 0 || hasBusyButton(mounted.root), message);
       } else {
         assert.ok(text('loading your') || text('loading your full wardrobe'), message);
       }
@@ -392,7 +393,7 @@ async function main() {
     const rerender = async () => React.act(async () => { mounted.update(element()); });
     const assertLoading = (message: string) => {
       if (screenCase.name === 'Home' || screenCase.name === 'Wear Log') {
-        assert.ok(mounted.root.findAllByType('ActivityIndicator').length > 0, message);
+        assert.ok(mounted.root.findAllByType('ActivityIndicator').length > 0 || hasBusyButton(mounted.root), message);
       } else {
         assert.ok(text('loading your') || text('loading your full wardrobe'), message);
       }

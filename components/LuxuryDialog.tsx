@@ -11,7 +11,6 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import { AppButton } from '@/components/AppButton';
 
@@ -64,10 +63,6 @@ export default function LuxuryDialog({ request, reduceMotion, onResolve }: Props
   const resolve = (index: number) => {
     if (!request || closing.current) return;
     closing.current = true;
-    const button = request.buttons[index];
-    if (index >= 0 && button?.tone !== 'quiet' && request.kind !== 'notify') {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    }
     if (reduceMotion) {
       onResolve(index);
       return;
@@ -121,7 +116,7 @@ export default function LuxuryDialog({ request, reduceMotion, onResolve }: Props
                   testID={`luxury-dialog-button-${index}`}
                   onPress={() => resolve(index)}
                   label={button.label}
-                  variant={button.tone === 'primary' ? 'primary' : button.tone === 'destructive' ? 'destructive' : 'secondary'}
+                  variant={button.tone === 'primary' ? 'primary' : button.tone === 'destructive' ? 'destructive' : 'text'}
                   size="compact"
                   buttonStyle={styles.appDialogButton}
                 />

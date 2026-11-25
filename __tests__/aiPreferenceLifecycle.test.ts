@@ -4,6 +4,7 @@ import path from 'node:path';
 import React from 'react';
 import { build } from 'esbuild';
 import { bulkCardActivity } from '../lib/aiProcessingPreferenceState';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 
 type Preference = 'not_asked' | 'declined' | 'allowed';
 const model = {
@@ -13,6 +14,7 @@ const model = {
 };
 Object.assign(globalThis, { __aiPreferenceTest: model, IS_REACT_ACT_ENVIRONMENT: true });
 const mocks: Record<string, string> = {
+  '@/components/AppButton': appButtonBoundary,
   'expo-router': `import React from 'react'; export const useFocusEffect=cb=>React.useEffect(cb,[cb]);`,
   '@/lib/query-client': `
     export class ApiRequestError extends Error {

@@ -488,6 +488,32 @@ All three entry screens were redesigned with a quiet-luxury visual system:
 
 ---
 
+### Shared UI tokens and AppButton (U-2)
+
+`constants/uiTokens.ts` adds the new `UI_TOKENS` namespace without changing the
+existing colour/theme exports. The palette uses ink/navy/ivory/sand/champagne,
+gold (lines only), bronze (small text), bordeaux, text/body/muted and border
+tokens; Inter 400/500/600 is the UI family and Cormorant Garamond 500 is the
+32 px display style. Screens do not adopt the new display serif in U-2.
+
+`app/_layout.tsx` loads Inter and Cormorant with `expo-font`, keeps the splash
+screen for at most three seconds while waiting, then continues using native
+system serif/sans fallbacks if loading fails or times out. `AppButton` in
+`components/AppButton.tsx` provides primary, primary-on-dark, secondary, text
+and destructive variants; compact and regular sizes; 48 dp minimum touch
+targets; reduced-motion/accessibility handling; and the delayed stitch state
+for async actions. Existing screen dimensions and wording are retained except
+for the approved loading/success labels. See
+`docs/reports/u2-design-tokens-stitch-button.md` and
+`docs/reports/u2-remaining-cta-inventory.md` for the component, label choices,
+screen migrations, excluded controls and verification results.
+
+The only new runtime dependency is
+`@expo-google-fonts/cormorant-garamond`; it does not require a development
+build. No Expo SDK or existing dependency was upgraded.
+
+---
+
 ### Onboarding — Couture SVG Body Shape Illustrations
 The six body-type cards in onboarding step 1 (Body Shape) now display inline vector silhouettes instead of raster PNGs.
 

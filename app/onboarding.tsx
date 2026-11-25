@@ -264,7 +264,6 @@ export default function OnboardingScreen() {
   };
 
   const skipStep = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (step < TOTAL_STEPS - 1) {
       saveProgress(step + 1);
       setStep(step + 1);

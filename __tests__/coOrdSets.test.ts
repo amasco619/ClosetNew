@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 import React from 'react';
 import type { GarmentGroup, WardrobeItem } from '../constants/types';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 import { coOrdPairKey, confirmedCoOrdPairs, selectedCoOrdPair, shouldSuggestCoOrd } from '../lib/coOrdSets';
 import { exportJudgeText, judgeGuard, judgeRequestSchema } from '../server/checkLookJudgeInput';
 
@@ -89,6 +90,7 @@ check('duplicate groups cannot duplicate composite items', () => {
 
 async function mounted() {
   const mocks: Record<string, string> = {
+    '@/components/AppButton': appButtonBoundary,
     'react-native': `import React from 'react'; const host=n=>({children,...p})=>React.createElement(n,p,children);
       export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'); export const StyleSheet={create:v=>v};`,
     '@react-native-async-storage/async-storage': `export const values=new Map(); export const storage={fail:false};

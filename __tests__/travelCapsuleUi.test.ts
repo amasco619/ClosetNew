@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { build, type Plugin } from 'esbuild';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 import React from 'react';
 import type { GarmentGroup, OutfitSet, WardrobeItem } from '../constants/types';
 
@@ -68,6 +69,7 @@ const fixture = {
 };
 Object.assign(globalThis, { __travelUi: fixture, IS_REACT_ACT_ENVIRONMENT: true });
 const mocks: Record<string, string> = {
+  '@/components/AppButton': appButtonBoundary,
   '@/components/GarmentTile': `import React from 'react';export const GarmentTile=({uri,...props})=>React.createElement('Image',{...props,source:{uri}});`,
   'react-native': `import React from 'react';const host=n=>({children,...p})=>React.createElement(n,p,children);
     export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),Image=host('Image'),

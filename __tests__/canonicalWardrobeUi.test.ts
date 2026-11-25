@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
 import { virtualMockModule } from './helpers/virtualMockModule';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 import { saveWardrobeCorrection } from '../lib/wardrobeSemantics';
 import { mapDbRowToWardrobeItem } from '../lib/wardrobeMapper';
 import type { WardrobeItem } from '../constants/types';
@@ -96,6 +97,7 @@ const m = {
 };
 Object.assign(globalThis, { __canonicalUi: m, IS_REACT_ACT_ENVIRONMENT: true });
 const modules: Record<string, string> = {
+  '@/components/AppButton': appButtonBoundary,
   'react-native': `
     import React from 'react';
     const host = name => ({children,...props}) => React.createElement(name,props,children);
