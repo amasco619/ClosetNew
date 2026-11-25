@@ -63,6 +63,15 @@ const modules: Record<string, string> = {
     }
     export const StyleSheet = { create: styles => styles, absoluteFill: {} }
   `,
+  '@/components/AppButton': `
+    import React from 'react'
+    export const AppButton = ({ label, loadingLabel, successLabel, leadingAccessory, trailingAccessory, subLabel, ...props }) =>
+      React.createElement('Pressable', props,
+        leadingAccessory,
+        React.createElement('Text', {}, label),
+        subLabel ? React.createElement('Text', {}, subLabel) : null,
+        trailingAccessory)
+  `,
   'expo-router': `
     const m = globalThis.__auth2MountedMocks
     export const router = {

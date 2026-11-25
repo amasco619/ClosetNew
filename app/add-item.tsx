@@ -14,6 +14,8 @@ import { FABRIC_OPTIONS as FABRICS, fabricOptionLabel, isFabricOption } from '@/
 import { centroidHsl, centroidLab } from '@/constants/colorPerceptual';
 import Colors from '@/constants/colors';
 import { wardrobeCategoryLabel, wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { AppButton } from '@/components/AppButton';
+import { UI_TOKENS } from '@/constants/uiTokens';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown, useSharedValue, useAnimatedStyle, withTiming, withRepeat, withDelay, cancelAnimation, runOnJS, interpolateColor } from 'react-native-reanimated';
@@ -144,32 +146,6 @@ const SAVE_STAGES = [
 const diagnosticNow = () => Date.now();
 
 type SaveStage = typeof SAVE_STAGES[number]['key'] | null;
-
-function AnimatedSegment({ isActive }: { isActive: boolean }) {
-  const [segWidth, setSegWidth] = useState(0);
-  const fillWidth = useSharedValue(0);
-
-  useEffect(() => {
-    if (isActive && segWidth > 0) {
-      fillWidth.value = withTiming(segWidth, { duration: 260 });
-    }
-  }, [isActive, segWidth, fillWidth]);
-
-  const fillStyle = useAnimatedStyle(() => ({ width: fillWidth.value }));
-
-  return (
-    <View
-      style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: Colors.border, overflow: 'hidden' }}
-      onLayout={e => {
-        setSegWidth(e.nativeEvent.layout.width);
-      }}
-    >
-      <Animated.View
-        style={[{ position: 'absolute', top: 0, left: 0, bottom: 0, backgroundColor: Colors.secondary, borderRadius: 2 }, fillStyle]}
-      />
-    </View>
-  );
-}
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -397,8 +373,6 @@ export default function AddItemScreen() {
   const [saving,          setSaving]          = useState(false);
   const [saveStage,       setSaveStage]       = useState<SaveStage>(null);
   const [displayedLabel,  setDisplayedLabel]  = useState<string>('Saving…');
-  const stageLabelOpacity = useSharedValue(1);
-  const stageLabelStyle   = useAnimatedStyle(() => ({ opacity: stageLabelOpacity.value }));
 
   const markCorrected = (field: string) => {
     correctedFieldsRef.current.add(field);
@@ -428,14 +402,8 @@ export default function AddItemScreen() {
 
   useEffect(() => {
     const next = SAVE_STAGES.find(s => s.key === saveStage)?.label ?? 'Saving…';
-    // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue drives the label transition outside React state.
-    stageLabelOpacity.value = withTiming(0, { duration: 110 }, (finished) => {
-      if (finished) {
-        runOnJS(setDisplayedLabel)(next);
-        stageLabelOpacity.value = withTiming(1, { duration: 170 });
-      }
-    });
-  }, [saveStage, stageLabelOpacity]);
+    setDisplayedLabel(next);
+  }, [saveStage]);
 
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
@@ -1083,17 +1051,17 @@ export default function AddItemScreen() {
   }, [returnToBulk]);
 
   const saveConfirmed = async () => {
-    if (!photoUri || saveInFlightRef.current) return;
+    if (!photoUri || saveInFlightRef.current) return false;
 
     if (!subType) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       dialog.notify({ title: 'Choose an item type', message: 'Select the specific type before saving this piece.' });
-      return;
+      return false;
     }
     if (!colorFamily) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       dialog.notify({ title: 'Choose a colour', message: 'Select the dominant colour family before saving this piece.' });
-      return;
+      return false;
     }
     saveInFlightRef.current = true;
     setSaving(true);
@@ -1242,7 +1210,7 @@ export default function AddItemScreen() {
           pathname: '/bulk-review',
           params: { selectionId: bulkSelectionId, manualSavedPhotoIndex: bulkPhotoIndex },
         });
-        return;
+        return true;
       }
       try {
         await cleanupStagedSelection();
@@ -1270,6 +1238,7 @@ export default function AddItemScreen() {
         });
       }
       router.back();
+      return true;
     } catch (e) {
       stagedSaveActiveRef.current = false;
       // A lost RPC response does not prove the DB rolled back; do not delete
@@ -1296,12 +1265,13 @@ export default function AddItemScreen() {
       } else {
         dialog.notify({ title: 'This piece could not be saved', message: 'Your photo is safe. Please check your connection and try again.' });
       }
+      throw e;
     }
   };
 
   const handleSave = () => {
-    if (saving || saveInFlightRef.current) return;
-    void saveConfirmed();
+    if (saving || saveInFlightRef.current) return false;
+    return saveConfirmed();
   };
 
   const handleDismiss = useCallback(async () => {
@@ -2111,33 +2081,17 @@ export default function AddItemScreen() {
       {/* ── Save button / progress ──────────────────────────────────────────── */}
       {step === 1 && (
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}>
-          {saving ? (
-            <Animated.View entering={FadeInDown.duration(200)} style={styles.savingContainer}>
-              <View style={styles.stageTrack}>
-                {SAVE_STAGES.map((s, i) => {
-                  const currentIdx = SAVE_STAGES.findIndex(st => st.key === saveStage);
-                  return (
-                    <AnimatedSegment key={s.key} isActive={i <= currentIdx} />
-                  );
-                })}
-              </View>
-              <View style={styles.stageLabelRow}>
-                <ActivityIndicator size="small" color={Colors.secondary} />
-                <Animated.Text style={[styles.stageLabelText, stageLabelStyle]}>
-                  {displayedLabel}
-                </Animated.Text>
-              </View>
-            </Animated.View>
-          ) : (
-            <Pressable
-              style={[styles.saveButton, !canSave && { opacity: 0.4 }]}
-              onPress={handleSave}
-              disabled={!canSave}
-            >
-              <Ionicons name="checkmark" size={22} color={Colors.white} />
-              <Text style={styles.saveButtonText}>Save to Wardrobe</Text>
-            </Pressable>
-          )}
+          <AppButton
+            testID="add-item-save"
+            label="Save to Wardrobe"
+            loadingLabel={displayedLabel}
+            onPress={handleSave}
+            disabled={!canSave}
+            variant="primary"
+            successHoldMs={0}
+            leadingAccessory={!saving ? <Ionicons name="checkmark" size={22} color={UI_TOKENS.color.ivory} /> : undefined}
+            buttonStyle={styles.saveButton}
+          />
         </View>
       )}
       <AiProcessingConsent
@@ -2223,10 +2177,6 @@ const styles = StyleSheet.create({
   classifyingTrack:  { height: 3, borderRadius: 2, backgroundColor: Colors.border, overflow: 'hidden' },
   classifyingFill:   { width: '38%', height: '100%', borderRadius: 2, backgroundColor: Colors.secondary },
   classifyingHint:   { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textLight, letterSpacing: 0.1 },
-  savingContainer:   { alignItems: 'center', paddingVertical: 8, gap: 10 },
-  stageTrack:        { flexDirection: 'row', gap: 6, width: '100%' },
-  stageLabelRow:     { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stageLabelText:    { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.textSecondary },
   descriptionCard:   { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: Colors.white, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 20, borderWidth: 1, borderColor: Colors.border },
   descriptionText:   { fontFamily: 'Inter_500Medium', fontSize: rs(14), color: Colors.primary, flex: 1 },
   chipSmall:         { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.border },
@@ -2241,8 +2191,7 @@ const styles = StyleSheet.create({
   colorDot:          { width: 14, height: 14, borderRadius: 7, borderWidth: 0.5, borderColor: Colors.border },
   colorLabel:        { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.textSecondary, textTransform: 'capitalize' },
   footer:            { paddingHorizontal: 20, paddingTop: 12, backgroundColor: Colors.background, borderTopWidth: 1, borderTopColor: Colors.border },
-  saveButton:        { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: Colors.primary, borderRadius: 14, paddingVertical: 16 },
-  saveButtonText:    { fontFamily: 'Inter_600SemiBold', fontSize: rs(16), color: Colors.white },
+  saveButton:        { width: '100%', height: 56, borderRadius: UI_TOKENS.radius.button },
   addedBanner:       { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.white, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 14, borderWidth: 1, borderColor: Colors.border, borderLeftWidth: 3, borderLeftColor: Colors.secondary, shadowColor: Colors.secondary, shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   addedBannerIconWrap: { width: 22, height: 22, borderRadius: 11, backgroundColor: Colors.secondary, alignItems: 'center', justifyContent: 'center' },
   addedBannerText:   { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.primary, flex: 1 },

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { createEmailConfirmationSessionFromUrl } from '../../lib/auth'
 import { NATIVE_EMAIL_CONFIRMATION_URL } from '../../lib/oauth-callback'
+import { AppButton } from '@/components/AppButton'
 
 export default function EmailConfirmationScreen() {
   const callback = useLocalSearchParams<{
@@ -30,9 +31,14 @@ export default function EmailConfirmationScreen() {
       {error ? (
         <>
           <Text style={styles.label}>{error}</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.replace('/sign-in')}>
-            <Text style={styles.label}>Back to sign in or request a new link</Text>
-          </Pressable>
+          <AppButton
+            label="Back to sign in or request a new link"
+            onPress={() => router.replace('/sign-in')}
+            variant="text"
+            size="compact"
+            buttonStyle={styles.linkButton}
+            labelStyle={styles.label}
+          />
         </>
       ) : (
         <>
@@ -61,4 +67,5 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
     textAlign: 'center',
   },
+  linkButton: { minHeight: 48, paddingHorizontal: 8, alignSelf: 'center' },
 })

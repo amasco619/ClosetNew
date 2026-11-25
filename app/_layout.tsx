@@ -18,6 +18,7 @@ import {
   isOAuthCallbackUrl,
 } from "@/lib/oauth-callback";
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
+import { CormorantGaramond_500Medium } from "@expo-google-fonts/cormorant-garamond";
 import { StatusBar } from "expo-status-bar";
 import { migrateStorage } from "@/lib/database";
 import { migrateWeatherStorage } from "@/constants/weather";
@@ -111,16 +112,22 @@ function BulkPhotoStagingJanitor() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
+    CormorantGaramond_500Medium,
   });
   const [fontDeadlineReached, setFontDeadlineReached] = useState(false);
 
   useEffect(() => {
-    if (fontsLoaded) return;
+    if (fontsLoaded || fontError) {
+      SplashScreen.hideAsync().catch(error =>
+        reportError(error, "splash_font_ready", { dependency: "expo_splash" }),
+      );
+      return;
+    }
     const timer = setTimeout(() => {
       setFontDeadlineReached(true);
       reportError(new Error("font loading deadline exceeded"), "startup_fonts", {
@@ -129,9 +136,9 @@ export default function RootLayout() {
       SplashScreen.hideAsync().catch(error =>
         reportError(error, "splash_global_deadline", { dependency: "expo_splash" }),
       );
-    }, 15000);
+    }, 3000);
     return () => clearTimeout(timer);
-  }, [fontsLoaded]);
+  }, [fontsLoaded, fontError]);
 
   // One-shot storage key migration (Phase 5A.1 — AuraCloset → Amodka rebrand).
   // Must run before any component reads the renamed keys.
@@ -193,7 +200,7 @@ export default function RootLayout() {
     });
   }, []);
 
-  if (!fontsLoaded && !fontDeadlineReached) return null;
+  if (!fontsLoaded && !fontError && !fontDeadlineReached) return null;
 
   return (
     <ErrorBoundary onError={(error, stackTrace) =>

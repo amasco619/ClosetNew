@@ -16,12 +16,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useApp } from '@/contexts/AppContext';
 import { GarmentTile } from '@/components/GarmentTile';
+import { AppButton } from '@/components/AppButton';
 import { useDialog, useToast } from '@/contexts/LuxuryFeedbackContext';
 import { PhotoRefusalNotice } from '@/components/PhotoRefusalNotice';
 import { ALL_PATTERNS as PATTERNS, ALL_PATTERN_SCALES as PATTERN_SCALES, ALL_FABRIC_WEIGHTS as FABRIC_WEIGHTS, ALL_FITS as FITS, ALL_NECKLINES as NECKLINES, ALL_SLEEVES as SLEEVES, ALL_RISES as RISES, ALL_WARMTHS as WARMTHS } from '@/constants/types';
 import { isFabricOption } from '@/constants/fabricOptions';
 import BulkItemEditPanel from '@/components/BulkItemEditPanel';
 import Colors from '@/constants/colors';
+import { UI_TOKENS } from '@/constants/uiTokens';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { authenticatedApiRequest } from '@/lib/query-client';
 import { removeBackground } from '@/lib/photoroom';
@@ -1095,8 +1097,8 @@ export default function BulkReviewScreen() {
     }
   };
   const handleSaveAll = () => {
-    if (savingRef.current || saving) return;
-    void saveAllConfirmed();
+    if (savingRef.current || saving) return false;
+    return saveAllConfirmed();
   };
 
   // Derived values
@@ -1361,23 +1363,17 @@ export default function BulkReviewScreen() {
         styles.footer,
         { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) },
       ]}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.saveBtn,
-            !canSaveAll && styles.saveBtnDisabled,
-            pressed && canSaveAll && { opacity: 0.82, transform: [{ scale: 0.97 }] },
-          ]}
+        <AppButton
+          testID="bulk-review-save-all"
+          label={saveBtnLabel}
+          loadingLabel="Saving..."
           onPress={handleSaveAll}
           disabled={!canSaveAll}
-        >
-          {saving
-            ? <ActivityIndicator size="small" color={Colors.white} />
-            : <Ionicons name="checkmark" size={20} color={canSaveAll ? Colors.white : Colors.textLight} />
-          }
-          <Text style={[styles.saveBtnText, !canSaveAll && styles.saveBtnTextDisabled]}>
-            {saveBtnLabel}
-          </Text>
-        </Pressable>
+          variant="primary"
+          successHoldMs={0}
+          leadingAccessory={!saving ? <Ionicons name="checkmark" size={20} color={canSaveAll ? UI_TOKENS.color.ivory : UI_TOKENS.color.muted} /> : undefined}
+          buttonStyle={styles.saveBtn}
+        />
         {missingColourCount > 0 && (
           <Text style={styles.saveHint}>
             Open each item marked “Colour to review” and choose the closest match.
@@ -1629,14 +1625,10 @@ const styles = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: Colors.border,
   },
   saveBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 8, backgroundColor: Colors.primary, borderRadius: 14, paddingVertical: 16,
+    width: '100%', height: 56, borderRadius: UI_TOKENS.radius.button,
     shadowColor: Colors.primary, shadowOpacity: 0.25,
     shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3,
   },
-  saveBtnDisabled: { backgroundColor: Colors.border },
-  saveBtnText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(16), color: Colors.white },
-  saveBtnTextDisabled: { color: Colors.textLight },
   saveHint: { marginTop: 8, textAlign: 'center', color: Colors.textSecondary, fontSize: rs(12), lineHeight: 17 },
   devBuildStamp: {
     marginTop: 5, textAlign: 'center', color: Colors.textLight,

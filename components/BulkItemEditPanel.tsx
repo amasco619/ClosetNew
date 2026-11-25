@@ -17,10 +17,11 @@ import {
   Dimensions,
   Platform,
   BackHandler,
-  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { AppButton } from '@/components/AppButton';
+import { UI_TOKENS } from '@/constants/uiTokens';
 import * as Haptics from 'expo-haptics';
 import Animated, {
   useSharedValue,
@@ -623,30 +624,22 @@ export default function BulkItemEditPanel({
         styles.footer,
         { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) },
       ]}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.saveBtn,
-            !canSaveAll && styles.saveBtnDisabled,
-            pressed && canSaveAll && { opacity: 0.82, transform: [{ scale: 0.97 }] },
-          ]}
+        <AppButton
+          testID="bulk-item-edit-save-all"
+          label={saveBtnLabel}
+          loadingLabel="Saving..."
+          busy={saving}
           onPress={() => {
             commitDesc();
             onSaveAll();
           }}
           disabled={!canSaveAll}
-        >
-          {saving
-            ? <ActivityIndicator size="small" color={Colors.white} />
-            : <Ionicons
-                name="checkmark"
-                size={20}
-                color={canSaveAll ? Colors.white : Colors.textLight}
-              />
-          }
-          <Text style={[styles.saveBtnText, !canSaveAll && styles.saveBtnTextDisabled]}>
-            {saveBtnLabel}
-          </Text>
-        </Pressable>
+          variant="primary"
+          successHoldMs={0}
+          leadingAccessory={!saving ? <Ionicons name="checkmark" size={20}
+            color={canSaveAll ? UI_TOKENS.color.ivory : UI_TOKENS.color.muted} /> : undefined}
+          buttonStyle={styles.saveBtn}
+        />
       </View>
     </Animated.View>
   );
@@ -926,30 +919,13 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.border,
   },
   saveBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: Colors.primary,
-    borderRadius: 14,
-    paddingVertical: 16,
+    width: '100%',
+    height: 56,
+    borderRadius: UI_TOKENS.radius.button,
     shadowColor: Colors.primary,
     shadowOpacity: 0.25,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 3,
-  },
-  saveBtnDisabled: {
-    backgroundColor: Colors.border,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  saveBtnText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: rs(16),
-    color: Colors.white,
-  },
-  saveBtnTextDisabled: {
-    color: Colors.textLight,
   },
 });

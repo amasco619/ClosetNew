@@ -15,6 +15,7 @@ import {
 import { supabase } from '../../lib/supabase'
 import { prepareRecoverySession } from '../../lib/emailRecovery'
 import { dismissAllIfPossible } from '../../lib/navigation'
+import { AppButton } from '@/components/AppButton'
 
 export default function UpdatePasswordScreen() {
   const callback = useLocalSearchParams<{
@@ -89,20 +90,21 @@ export default function UpdatePasswordScreen() {
   }
 
   const handleSubmit = async () => {
-    if (recoveryStatus !== 'ready' || loading) return
+    if (recoveryStatus !== 'ready' || loading) return false
     const validNew = validateNewPassword()
     const validConfirm = validateConfirmPassword()
-    if (!validNew || !validConfirm) return
+    if (!validNew || !validConfirm) return false
     setAuthError(null)
     setLoading(true)
     try {
       await updatePassword(newPassword)
-      setSuccess(true)
     } catch (err: any) {
       setAuthError(err.message?.replace('[updatePassword] ', '') ?? 'Something went wrong.')
+      throw err
     } finally {
       setLoading(false)
     }
+    return true
   }
 
   if (success) {
@@ -113,14 +115,12 @@ export default function UpdatePasswordScreen() {
         <Text style={styles.successText}>
           Your password has been updated. You can now use your new password to sign in.
         </Text>
-        <TouchableOpacity
-          style={styles.ctaBtn}
+        <AppButton
+          label="Go to my wardrobe"
           onPress={() => router.replace('/(tabs)')}
-          activeOpacity={0.82}
-          accessibilityRole="button"
-        >
-          <Text style={styles.ctaBtnText}>Go to my wardrobe</Text>
-        </TouchableOpacity>
+          variant="primary"
+          buttonStyle={styles.ctaBtn}
+        />
       </View>
     )
   }
@@ -138,9 +138,8 @@ export default function UpdatePasswordScreen() {
           <>
             <Text style={styles.heading}>Recovery link unavailable</Text>
             <Text style={styles.successText}>This password recovery link is invalid or has expired.</Text>
-            <TouchableOpacity onPress={requestAnotherLink} style={styles.ctaBtn} accessibilityRole="button">
-              <Text style={styles.ctaBtnText}>Request another link</Text>
-            </TouchableOpacity>
+            <AppButton label="Request another link" onPress={requestAnotherLink}
+              variant="text" size="compact" buttonStyle={styles.requestLink} />
           </>
         )}
       </View>
@@ -245,18 +244,19 @@ export default function UpdatePasswordScreen() {
           )}
         </View>
 
-        <TouchableOpacity
-          style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
+        <AppButton
+          testID="update-password-submit"
+          label="Update password"
+          loadingLabel="Resetting…"
+          successLabel="Password updated"
           onPress={handleSubmit}
-          activeOpacity={0.82}
+          onDone={() => setSuccess(true)}
+          successHoldMs={650}
+          variant="primary"
+          buttonStyle={styles.submitBtn}
           disabled={loading}
-          accessibilityRole="button"
-        >
-          {loading
-            ? <ActivityIndicator color="#D0B892" size="small" />
-            : <Text style={styles.submitBtnText}>Update password</Text>
-          }
-        </TouchableOpacity>
+          errorLabel="Could not update the password"
+        />
 
         {authError && (
           <View style={[styles.errorBox, styles.authErrorBox]}>
@@ -299,16 +299,9 @@ const styles = StyleSheet.create({
   },
   ctaBtn: {
     height: 52,
-    borderRadius: 10,
-    backgroundColor: '#101826',
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: '100%',
   },
-  ctaBtnText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 15,
-    color: '#D0B892',
-  },
+  requestLink: { minHeight: 48, alignSelf: 'center', marginTop: 8 },
   fieldBlock: { marginBottom: 24 },
   label: {
     fontFamily: 'Inter_500Medium',
@@ -364,16 +357,6 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     height: 52,
-    borderRadius: 10,
-    backgroundColor: '#101826',
-    alignItems: 'center',
-    justifyContent: 'center',
     marginBottom: 16,
-  },
-  submitBtnDisabled: { opacity: 0.5 },
-  submitBtnText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 15,
-    color: '#D0B892',
   },
 })

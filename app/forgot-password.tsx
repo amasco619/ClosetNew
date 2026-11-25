@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, ScrollView, Platform, ActivityIndicator,
+  KeyboardAvoidingView, ScrollView, Platform,
   BackHandler,
 } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
@@ -9,6 +9,7 @@ import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { requestPasswordReset, isValidEmail } from '../lib/auth'
 import { dismissAllIfPossible } from '../lib/navigation'
+import { AppButton } from '@/components/AppButton'
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('')
@@ -46,17 +47,18 @@ export default function ForgotPasswordScreen() {
   }
 
   const handleSubmit = async () => {
-    if (!validateEmail()) return
+    if (!validateEmail()) return false
     setAuthError(null)
     setLoading(true)
     try {
       await requestPasswordReset(email)
-      setSuccess(true)
     } catch (err: any) {
       setAuthError(err.message?.replace('[requestPasswordReset] ', '') ?? 'Something went wrong.')
+      throw err
     } finally {
       setLoading(false)
     }
+    return true
   }
 
   if (success) {
@@ -78,14 +80,8 @@ export default function ForgotPasswordScreen() {
           {'\n\n'}
           Follow the link to set a new password if it arrives.
         </Text>
-        <TouchableOpacity
-          onPress={goToSignIn}
-          activeOpacity={0.82}
-          style={styles.backLink}
-          accessibilityRole="button"
-        >
-          <Text style={styles.backLinkText}>Back to sign in</Text>
-        </TouchableOpacity>
+        <AppButton label="Back to sign in" onPress={goToSignIn} variant="text"
+          size="compact" buttonStyle={styles.backLink} labelStyle={styles.backLinkText} />
       </View>
     )
   }
@@ -145,19 +141,20 @@ export default function ForgotPasswordScreen() {
           )}
         </View>
 
-        <TouchableOpacity
-          style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
+        <AppButton
+          testID="forgot-password-submit"
+          label="Send reset link"
+          loadingLabel="Sending…"
+          successLabel="Link sent"
           onPress={handleSubmit}
-          activeOpacity={0.82}
+          onDone={() => setSuccess(true)}
+          successHoldMs={650}
+          variant="primary"
+          buttonStyle={styles.submitBtn}
           disabled={loading}
-          accessibilityRole="button"
           accessibilityLabel="Send reset link"
-        >
-          {loading
-            ? <ActivityIndicator color="#D0B892" size="small" />
-            : <Text style={styles.submitBtnText}>Send reset link</Text>
-          }
-        </TouchableOpacity>
+          errorLabel="Could not send the reset link"
+        />
 
         {authError && (
           <View style={[styles.errorBox, styles.authErrorBox]}>
@@ -217,7 +214,7 @@ const styles = StyleSheet.create({
   backLink: {
     paddingVertical: 12,
     alignSelf: 'flex-start',
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
   },
   backLinkText: {
@@ -261,17 +258,6 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     height: 52,
-    borderRadius: 10,
-    backgroundColor: '#101826',
-    alignItems: 'center',
-    justifyContent: 'center',
     marginBottom: 16,
-  },
-  submitBtnDisabled: { opacity: 0.5 },
-  submitBtnText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 15,
-    fontWeight: '500',
-    color: '#D0B892',
   },
 })
