@@ -106,7 +106,6 @@ const modules: Record<string, string> = {
   'expo-router': `export const router={back:()=>{},push:()=>{}},useLocalSearchParams=()=>({id:'owned-item'});`,
   'expo-status-bar': `export const StatusBar=()=>null;`,
   'expo-image': `export const Image=()=>null;`,
-  '@/components/AppButton': `import React from 'react';export const AppButton=props=>React.createElement('Pressable',props,React.createElement('Text',null,props.label));`,
   '@/components/GarmentTile': `import React from 'react';export const GarmentTile=({uri,...props})=>React.createElement('Image',{...props,source:{uri}});`,
   '@expo/vector-icons': `export const Ionicons=()=>null;`,
   'react-native-safe-area-context': `export const useSafeAreaInsets=()=>({top:0,bottom:0});`,

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, ScrollView, Pressable, Platform, Image, Modal } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, Pressable, Platform, Image, Modal, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -16,7 +16,6 @@ import { WardrobeGapCard } from '@/components/WardrobeGapCard';
 import { diagnoseWeatherGap } from '@/lib/wardrobeGapDiagnosis';
 import { GarmentTile } from '@/components/GarmentTile';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
-import { AppButton } from '@/components/AppButton';
 
 const styleGoalLabels: Record<string, string> = {
   youthful: 'Youthful', elevated: 'Elevated', minimal: 'Minimal',
@@ -73,8 +72,8 @@ export default function HomeScreen() {
   const wardrobeLoadIncomplete = wardrobeLoadIncompleteKey === accountKey;
   const loadingStyles = loadingStylesKey === accountKey;
   const showWardrobeLoadError = wardrobeLoadError && !wardrobeDataComplete;
-  const handleLoadStyles = async (): Promise<boolean> => {
-    if (loadingStyles) return false;
+  const handleLoadStyles = async () => {
+    if (loadingStyles) return;
     const requestAccountKey = accountKey;
     setLoadingStylesKey(requestAccountKey);
     setWardrobeLoadErrorKey(null);
@@ -84,15 +83,12 @@ export default function HomeScreen() {
       if (activeAccountKeyRef.current === requestAccountKey && !wardrobeDataCompleteRef.current) {
         setWardrobeLoadErrorKey(requestAccountKey);
         setWardrobeLoadIncompleteKey(requestAccountKey);
-        return false;
       }
-      return true;
     } catch {
       if (activeAccountKeyRef.current === requestAccountKey) {
         setWardrobeLoadErrorKey(requestAccountKey);
         setWardrobeLoadIncompleteKey(null);
       }
-      return false;
     } finally {
       if (activeAccountKeyRef.current === requestAccountKey) setLoadingStylesKey(null);
     }
@@ -333,14 +329,23 @@ export default function HomeScreen() {
               </Text>
             )}
             <View style={styles.wardrobeLoadActions}>
-              <AppButton
-                label={wardrobeLoadError ? 'Retry loading styles' : 'Load styles'}
-                showSuccess={false}
-                variant="primary"
+              <Pressable
+                accessibilityRole="button"
                 disabled={loadingStyles}
-                onPress={handleLoadStyles}
-              />
-              <AppButton label="Open Outfits" variant="secondary" static onPress={() => router.push('/(tabs)/outfits')} />
+                onPress={() => { void handleLoadStyles(); }}
+                style={styles.loadStylesButton}
+              >
+                {loadingStyles
+                  ? <ActivityIndicator size="small" color={Colors.white} />
+                  : <Text style={styles.loadStylesButtonText}>{wardrobeLoadError ? 'Retry loading styles' : 'Load styles'}</Text>}
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/(tabs)/outfits')}
+                style={styles.openOutfitsButton}
+              >
+                <Text style={styles.openOutfitsButtonText}>Open Outfits</Text>
+              </Pressable>
             </View>
           </View>
         )}
@@ -677,13 +682,18 @@ export default function HomeScreen() {
             <Text style={styles.promptBody}>
               Your wardrobe is saved on this device. Create a free account to back it up and access it from any device.
             </Text>
-            <AppButton label="Create Free Account" variant="primary" static onPress={handleCreateFreeAccount} />
-            <AppButton
-              label="Maybe later"
-              variant="secondary"
-              static
+            <Pressable
+              style={({ pressed }) => [styles.promptPrimary, pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] }]}
+              onPress={handleCreateFreeAccount}
+            >
+              <Text style={styles.promptPrimaryText}>Create Free Account</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.promptSecondary, pressed && { opacity: 0.7 }]}
               onPress={() => { setShowAccountPrompt(false); setPromptDismissed(true); }}
-            />
+            >
+              <Text style={styles.promptSecondaryText}>Maybe later</Text>
+            </Pressable>
           </Animated.View>
         </Pressable>
       </Modal>
@@ -765,7 +775,11 @@ const styles = StyleSheet.create({
   wardrobeLoadTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: Colors.primary },
   wardrobeLoadNoticeText: { marginTop: 5, color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
   wardrobeLoadErrorText: { marginTop: 8, color: Colors.error, fontFamily: 'Inter_500Medium', fontSize: 12 },
-  wardrobeLoadActions: { flexDirection: 'column', alignItems: 'stretch', gap: 8, marginTop: 12 },
+  wardrobeLoadActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
+  loadStylesButton: { minHeight: 38, paddingHorizontal: 14, borderRadius: 10, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
+  loadStylesButtonText: { color: Colors.white, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  openOutfitsButton: { minHeight: 38, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
+  openOutfitsButtonText: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
 
   styleCard: {
     backgroundColor: Colors.white, borderRadius: 16, padding: 16, marginBottom: 20,
@@ -945,5 +959,18 @@ const styles = StyleSheet.create({
   promptBody: {
     fontFamily: 'Inter_400Regular', fontSize: rs(14), color: Colors.textSecondary,
     lineHeight: 21, marginBottom: 24,
+  },
+  promptPrimary: {
+    backgroundColor: Colors.primary, borderRadius: 14, paddingVertical: 15,
+    alignItems: 'center', marginBottom: 10,
+    shadowColor: Colors.primary, shadowOpacity: 0.25, shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 }, elevation: 3,
+  },
+  promptPrimaryText: {
+    fontFamily: 'Inter_600SemiBold', fontSize: rs(15), color: Colors.white,
+  },
+  promptSecondary: { paddingVertical: 13, alignItems: 'center' },
+  promptSecondaryText: {
+    fontFamily: 'Inter_500Medium', fontSize: rs(14), color: Colors.textSecondary,
   },
 });

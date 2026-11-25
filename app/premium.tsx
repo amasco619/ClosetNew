@@ -6,8 +6,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useApp } from '@/contexts/AppContext';
 import Colors from '@/constants/colors';
-import { AppButton } from '@/components/AppButton';
-import { UI_COLORS } from '@/constants/uiTokens';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { rs } from '../lib/responsive';
@@ -195,16 +193,16 @@ export default function PremiumScreen() {
     return false;
   };
 
-  const handlePurchase = async (): Promise<boolean> => {
+  const handlePurchase = async () => {
     if (!billingUserId || !isAuthenticated || billingUserId !== authenticatedUserId) {
       setBillingMessage('Sign in to your Amodka account before subscribing.');
       setBillingMessageIsError(true);
-      return false;
+      return;
     }
     if (!serverBillingReady) {
       setBillingMessage('Amodka billing is not currently ready. Purchases are disabled until billing setup is complete. Please try again later.');
       setBillingMessageIsError(true);
-      return false;
+      return;
     }
     const identityGeneration = currentIdentityRef.current.generation;
     setWorking(true);
@@ -219,26 +217,24 @@ export default function PremiumScreen() {
         setPlans([]);
         setBillingMessage('Amodka billing is not currently ready. No purchase was started. Please try again later.');
         setBillingMessageIsError(true);
-        return false;
+        return;
       }
       await assertAuthenticatedBillingIdentity(billingUserId, identityGeneration);
       const result = await purchaseBillingPlan(billingUserId, selectedPlan, plans);
-      if (!isCurrentBillingIdentity(billingUserId, identityGeneration)) return false;
+      if (!isCurrentBillingIdentity(billingUserId, identityGeneration)) return;
       const serverPremium = await reconcileThenCheckServerAccess(billingUserId, identityGeneration);
-      if (!isCurrentBillingIdentity(billingUserId, identityGeneration)) return false;
+      if (!isCurrentBillingIdentity(billingUserId, identityGeneration)) return;
       if (serverPremium) {
         setBillingMessage('Premium is active on your Amodka account.');
-        return true;
       } else if (result === 'pending') {
         setBillingMessage('The store is still processing this purchase. Premium will appear after account verification completes.');
       } else {
         setBillingMessage('Purchase received. Premium access is being verified by Amodka and may take a moment to appear.');
       }
-      return false;
     } catch (error) {
       const category = getBillingErrorCategory(error);
       if (category === 'identity_changed') {
-        return false;
+        return;
       } else if (category === 'cancelled') {
         setBillingMessage('Purchase cancelled. No changes were made.');
         setBillingMessageIsError(false);
@@ -255,7 +251,6 @@ export default function PremiumScreen() {
         setBillingMessage('The purchase could not be completed. Please try again or restore an existing subscription.');
         setBillingMessageIsError(true);
       }
-      return false;
     } finally {
       setWorking(false);
     }
@@ -444,11 +439,12 @@ export default function PremiumScreen() {
               </Text>
               {!serverBillingReady && isAuthenticated && !loadingPlans &&
                 billingMessage?.includes('billing is not currently ready') && (
-                  <AppButton
-                    label="Check billing availability again"
-                    variant="text"
+                  <Pressable
+                    accessibilityRole="button"
                     onPress={() => setBillingReadinessRetry(value => value + 1)}
-                  />
+                  >
+                    <Text style={styles.actionText}>Check billing availability again</Text>
+                  </Pressable>
                 )}
             </>
           )}
@@ -462,37 +458,29 @@ export default function PremiumScreen() {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}>
         {isPremium ? (
-          <AppButton label="Premium membership active" variant="secondary" disabled onPress={() => false} />
+          <View style={[styles.upgradeButton, styles.downgradeButton]}>
+            <Text style={[styles.upgradeText, { color: Colors.textSecondary }]}>Premium membership active</Text>
+          </View>
         ) : (
-          <AppButton
-            label="Upgrade to Premium"
-            loadingLabel="Upgrading…"
-            successLabel="Premium active"
-            onPress={handlePurchase}
-            leadingIcon={<Ionicons name="star" size={20} color={UI_COLORS.ink} />}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: working || loadingPlans || !serverBillingReady || !plans.length || !isAuthenticated || billingUserId !== authenticatedUserId }}
             disabled={working || loadingPlans || !serverBillingReady || !plans.length || !isAuthenticated || billingUserId !== authenticatedUserId}
-            variant="primaryOnDark"
-            testID="premium-upgrade"
-          />
+            onPress={handlePurchase}
+            style={[styles.upgradeButton, (working || loadingPlans || !serverBillingReady || !plans.length || !isAuthenticated || billingUserId !== authenticatedUserId) && styles.disabledButton]}
+          >
+            {working ? <ActivityIndicator color={Colors.white} /> : <Ionicons name="star" size={20} color={Colors.white} />}
+            <Text style={styles.upgradeText}>Continue with {selectedPlan === 'monthly' ? 'monthly' : 'annual'} Premium</Text>
+          </Pressable>
         )}
         <View style={styles.secondaryActions}>
-          <AppButton
-            label="Restore purchases"
-            loadingLabel="Restore purchases"
-            variant="text"
-            disabled={working}
-            successHoldMs={0}
-            onPress={async () => { await handleRestore(); return false; }}
-          />
+          <Pressable accessibilityRole="button" onPress={handleRestore} disabled={working}>
+            <Text style={styles.actionText}>Restore purchases</Text>
+          </Pressable>
           {availability.available && isAuthenticated && (
-            <AppButton
-              label="Manage subscription"
-              loadingLabel="Manage subscription"
-              variant="text"
-              disabled={working}
-              successHoldMs={0}
-              onPress={async () => { await handleCustomerCenter(); return false; }}
-            />
+            <Pressable accessibilityRole="button" onPress={handleCustomerCenter} disabled={working}>
+              <Text style={styles.actionText}>Manage subscription</Text>
+            </Pressable>
           )}
         </View>
         {entitlementUnavailable && (
@@ -530,6 +518,9 @@ const styles = StyleSheet.create({
   priceUnit: { fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary },
   pricingDivider: { height: 1, backgroundColor: Colors.border, marginVertical: 8 },
   footer: { paddingHorizontal: 20, paddingTop: 12, backgroundColor: Colors.background },
+  upgradeButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: Colors.secondary, borderRadius: 14, paddingVertical: 16 },
+  downgradeButton: { backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.border },
+  upgradeText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(16), color: Colors.white },
   disclaimer: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textLight, textAlign: 'center', marginTop: 10 },
   planOption: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: Colors.border, borderRadius: 12, padding: 14, marginVertical: 5 },
   selectedPlanOption: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '08' },
@@ -542,4 +533,6 @@ const styles = StyleSheet.create({
   errorMessage: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.error, marginTop: 10, lineHeight: 18 },
   inlineLoading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   secondaryActions: { flexDirection: 'row', justifyContent: 'center', gap: 28, paddingVertical: 13 },
+  actionText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(13), color: Colors.primary, textDecorationLine: 'underline' },
+  disabledButton: { opacity: 0.55 },
 });

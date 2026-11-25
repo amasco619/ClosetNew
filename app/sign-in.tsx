@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, ScrollView, Platform,
+  KeyboardAvoidingView, ScrollView, Platform, ActivityIndicator,
   Pressable,
 } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
@@ -21,6 +21,7 @@ import Animated, {
   withRepeat,
   withTiming,
   Easing,
+  withSpring,
 } from 'react-native-reanimated'
 import {
   signInWithEmail, signUpWithEmail, signInWithGoogle, signInWithApple,
@@ -32,7 +33,6 @@ import { useApp } from '@/contexts/AppContext'
 import Colors from '@/constants/colors'
 import { AuthNotice } from '@/components/AuthNotice'
 import { LegalLinks } from '@/components/LegalLinks'
-import { AppButton } from '@/components/AppButton'
 import { normalizeAuthError, type AuthError, type AuthErrorAction } from '@/lib/authErrors'
 
 type Mode = 'sign-in' | 'sign-up'
@@ -42,6 +42,7 @@ type AuthSource = 'email' | 'google' | 'apple'
 function SocialButton({
   label,
   iconName,
+  variant,
   loading,
   disabled,
   onPress,
@@ -49,24 +50,55 @@ function SocialButton({
 }: {
   label: string
   iconName: keyof typeof Ionicons.glyphMap
+  variant: 'google' | 'apple'
   loading: boolean
   disabled: boolean
-  onPress: () => Promise<boolean>
+  onPress: () => void
   delay: number
 }) {
+  const scale = useSharedValue(1)
+  const opacity = useSharedValue(1)
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+    opacity: opacity.value,
+  }))
+  const onPressIn = () => {
+    if (disabled) return
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue writes are imperative press animations.
+    scale.value = withSpring(0.97, { damping: 15, stiffness: 300 })
+    // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue writes are imperative press animations.
+    opacity.value = withSpring(0.86, { damping: 15, stiffness: 300 })
+  }
+  const onPressOut = () => {
+    // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue writes are imperative press animations.
+    scale.value = withSpring(1, { damping: 15, stiffness: 300 })
+    // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue writes are imperative press animations.
+    opacity.value = withSpring(1, { damping: 15, stiffness: 300 })
+  }
+  const isApple = variant === 'apple'
+
   return (
     <Animated.View entering={FadeInDown.delay(delay).duration(280)} style={styles.socialWrapper}>
-      <AppButton
-        label={label}
-        loadingLabel="Signing in…"
-        successLabel="Welcome back"
-        successHoldMs={350}
-        variant="secondary"
-        onDark
-        leadingIcon={<Ionicons name={iconName} size={18} color="#F6F2EA" />}
-        onPress={onPress}
-        disabled={disabled || loading}
-      />
+      <Pressable onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut} disabled={disabled} style={styles.socialPressable}>
+        <Animated.View style={[styles.socialCard, isApple && styles.socialCardApple, animStyle]}>
+          <BlurView intensity={26} tint="dark" style={StyleSheet.absoluteFill} />
+          {loading
+            ? <ActivityIndicator color={isApple ? Colors.secondary : '#FFFFFF'} size="small" />
+            : (
+              <>
+                <Ionicons
+                  name={iconName}
+                  size={isApple ? 20 : 18}
+                  color={isApple ? Colors.secondary : '#FFFFFF'}
+                  style={styles.socialIcon}
+                />
+                <Text style={styles.socialText}>{label}</Text>
+              </>
+            )
+          }
+        </Animated.View>
+      </Pressable>
     </Animated.View>
   )
 }
@@ -170,10 +202,10 @@ export default function SignInScreen() {
     return !err
   }
 
-  const handleEmailSubmit = async (): Promise<boolean> => {
+  const handleEmailSubmit = async () => {
     const validEmail = validateEmailField()
     const validPassword = validatePasswordField()
-    if (!validEmail || !validPassword) return false
+    if (!validEmail || !validPassword) return
 
     setAuthError(null)
     setAuthErrorSource('email')
@@ -189,16 +221,14 @@ export default function SignInScreen() {
       } else {
         await signUpWithEmail(email, password)
       }
-      return true
     } catch (err: unknown) {
       setAuthError(normalizeAuthError(err))
-      return false
     } finally {
       setLoading(null)
     }
   }
 
-  const handleGoogle = async (): Promise<boolean> => {
+  const handleGoogle = async () => {
     setAuthError(null)
     setAuthErrorSource('google')
     setLoading('google')
@@ -206,18 +236,16 @@ export default function SignInScreen() {
     oauthInProgress.current = true
     try {
       await signInWithGoogle()
-      return true
     } catch (err: unknown) {
       const authError = normalizeAuthError(err)
       if (authError.code !== 'oauth_cancelled') setAuthError(authError)
-      return false
     } finally {
       oauthInProgress.current = false
       setLoading(null)
     }
   }
 
-  const handleApple = async (): Promise<boolean> => {
+  const handleApple = async () => {
     setAuthError(null)
     setAuthErrorSource('apple')
     setLoading('apple')
@@ -225,11 +253,9 @@ export default function SignInScreen() {
     oauthInProgress.current = true
     try {
       await signInWithApple()
-      return true
     } catch (err: unknown) {
       const authError = normalizeAuthError(err)
       if (authError.code !== 'oauth_cancelled') setAuthError(authError)
-      return false
     } finally {
       oauthInProgress.current = false
       setLoading(null)
@@ -295,8 +321,8 @@ export default function SignInScreen() {
 
           {/* Social Auth */}
           <View style={styles.socialStack}>
-            <SocialButton label="Continue with Google" iconName="logo-google" loading={loading === 'google'} disabled={loading !== null && loading !== 'google'} onPress={handleGoogle} delay={100} />
-            <SocialButton label="Continue with Apple" iconName="logo-apple" loading={loading === 'apple'} disabled={loading !== null && loading !== 'apple'} onPress={handleApple} delay={160} />
+            <SocialButton label="Continue with Google" iconName="logo-google" variant="google" loading={loading === 'google'} disabled={loading !== null && loading !== 'google'} onPress={handleGoogle} delay={100} />
+            <SocialButton label="Continue with Apple" iconName="logo-apple" variant="apple" loading={loading === 'apple'} disabled={loading !== null && loading !== 'apple'} onPress={handleApple} delay={160} />
           </View>
 
           {/* Divider */}
@@ -412,27 +438,30 @@ export default function SignInScreen() {
 
           {/* Submit */}
           <Animated.View entering={FadeInUp.delay(300).duration(280)} style={styles.submitContainer}>
-            <AppButton
-              label={isSignIn ? 'Sign in' : 'Create account'}
-              loadingLabel={isSignIn ? 'Signing in…' : 'Creating account…'}
-              successLabel={isSignIn ? 'Welcome back' : 'Account created'}
-              successHoldMs={isSignIn ? 350 : 650}
-              variant="primaryOnDark"
+            <TouchableOpacity
               onPress={handleEmailSubmit}
+              activeOpacity={0.88}
               disabled={loading === 'email'}
-              testID="sign-in-submit"
-            />
+              style={[styles.submitBtn, loading === 'email' && styles.submitBtnDisabled]}
+              accessibilityRole="button"
+            >
+              {loading === 'email'
+                ? <ActivityIndicator color={Colors.primary} size="small" />
+                : <Text style={styles.submitText}>{isSignIn ? 'Sign in' : 'Create account'}</Text>
+              }
+            </TouchableOpacity>
           </Animated.View>
 
           {/* Forgot password */}
           {isSignIn && (
-            <AppButton
-              label="Forgot password?"
-              variant="text"
-              onDark
-              static
+            <TouchableOpacity
               onPress={() => router.push('/forgot-password')}
-            />
+              activeOpacity={0.82}
+              style={styles.forgotBtn}
+              accessibilityRole="button"
+            >
+              <Text style={styles.forgotText}>Forgot password?</Text>
+            </TouchableOpacity>
           )}
           <LegalLinks tone="light" />
 
@@ -497,7 +526,29 @@ const styles = StyleSheet.create({
   },
   socialWrapper: {
     width: '100%',
-    height: 56,
+    height: 52,
+  },
+  socialPressable: { flex: 1 },
+  socialCard: {
+    flex: 1,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: Colors.glassSurface,
+    borderWidth: 1,
+    borderColor: Colors.glassBorderWhite,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  socialCardApple: {
+    backgroundColor: Colors.glassSurfaceGold,
+    borderColor: Colors.glassBorder,
+  },
+  socialIcon: { marginRight: 10 },
+  socialText: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 15,
+    color: '#FFFFFF',
   },
   dividerRow: {
     flexDirection: 'row',
@@ -640,5 +691,37 @@ const styles = StyleSheet.create({
   submitContainer: {
     marginTop: 4,
     marginBottom: 4,
+  },
+  submitBtn: {
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: Colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: Colors.secondary,
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  submitBtnDisabled: {
+    opacity: 0.55,
+  },
+  submitText: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 16,
+    color: Colors.primary,
+    letterSpacing: -0.2,
+  },
+  forgotBtn: {
+    alignSelf: 'center',
+    paddingVertical: 14,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  forgotText: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 13,
+    color: Colors.sage,
   },
 })

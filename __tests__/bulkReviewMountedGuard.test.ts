@@ -221,7 +221,6 @@ const mountedScreenMocks: Record<string, string> = {
       ALL_FITS=[],ALL_NECKLINES=[],ALL_SLEEVES=[],ALL_RISES=[],ALL_WARMTHS=[];
   `,
   '@/components/BulkItemEditPanel': `import React from 'react';export default ()=>null;`,
-  '@/components/AppButton': `import React from 'react';export const AppButton=props=>React.createElement('AppButton',{...props,accessibilityRole:'button'},props.label);`,
   '@/constants/colors': `export default new Proxy({}, {get:()=>'#555'});`,
   '@/lib/query-client': `
     export const authenticatedApiRequest=async()=>{globalThis.__bulkReviewMounted.calls.classifier++;return {json:async()=>({})};};
@@ -295,8 +294,8 @@ async function testMountedGuestSelectionStaysManualAfterSignIn(): Promise<void> 
   const element = () => React.createElement(mod.exports.default!);
   await React.act(async () => { tree = renderer.create(element()); });
 
-  const addDetailsCount = () => tree.root.findAllByType('AppButton')
-    .filter((node: any) => node.props.label === 'Add details').length;
+  const addDetailsCount = () => tree.root.findAllByType('Text')
+    .filter((node: any) => node.children.join('') === 'Add details').length;
   nodeAssert.equal(addDetailsCount(), 2, 'guest selection initially renders both photos as manual cards');
   nodeAssert.equal(mountedBulkReview.calls.preference, 0, 'guest mount does not fetch AI preference');
 

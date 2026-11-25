@@ -11,8 +11,8 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
-import { AppButton } from '@/components/AppButton';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -63,6 +63,10 @@ export default function LuxuryDialog({ request, reduceMotion, onResolve }: Props
   const resolve = (index: number) => {
     if (!request || closing.current) return;
     closing.current = true;
+    const button = request.buttons[index];
+    if (index >= 0 && button?.tone !== 'quiet' && request.kind !== 'notify') {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
     if (reduceMotion) {
       onResolve(index);
       return;
@@ -110,14 +114,27 @@ export default function LuxuryDialog({ request, reduceMotion, onResolve }: Props
             ) : null}
             <View style={styles.buttons}>
               {request.buttons.map((button, index) => (
-                <AppButton
+                <Pressable
                   key={`${request.id}-${index}`}
+                  accessibilityRole="button"
                   accessibilityLabel={button.label}
                   testID={`luxury-dialog-button-${index}`}
-                  label={button.label}
-                  variant={button.tone === 'destructive' ? 'destructive' : button.tone === 'quiet' ? 'secondary' : 'primary'}
-                  onPress={() => { resolve(index); return false; }}
-                />
+                  onPress={() => resolve(index)}
+                  style={({ pressed }) => [
+                    styles.button,
+                    button.tone === 'primary' && styles.primaryButton,
+                    button.tone === 'destructive' && styles.destructiveButton,
+                    button.tone === 'quiet' && styles.quietButton,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={[
+                    styles.buttonText,
+                    button.tone === 'primary' && styles.primaryText,
+                    button.tone === 'destructive' && styles.destructiveText,
+                    button.tone === 'quiet' && styles.quietText,
+                  ]}>{button.label}</Text>
+                </Pressable>
               ))}
             </View>
           </Animated.View>
@@ -154,4 +171,13 @@ const styles = StyleSheet.create({
   messageScroll: { flexGrow: 0, maxHeight: 300, marginTop: 10 },
   message: { fontFamily: 'Inter_400Regular', color: Colors.textSecondary, fontSize: 15, lineHeight: 22 },
   buttons: { gap: 10, marginTop: 22 },
+  button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
+  primaryButton: { backgroundColor: Colors.primary },
+  destructiveButton: { borderWidth: 1, borderColor: Colors.error, backgroundColor: 'transparent' },
+  quietButton: { backgroundColor: 'transparent' },
+  buttonText: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: Colors.textPrimary },
+  primaryText: { color: Colors.white },
+  destructiveText: { color: Colors.error },
+  quietText: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium' },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
 });

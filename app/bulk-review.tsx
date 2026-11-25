@@ -22,7 +22,6 @@ import { ALL_PATTERNS as PATTERNS, ALL_PATTERN_SCALES as PATTERN_SCALES, ALL_FAB
 import { isFabricOption } from '@/constants/fabricOptions';
 import BulkItemEditPanel from '@/components/BulkItemEditPanel';
 import Colors from '@/constants/colors';
-import { AppButton } from '@/components/AppButton';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { authenticatedApiRequest } from '@/lib/query-client';
 import { removeBackground } from '@/lib/photoroom';
@@ -304,15 +303,22 @@ function BulkCard({
             )}
           </Animated.View>
         ) : isManual ? (
-          <AppButton
+          <Pressable
+            accessibilityRole="button"
             accessibilityLabel="Add details for this photo"
-            label="Add details"
-            variant="text"
-            static
             onPress={() => onManual(item.uri)}
-          />
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text style={styles.errorLabel}>Add details</Text>
+          </Pressable>
         ) : isRefused || isError ? null : manualReady && activity.waiting ? (
-          <AppButton label="Add manually" variant="secondary" static onPress={() => onManual(item.uri)} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onManual(item.uri)}
+            style={styles.manualEntryButton}
+          >
+            <Text style={styles.errorLabel}>Add manually</Text>
+          </Pressable>
         ) : (
           <View key="shimmer-info">
             <View style={styles.shimmerTagRow}>
@@ -523,10 +529,9 @@ export default function BulkReviewScreen() {
     routeFirstPhotoManually();
   };
 
-  const enableAiForSelectedPhotos = async (): Promise<boolean> => {
-    if (savingAiPreference || aiPreference === 'checking') return false;
+  const enableAiForSelectedPhotos = async () => {
+    if (savingAiPreference || aiPreference === 'checking') return;
     setAiPreferenceError(null);
-    setSavingAiPreference(true);
     try {
       const preference = await getAiProcessingPreference();
       if (preference === 'allowed') {
@@ -535,13 +540,9 @@ export default function BulkReviewScreen() {
         setAiPreference(preference);
         setShowAiConsent(true);
       }
-      return preference === 'allowed';
     } catch (error) {
       setAiPreference('unavailable');
       setAiPreferenceError(`${aiPreferenceErrorMessage(error)} These photos have not been sent.`);
-      return false;
-    } finally {
-      setSavingAiPreference(false);
     }
   };
 
@@ -920,10 +921,10 @@ export default function BulkReviewScreen() {
   // through the gap before the first call's setSaving(true) completes a
   // React render cycle.  The state guard is kept as a belt-and-suspenders
   // check; the ref is the primary race-condition lock.
-  const saveAllConfirmed = async (): Promise<boolean> => {
-    if (savingRef.current) return false;
+  const saveAllConfirmed = async () => {
+    if (savingRef.current) return;
     savingRef.current = true;
-    if (saving) { savingRef.current = false; return false; }
+    if (saving) { savingRef.current = false; return; }
 
     const toSave = items
       .filter(it =>
@@ -932,7 +933,7 @@ export default function BulkReviewScreen() {
       )
       .map(it => ({ uri: it.uri, cutoutUri: it.cutoutUri, classification: it.classification! }));
 
-    if (toSave.length === 0) { savingRef.current = false; return false; }
+    if (toSave.length === 0) { savingRef.current = false; return; }
     try {
       await runSaveAll(toSave, mountedRef, {
           generateId: () => Crypto.randomUUID(),
@@ -1062,14 +1063,13 @@ export default function BulkReviewScreen() {
           onDoneHaptic: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
           navigate: () => router.navigate('/(tabs)/wardrobe'),
         });
-      return true;
     } finally {
       savingRef.current = false;
     }
   };
-  const handleSaveAll = async (): Promise<boolean> => {
-    if (savingRef.current || saving) return false;
-    return saveAllConfirmed();
+  const handleSaveAll = () => {
+    if (savingRef.current || saving) return;
+    void saveAllConfirmed();
   };
 
   // Derived values
@@ -1118,14 +1118,13 @@ export default function BulkReviewScreen() {
           <Text style={styles.missingSelectionCopy}>
             This temporary selection is no longer available. Please return and choose the photos again.
           </Text>
-          <View style={{ marginTop: 8, width: '100%' }}>
-            <AppButton
-              label="Back to Add Item"
-              variant="secondary"
-              static
-              onPress={() => router.back()}
-            />
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.back()}
+            style={styles.missingSelectionButton}
+          >
+            <Text style={styles.missingSelectionButtonText}>Back to Add Item</Text>
+          </Pressable>
         </View>
       </View>
     );
@@ -1160,14 +1159,11 @@ export default function BulkReviewScreen() {
               : `${classifiedCount} of ${totalCount} analysed${refusedCount > 0 ? ` · ${refusedCount} needs attention` : ''}${transientCount > 0 ? ` · ${transientCount} need another try` : ''}${failedCount > transientCount ? ` · ${failedCount - transientCount} failed` : ''}`}
           </Text>
           {(transientCount >= 2 || retryingAll) && (
-            <AppButton
-              label={retryingAll ? 'Trying again…' : 'Try all again'}
-              loadingLabel="Trying again…"
-              variant="text"
+            <Pressable accessibilityRole="button"
               disabled={retryingAll || saving || items.some(item => item.status === 'pending' || item.status === 'classifying')}
-              successHoldMs={0}
-              onPress={handleRetryAll}
-            />
+              onPress={() => void handleRetryAll()}>
+              <Text style={styles.headerSub}>{retryingAll ? 'Trying again…' : 'Try all again'}</Text>
+            </Pressable>
           )}
         </View>
         <Pressable
@@ -1220,7 +1216,13 @@ export default function BulkReviewScreen() {
                   <Text style={styles.aiConsentCopy}>
                     Sign in to let Amodka identify and prepare these photos for you.
                   </Text>
-                  <AppButton label="Sign in" variant="text" static onPress={() => router.push('/sign-in')} />
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push('/sign-in')}
+                    style={({ pressed }) => [styles.aiConsentAction, pressed && { opacity: 0.75 }]}
+                  >
+                    <Text style={styles.aiConsentActionText}>Sign in</Text>
+                  </Pressable>
                 </View>
               )}
               {!isGuest && !selectionStartedAsGuest && aiPreference !== 'allowed' && (
@@ -1231,13 +1233,16 @@ export default function BulkReviewScreen() {
                   </Text>
                   {aiPreferenceError && <Text style={styles.aiConsentError}>{aiPreferenceError}</Text>}
                   {aiPreference === 'checking' && <ActivityIndicator size="small" color={Colors.secondary} />}
-                  <AppButton
-                    label={aiPreference === 'unavailable' ? 'Check preference again' : 'Enable AI processing'}
-                    variant="secondary"
+                  <Pressable
+                    accessibilityRole="button"
                     disabled={savingAiPreference || aiPreference === 'checking'}
                     onPress={enableAiForSelectedPhotos}
-                    successHoldMs={0}
-                  />
+                    style={({ pressed }) => [styles.aiConsentAction, (savingAiPreference || aiPreference === 'checking') && { opacity: 0.5 }, pressed && { opacity: 0.75 }]}
+                  >
+                    <Text style={styles.aiConsentActionText}>
+                      {aiPreference === 'unavailable' ? 'Check preference again' : 'Enable AI processing'}
+                    </Text>
+                  </Pressable>
                 </View>
               )}
               {bgNotAuthenticated && !bgUpsellDismissed && !selectionStartedAsGuest && (
@@ -1267,12 +1272,12 @@ export default function BulkReviewScreen() {
                       {bgRemaining} of 20 lifetime background removals left
                     </Text>
                     {bgRemaining <= 3 && (
-                        <AppButton
-                        label="Upgrade"
-                        variant="text"
-                          static
+                      <Pressable
                         onPress={() => router.push('/premium')}
-                      />
+                        style={({ pressed }) => [styles.bgRemainingCta, pressed && { opacity: 0.7 }]}
+                      >
+                        <Text style={styles.bgRemainingCtaText}>Upgrade</Text>
+                      </Pressable>
                     )}
                   </View>
                 </Animated.View>
@@ -1322,14 +1327,23 @@ export default function BulkReviewScreen() {
         styles.footer,
         { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) },
       ]}>
-        <AppButton
-          label={saveBtnLabel}
-          loadingLabel={saveBtnLabel}
+        <Pressable
+          style={({ pressed }) => [
+            styles.saveBtn,
+            !canSaveAll && styles.saveBtnDisabled,
+            pressed && canSaveAll && { opacity: 0.82, transform: [{ scale: 0.97 }] },
+          ]}
           onPress={handleSaveAll}
           disabled={!canSaveAll}
-          successHoldMs={0}
-          testID="bulk-review-save-all"
-        />
+        >
+          {saving
+            ? <ActivityIndicator size="small" color={Colors.white} />
+            : <Ionicons name="checkmark" size={20} color={canSaveAll ? Colors.white : Colors.textLight} />
+          }
+          <Text style={[styles.saveBtnText, !canSaveAll && styles.saveBtnTextDisabled]}>
+            {saveBtnLabel}
+          </Text>
+        </Pressable>
         {__DEV__ && UPLOAD_DIAGNOSTICS_ENABLED && (
           <Text style={styles.devBuildStamp}>
             {process.env.EXPO_PUBLIC_AMODKA_BUILD_STAMP ?? 'DEV build stamp unavailable'}
@@ -1398,6 +1412,8 @@ const styles = StyleSheet.create({
   aiConsentTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.primary },
   aiConsentCopy: { fontFamily: 'Inter_400Regular', fontSize: rs(12), lineHeight: 19, color: Colors.textSecondary },
   aiConsentError: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.error },
+  aiConsentAction: { minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 9, borderWidth: 1, borderColor: Colors.border, marginTop: 2 },
+  aiConsentActionText: { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.primary },
 
   columnWrapper: { gap: CARD_GAP, paddingHorizontal: SCREEN_PAD, marginBottom: CARD_GAP },
   listContent:   { paddingTop: 4, paddingBottom: 8 },
@@ -1443,6 +1459,7 @@ const styles = StyleSheet.create({
   },
   errorHint: { fontFamily: 'Inter_400Regular', fontSize: rs(9), color: Colors.textSecondary, textAlign: 'center' },
   uploadError: { color: Colors.textSecondary, fontSize: rs(9), lineHeight: rs(12), marginTop: 5 },
+  manualEntryButton: { minHeight: 44, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: Colors.border, borderRadius: 8, marginTop: 6 },
   prepareDiagnostic: {
     width: '96%', maxHeight: PHOTO_HEIGHT * 0.62, marginTop: 4,
     color: Colors.white, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
@@ -1510,6 +1527,8 @@ const styles = StyleSheet.create({
   missingSelection: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 12 },
   missingSelectionTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(18), color: Colors.primary, textAlign: 'center' },
   missingSelectionCopy: { fontFamily: 'Inter_400Regular', fontSize: rs(13), lineHeight: 20, color: Colors.textSecondary, textAlign: 'center' },
+  missingSelectionButton: { marginTop: 8, minHeight: 46, paddingHorizontal: 20, borderRadius: 12, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
+  missingSelectionButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(13), color: Colors.white },
   stagingNotice: { backgroundColor: '#F8E9DF', borderRadius: 12, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 14, paddingVertical: 11, marginBottom: 12 },
   stagingNoticeText: { fontFamily: 'Inter_500Medium', fontSize: rs(12), lineHeight: 18, color: Colors.primary },
   bgUpsellWrap: { paddingHorizontal: SCREEN_PAD, paddingBottom: 12 },
@@ -1557,12 +1576,28 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_500Medium', fontSize: rs(13),
     color: Colors.textSecondary, letterSpacing: -0.1,
   },
+  bgRemainingCta: {
+    backgroundColor: Colors.secondary + '22', borderRadius: 8,
+    paddingHorizontal: 10, paddingVertical: 4,
+  },
+  bgRemainingCtaText: {
+    fontFamily: 'Inter_600SemiBold', fontSize: rs(12), color: Colors.secondary,
+  },
 
   footer: {
     paddingHorizontal: 20, paddingTop: 12,
     backgroundColor: Colors.background,
     borderTopWidth: 1, borderTopColor: Colors.border,
   },
+  saveBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 8, backgroundColor: Colors.primary, borderRadius: 14, paddingVertical: 16,
+    shadowColor: Colors.primary, shadowOpacity: 0.25,
+    shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3,
+  },
+  saveBtnDisabled: { backgroundColor: Colors.border },
+  saveBtnText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(16), color: Colors.white },
+  saveBtnTextDisabled: { color: Colors.textLight },
   devBuildStamp: {
     marginTop: 5, textAlign: 'center', color: Colors.textLight,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: rs(8),

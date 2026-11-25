@@ -10,7 +10,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
-import { AppButton } from '@/components/AppButton';
 import { rs } from '@/lib/responsive';
 import {
   CONCIERGE_OCCASIONS,
@@ -195,14 +194,27 @@ export default function OccasionPlanner({
 
           <View style={styles.footer}>
             {access === 'choose' && (
-              <AppButton
+              <Pressable
                 testID="concierge-submit"
                 onPress={handleSubmit}
                 disabled={!selected}
-                label={selected ? 'Create today’s look' : 'Choose an occasion'}
-                loadingLabel="Create today’s look"
-                trailingIcon={<Ionicons name="arrow-forward" size={17} color={Colors.textOnDark} />}
-              />
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !selected }}
+                style={({ pressed }) => [
+                  styles.primaryButton,
+                  !selected && styles.primaryButtonDisabled,
+                  pressed && selected && styles.primaryPressed,
+                ]}
+              >
+                <Text style={[styles.primaryText, !selected && styles.primaryTextDisabled]}>
+                  {selected ? 'Create today’s look' : 'Choose an occasion'}
+                </Text>
+                <Ionicons
+                  name="arrow-forward"
+                  size={17}
+                  color={selected ? Colors.white : Colors.textLight}
+                />
+              </Pressable>
             )}
             {access === 'checking' && (
               <View style={styles.pendingButton} accessibilityLiveRegion="polite" aria-live="polite">
@@ -211,38 +223,46 @@ export default function OccasionPlanner({
               </View>
             )}
             {access === 'sign-in' && (
-              <AppButton
+              <Pressable
                 testID="concierge-sign-in"
                 onPress={onSignIn}
-                label="Sign in"
-                trailingIcon={<Ionicons name="arrow-forward" size={17} color={Colors.textOnDark} />}
-                static
-              />
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
+              >
+                <Text style={styles.primaryText}>Sign in</Text>
+                <Ionicons name="arrow-forward" size={17} color={Colors.white} />
+              </Pressable>
             )}
             {access === 'not-entitled' && (
-              <AppButton
+              <Pressable
                 testID="concierge-upgrade"
                 onPress={onUpgrade}
-                label="Explore Amodka Premium"
-                trailingIcon={<Ionicons name="arrow-forward" size={17} color={Colors.textOnDark} />}
-                static
-              />
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
+              >
+                <Text style={styles.primaryText}>Explore Amodka Premium</Text>
+                <Ionicons name="arrow-forward" size={17} color={Colors.white} />
+              </Pressable>
             )}
             {access === 'unavailable' && (
-              <AppButton
+              <Pressable
                 testID="concierge-access-retry"
                 onPress={onRetry}
-                label="Try again"
-                trailingIcon={<Ionicons name="refresh-outline" size={17} color={Colors.textOnDark} />}
-              />
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
+              >
+                <Text style={styles.primaryText}>Try again</Text>
+                <Ionicons name="refresh-outline" size={17} color={Colors.white} />
+              </Pressable>
             )}
             {gated && (
-              <AppButton
+              <Pressable
                 onPress={onClose}
-                label="Not now"
-                variant="secondary"
-                static
-              />
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
+              >
+                <Text style={styles.secondaryText}>Not now</Text>
+              </Pressable>
             )}
           </View>
         </View>
@@ -449,6 +469,45 @@ const styles = StyleSheet.create({
     maxWidth: 280,
   },
   footer: { paddingTop: 12, gap: 8 },
+  primaryButton: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    backgroundColor: Colors.primary,
+    shadowColor: Colors.primary,
+    shadowOpacity: 0.18,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  primaryButtonDisabled: {
+    backgroundColor: '#EAE7E2',
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  primaryText: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: rs(14),
+    color: Colors.white,
+    letterSpacing: -0.1,
+  },
+  primaryTextDisabled: { color: Colors.textLight },
+  primaryPressed: { opacity: 0.84, transform: [{ scale: 0.98 }] },
+  secondaryButton: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+  },
+  secondaryText: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: rs(13),
+    color: Colors.textSecondary,
+  },
   pendingButton: {
     minHeight: 52,
     flexDirection: 'row',

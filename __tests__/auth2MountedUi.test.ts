@@ -141,38 +141,6 @@ const modules: Record<string, string> = {
   '@/contexts/AppContext': `const m = globalThis.__auth2MountedMocks; export const useApp = () => m.appState`,
   '@/constants/colors': `export default new Proxy({}, { get: () => '#000000' })`,
   '@/components/AuthNotice': `export const AuthNotice = () => null`,
-  '@/components/AppButton': `
-    import React from 'react'
-    export const AppButton = props => {
-      const [shownLabel, setShownLabel] = React.useState(props.label)
-      const press = async () => {
-        if (props.disabled) return
-        setShownLabel(props.loadingLabel || props.label)
-        try {
-          const result = await props.onPress()
-          if (result !== false && props.successLabel) {
-            setShownLabel(props.successLabel)
-            props.onDone?.()
-          } else {
-            setShownLabel(props.label)
-          }
-        } catch (error) {
-          props.onError?.(error)
-          setShownLabel(props.label)
-        }
-      }
-      return React.createElement(
-        'AppButton',
-        {
-          ...props,
-          accessibilityRole: 'button',
-          accessibilityLabel: props.accessibilityLabel || props.label,
-          onPress: press,
-        },
-        shownLabel,
-      )
-    }
-  `,
   '@/components/AmodkaErrorState': `export const AmodkaErrorState = () => null`,
   '@/shared/observability': `export const reportError = () => {}`,
   '@/lib/authErrors': `export const normalizeAuthError = error => ({ code: 'unknown', message: String(error) })`,
@@ -357,23 +325,14 @@ function hasText(tree: MountedTree, text: string) {
 function button(tree: MountedTree, label: string): Node {
   const found = tree.root.findAllByType('Pressable')
     .concat(tree.root.findAllByType('TouchableOpacity'))
-    .concat(tree.root.findAllByType('AppButton'))
     .find(node => words(node).includes(label))
   assert.ok(found, `button "${label}" is rendered`)
-  return found
-}
-
-function buttonByTestId(tree: MountedTree, testID: string): Node {
-  const found = tree.root.findAllByType('AppButton')
-    .find(node => node.props.testID === testID)
-  assert.ok(found, `AppButton "${testID}" is rendered`)
   return found
 }
 
 function accessibilityButton(tree: MountedTree, label: string): Node {
   const found = tree.root.findAllByType('Pressable')
     .concat(tree.root.findAllByType('TouchableOpacity'))
-    .concat(tree.root.findAllByType('AppButton'))
     .find(node => node.props.accessibilityLabel === label)
   assert.ok(found, `button with accessibility label "${label}" is rendered`)
   return found
@@ -568,7 +527,9 @@ async function main() {
         email.props.onChangeText('user@example.com')
         password.props.onChangeText('ValidPass1')
       })
-      const submit = buttonByTestId(tree, 'sign-in-submit')
+      const submit = tree.root.findAllByType('TouchableOpacity')
+        .filter(node => words(node).trim() === 'Sign in')
+        .pop()
       assert.ok(submit, 'email sign-in button is rendered')
       await React.act(async () => submit.props.onPress())
       assert.equal(mocks.signInCalls, 1, 'submits credentials before profile hydration')
@@ -601,7 +562,9 @@ async function main() {
       email.props.onChangeText('user@example.com')
       password.props.onChangeText('ValidPass1')
     })
-    const submit = buttonByTestId(tree, 'sign-in-submit')
+    const submit = tree.root.findAllByType('TouchableOpacity')
+      .filter(node => words(node).trim() === 'Sign in')
+      .pop()
     assert.ok(submit, 'email sign-in button is rendered for a single-route stack')
     await React.act(async () => submit.props.onPress())
     await React.act(async () => {
@@ -637,8 +600,9 @@ async function main() {
     const indexTree = await mount(Index)
     assert.deepEqual(mocks.routes, ['/', '/onboarding'], `${provider} opens onboarding`)
     const onboardingTree = await mount(Onboarding)
-    assert.ok(hasText(onboardingTree, 'Body Shape'), `${provider} name skips the onboarding name step`)
-    assert.ok(buttonByTestId(onboardingTree, 'onboarding-continue'), 'onboarding Continue is rendered')
+    await React.act(async () => onboardingTree.root.findAllByType('Pressable')[0].props.onPress())
+    const nameInput = onboardingTree.root.findAllByType('TextInput')[0]
+    assert.equal(nameInput.props.value, providerName, `${provider} name is prefilled in onboarding`)
     await unmount(onboardingTree)
     await unmount(indexTree)
     await unmount(signInTree)
@@ -718,7 +682,9 @@ async function main() {
       email.props.onChangeText('user@example.com')
       password.props.onChangeText('ValidPass1')
     })
-    const submit = buttonByTestId(signInTree, 'sign-in-submit')
+    const submit = signInTree.root.findAllByType('TouchableOpacity')
+      .filter(node => words(node).trim() === 'Sign in')
+      .pop()
     assert.ok(submit, 'email sign-in button is rendered')
     await React.act(async () => submit.props.onPress())
     await React.act(async () => {

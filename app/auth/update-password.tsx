@@ -5,7 +5,6 @@ import {
   BackHandler,
 } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
-import { AppButton } from '@/components/AppButton'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import {
@@ -89,19 +88,18 @@ export default function UpdatePasswordScreen() {
     return true
   }
 
-  const handleSubmit = async (): Promise<boolean> => {
-    if (recoveryStatus !== 'ready' || loading) return false
+  const handleSubmit = async () => {
+    if (recoveryStatus !== 'ready' || loading) return
     const validNew = validateNewPassword()
     const validConfirm = validateConfirmPassword()
-    if (!validNew || !validConfirm) return false
+    if (!validNew || !validConfirm) return
     setAuthError(null)
     setLoading(true)
     try {
       await updatePassword(newPassword)
-      return true
+      setSuccess(true)
     } catch (err: any) {
       setAuthError(err.message?.replace('[updatePassword] ', '') ?? 'Something went wrong.')
-      return false
     } finally {
       setLoading(false)
     }
@@ -115,12 +113,14 @@ export default function UpdatePasswordScreen() {
         <Text style={styles.successText}>
           Your password has been updated. You can now use your new password to sign in.
         </Text>
-        <AppButton
-          label="Go to my wardrobe"
-          static
+        <TouchableOpacity
+          style={styles.ctaBtn}
           onPress={() => router.replace('/(tabs)')}
-          testID="password-updated-wardrobe"
-        />
+          activeOpacity={0.82}
+          accessibilityRole="button"
+        >
+          <Text style={styles.ctaBtnText}>Go to my wardrobe</Text>
+        </TouchableOpacity>
       </View>
     )
   }
@@ -138,13 +138,9 @@ export default function UpdatePasswordScreen() {
           <>
             <Text style={styles.heading}>Recovery link unavailable</Text>
             <Text style={styles.successText}>This password recovery link is invalid or has expired.</Text>
-            <AppButton
-              label="Request another link"
-              variant="text"
-              static
-              onPress={requestAnotherLink}
-              testID="password-request-another-link"
-            />
+            <TouchableOpacity onPress={requestAnotherLink} style={styles.ctaBtn} accessibilityRole="button">
+              <Text style={styles.ctaBtnText}>Request another link</Text>
+            </TouchableOpacity>
           </>
         )}
       </View>
@@ -226,9 +222,7 @@ export default function UpdatePasswordScreen() {
               secureTextEntry={!showConfirm}
               autoCapitalize="none"
               returnKeyType="done"
-              onSubmitEditing={() => {
-                void handleSubmit().then(updated => { if (updated) setSuccess(true) })
-              }}
+              onSubmitEditing={handleSubmit}
               placeholderTextColor="#8AA39B"
             />
             <TouchableOpacity
@@ -251,16 +245,18 @@ export default function UpdatePasswordScreen() {
           )}
         </View>
 
-        <AppButton
-          label="Update password"
-          loadingLabel="Resetting…"
-          successLabel="Password updated"
-          successHoldMs={650}
+        <TouchableOpacity
+          style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
           onPress={handleSubmit}
-          onDone={() => setSuccess(true)}
+          activeOpacity={0.82}
           disabled={loading}
-          testID="update-password-submit"
-        />
+          accessibilityRole="button"
+        >
+          {loading
+            ? <ActivityIndicator color="#D0B892" size="small" />
+            : <Text style={styles.submitBtnText}>Update password</Text>
+          }
+        </TouchableOpacity>
 
         {authError && (
           <View style={[styles.errorBox, styles.authErrorBox]}>
@@ -300,6 +296,18 @@ const styles = StyleSheet.create({
     color: '#8AA39B',
     lineHeight: 24,
     marginBottom: 32,
+  },
+  ctaBtn: {
+    height: 52,
+    borderRadius: 10,
+    backgroundColor: '#101826',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ctaBtnText: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 15,
+    color: '#D0B892',
   },
   fieldBlock: { marginBottom: 24 },
   label: {
@@ -353,5 +361,19 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     fontSize: 13,
     color: '#101826',
+  },
+  submitBtn: {
+    height: 52,
+    borderRadius: 10,
+    backgroundColor: '#101826',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  submitBtnDisabled: { opacity: 0.5 },
+  submitBtnText: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 15,
+    color: '#D0B892',
   },
 })

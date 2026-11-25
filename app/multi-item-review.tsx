@@ -4,7 +4,6 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import Colors from '@/constants/colors';
-import { AppButton } from '@/components/AppButton';
 import { wardrobeCategoryLabel } from '@/constants/wardrobeLabels';
 import { useApp } from '@/contexts/AppContext';
 import { AiProcessingConsent } from '@/components/AiProcessingConsent';
@@ -119,8 +118,8 @@ export default function MultiItemReview() {
     })();
   }, [phase, uri]);
 
-  const confirmSave = async (): Promise<boolean> => {
-    if (savingRef.current || selected.length < 2) return false;
+  const confirmSave = async () => {
+    if (savingRef.current || selected.length < 2) return;
     const selectedPieces = pieces.filter(item => selected.includes(item.detectionId));
     const label = RELATIONSHIPS.find(option => option.type === relationship)?.label ?? relationship;
     const confirmed = await dialog.confirm({
@@ -129,9 +128,7 @@ export default function MultiItemReview() {
       confirmLabel: 'Confirm and save',
       cancelLabel: 'Keep reviewing',
     });
-    if (!confirmed) return false;
-    await save(selectedPieces);
-    return true;
+    if (confirmed) void save(selectedPieces);
   };
 
   const save = async (selectedPieces: Piece[]) => {
@@ -205,8 +202,8 @@ export default function MultiItemReview() {
         {phase === 'paused' && (
           <>
             <Text style={styles.help}>{error || 'AI processing is paused. This photo has not been sent.'}</Text>
-            <AppButton label="Continue in manual entry" variant="secondary" static onPress={() => router.back()} />
-            <AppButton label="Use AI for this photo" static onPress={() => setPhase('consent')} />
+            <Pressable style={styles.button} onPress={() => router.back()}><Text style={styles.buttonText}>Continue in manual entry</Text></Pressable>
+            <Pressable style={styles.button} onPress={() => setPhase('consent')}><Text style={styles.buttonText}>Use AI for this photo</Text></Pressable>
           </>
         )}
         {phase === 'error' && (
@@ -218,7 +215,7 @@ export default function MultiItemReview() {
                 <Text style={styles.name}>{failure?.title ?? error}</Text>
                 {failure?.hint ? <Text style={styles.help}>{failure.hint}</Text> : null}
                 {failure && (
-                  <AppButton variant="primary" static label={failure.action} onPress={() => {
+                  <Pressable style={styles.button} onPress={() => {
                     if (failure.kind === 'session') {
                       router.push('/sign-in');
                       return;
@@ -227,11 +224,13 @@ export default function MultiItemReview() {
                     setFailure(null);
                     setError('');
                     setPhase('loading');
-                  }} />
+                  }}>
+                    <Text style={styles.buttonText}>{failure.action}</Text>
+                  </Pressable>
                 )}
               </>
             )}
-            <AppButton label="Return to Add Item" variant="text" static onPress={() => router.back()} />
+            <Pressable style={styles.button} onPress={() => router.back()}><Text style={styles.buttonText}>Return to Add Item</Text></Pressable>
           </>
         )}
         {phase === 'review' && (
@@ -265,14 +264,10 @@ export default function MultiItemReview() {
                 <Text style={styles.name}>{relationship === option.type ? '◉' : '○'} {option.label}</Text>
               </Pressable>
             ))}
-            <AppButton
-              label={`Confirm ${selected.length} pieces and save`}
-              loadingLabel="Saving…"
-              disabled={selected.length < 2 || saving}
-              onPress={confirmSave}
-              successHoldMs={0}
-              testID="multi-item-confirm-save"
-            />
+            <Pressable disabled={selected.length < 2 || saving} onPress={confirmSave}
+              style={[styles.button, (selected.length < 2 || saving) && styles.disabled]}>
+              <Text style={styles.buttonText}>{saving ? 'Saving…' : `Confirm ${selected.length} pieces and save`}</Text>
+            </Pressable>
             {selected.length < 2 && <Text style={styles.help}>A group needs at least two confirmed garments. Use Add Item for a single piece.</Text>}
           </>
         )}
@@ -302,4 +297,7 @@ const styles = StyleSheet.create({
   details: { flex: 1 },
   name: { color: Colors.textPrimary, fontWeight: '600' },
   option: { padding: 14, marginTop: 6, borderRadius: 12, backgroundColor: Colors.white },
+  button: { marginTop: 24, padding: 16, borderRadius: 12, alignItems: 'center', backgroundColor: Colors.sage },
+  buttonText: { color: Colors.white, fontWeight: '700' },
+  disabled: { opacity: 0.5 },
 });

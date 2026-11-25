@@ -6,7 +6,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useApp } from '@/contexts/AppContext';
 import { WardrobeSlot, findCloseMatch } from '@/constants/wardrobeBlueprint';
 import Colors from '@/constants/colors';
-import { AppButton } from '@/components/AppButton';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { rs } from '../lib/responsive';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
@@ -188,7 +187,12 @@ export default function BlueprintScreen() {
                 </Text>
               </View>
             </View>
-            <AppButton label="Upgrade" variant="text" static onPress={() => router.push('/premium')} />
+            <Pressable
+              style={({ pressed }) => [styles.upsellBtn, pressed && { opacity: 0.82 }]}
+              onPress={() => router.push('/premium')}
+            >
+              <Text style={styles.upsellBtnText}>Upgrade</Text>
+            </Pressable>
           </Animated.View>
         )}
 
@@ -256,4 +260,9 @@ const styles = StyleSheet.create({
   upsellLeft: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   upsellTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(13), color: Colors.primary },
   upsellSub: { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textSecondary, marginTop: 2, lineHeight: 15 },
+  upsellBtn: {
+    backgroundColor: Colors.secondary, borderRadius: 10,
+    paddingHorizontal: 14, paddingVertical: 9,
+  },
+  upsellBtnText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(12), color: Colors.white },
 });

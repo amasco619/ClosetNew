@@ -9,7 +9,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useApp, OutfitSet, OutfitComponent } from '@/contexts/AppContext';
 import Colors from '@/constants/colors';
-import { AppButton } from '@/components/AppButton';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { GarmentGroup, OccasionTag, ReactionType, WardrobeItem } from '@/constants/types';
@@ -1002,16 +1001,10 @@ export default function OutfitsScreen() {
       />
       <View style={styles.planningRow}>
         <Ionicons name="sparkles-outline" size={17} color={Colors.secondary} />
-        <View style={styles.planningMain}>
-          <AppButton
-            testID="concierge-entry"
-            accessibilityLabel="Plan an occasion or a travel capsule"
-            label="Plan an occasion or a travel capsule"
-            variant="text"
-            static
-            onPress={openPlanner}
-          />
-        </View>
+        <Pressable testID="concierge-entry" accessibilityRole="button" accessibilityLabel="Plan an occasion or a travel capsule"
+          onPress={openPlanner} style={({ pressed }) => [styles.planningMain, pressed && { opacity: 0.75 }]}>
+          <Text style={styles.planningTitle}>Plan an occasion or a travel capsule</Text>
+        </Pressable>
         <Text style={styles.planningPremium}>PREMIUM</Text>
         <Pressable testID="travel-entry" accessibilityRole="button" accessibilityLabel="Open travel capsule planner"
           onPress={() => { clearConcierge(); setTravelOpen(true); }} style={styles.planningTravel}>
@@ -1338,13 +1331,15 @@ export default function OutfitsScreen() {
                   : (SCENARIO_EMPTY_HINT[selectedScenario] ?? `Add more items suited to ${scenarioLabels[selectedScenario]?.label.toLowerCase()} occasions and we'll style complete looks for you.`))
                 : 'Start adding clothing and the app will build complete outfit suggestions from your wardrobe.'}
             </Text>
-            <AppButton
+            <Pressable
+              accessibilityRole="button"
               accessibilityLabel="Add clothing item"
-              label="Add clothing item"
-              leadingIcon={<Ionicons name="add" size={16} color={Colors.textOnDark} />}
-              static
+              style={({ pressed }) => [styles.emptyAction, pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] }]}
               onPress={() => router.push('/add-item')}
-            />
+            >
+              <Ionicons name="add" size={16} color={Colors.white} />
+              <Text style={styles.emptyActionText}>Add clothing item</Text>
+            </Pressable>
           </Animated.View>
         ) : (
           <>
@@ -1391,14 +1386,11 @@ export default function OutfitsScreen() {
                         </View>
                         <Text style={styles.lockedLookTitle}>{lockedLookTitle(lockedPages, scenarioLabels[selectedScenario].label)}</Text>
                         <Text style={styles.lockedLookBody}>Premium shows four looks for every occasion, built from the pieces you already own.</Text>
-                        <AppButton
-                          testID="locked-look-upgrade"
-                          accessibilityLabel="Unlock with Premium"
-                          label="Unlock with Premium"
-                          variant="primaryOnDark"
-                          static
-                          onPress={() => router.push('/premium')}
-                        />
+                        <Pressable testID="locked-look-upgrade" accessibilityRole="button" accessibilityLabel="Unlock with Premium"
+                          style={({ pressed }) => [styles.lockedLookButton, pressed && { opacity: 0.82 }]}
+                          onPress={() => router.push('/premium')}>
+                          <Text style={styles.lockedLookButtonText}>Unlock with Premium</Text>
+                        </Pressable>
                       </View>
                       </View>
                     )}
@@ -1476,6 +1468,7 @@ const styles = StyleSheet.create({
   conciergeControls: { gap: 20, marginBottom: 12 },
   conciergeControlsEmpty: { marginTop: 20 },
   planningMain: { flex: 1, minHeight: 48, justifyContent: 'center' },
+  planningTitle: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.textPrimary },
   planningPremium: { fontFamily: 'Inter_600SemiBold', fontSize: rs(9), letterSpacing: 1, color: '#8B7354' },
   planningTravel: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   lookPager: { marginHorizontal: -16, overflow: 'visible' },
@@ -1562,6 +1555,8 @@ const styles = StyleSheet.create({
   lockMedallion: { position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFEFC', borderWidth: 1, borderColor: '#D8C8A8', alignItems: 'center', justifyContent: 'center' },
   lockedLookTitle: { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }), fontStyle: 'italic', fontSize: rs(27), color: Colors.primary, textAlign: 'center' },
   lockedLookBody: { marginTop: 12, fontFamily: 'Inter_400Regular', fontSize: rs(13), lineHeight: 20, color: Colors.textSecondary, textAlign: 'center' },
+  lockedLookButton: { minHeight: 54, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 26, marginTop: 22, borderRadius: 28, backgroundColor: '#101522' },
+  lockedLookButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.secondary },
   traditionalContext: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 9,
     paddingHorizontal: 13, paddingVertical: 11, marginBottom: 14,
@@ -1698,6 +1693,13 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary,
     marginTop: 8, textAlign: 'center', lineHeight: 20,
   },
+  emptyAction: {
+    minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7,
+    backgroundColor: Colors.primary, borderRadius: 28,
+    paddingHorizontal: 22, paddingVertical: 13, marginTop: 24,
+    shadowColor: Colors.primary, shadowOpacity: 0.25, shadowRadius: 8, elevation: 3,
+  },
+  emptyActionText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
 
   cpwToast: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
