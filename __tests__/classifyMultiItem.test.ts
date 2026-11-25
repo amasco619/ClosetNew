@@ -259,14 +259,21 @@ test("23. raw provider fields and signed URLs never enter the result", () => {
   assert.ok(!serialized.includes("token="));
 });
 
-test("24. shared attributes must agree with every normalized member", () => {
-  assert.equal(validateMultiItemResult({
+test("24. invalid shared colour is omitted safely; recognised shared colours must agree", () => {
+  const recovered = validateMultiItemResult({
     ...twoItems(),
     relationship: {
       ...twoItems().relationship!,
       sharedAttributes: { colorFamily: "https://signed.example/?token=secret" },
     },
-  }), null);
+  });
+  assert.ok(recovered, "one unusable shared colour must not discard valid garments");
+  assert.equal(recovered.relationship.sharedAttributes?.colorFamily, undefined);
+  assert.ok(!JSON.stringify(recovered).includes("signed.example"));
+  assert.equal(validateMultiItemResult({
+    ...twoItems(),
+    relationship: { ...twoItems().relationship!, sharedAttributes: { colorFamily: "red" } },
+  }), null, "a recognised shared colour contradicting the members is still rejected");
 });
 
 console.log("\nB1 HTTP boundary:");

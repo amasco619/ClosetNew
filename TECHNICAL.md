@@ -4162,3 +4162,24 @@ Incomplete, inferred, rejected, layered and multi-item groups remain separate.
 There is no print-colour collection or export in this change. The daily engine,
 local verdict logic, frozen prompt and floor are unchanged. The 108 stored
 Set 4 request bodies contain no confirmed co-ords and remain byte-identical.
+
+### Classifier colour recovery (R-45)
+
+The classifier prompts are unchanged. Both classifier routes resolve an
+off-picker primary colour through a fixed synonym table, then the existing
+26-family HSL centroids converted to Lab (CIE76 distance at most 25), otherwise
+leave the colour unset. Category/subtype validation and existing optional-field
+sanitisation remain in force. The internal resolution metadata is stripped from
+HTTP responses; a structured colour-token-only log includes resolution method,
+per-token count and process total. Counts reset on restart and the token map is
+bounded.
+
+Classifier colours remain editable suggestions, not confirmed fields. Bulk
+review no longer substitutes black for an unset colour; it requires a choice
+before saving. Multi-item review likewise permits recovery with a blank colour
+and supplies a colour choice before save. Single add retains its editable form.
+`MALFORMED_RESPONSE` and explicit non-retryable provider errors use manual-entry
+copy rather than “busy”; transient retry behaviour is unchanged. No attempt is
+made to trust partially malformed JSON or invalid required category/subtype
+fields. See `docs/reports/r45-classifier-robustness-report.md` for the regression,
+limitations, hashes and verification evidence.

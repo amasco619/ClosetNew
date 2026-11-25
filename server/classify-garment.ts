@@ -487,11 +487,7 @@ export type ClassifierColorResolution = {
   method: "synonym" | "rgb" | "unset";
 };
 
-export type ClassifierColorResolutionInfo = {
-  originalWord: string;
-  colorFamily: string | null;
-  method: "synonym" | "rgb" | "unset";
-};
+export type ClassifierColorResolutionInfo = ClassifierColorResolution;
 
 function normalizeColorWord(value: string): string {
   return value.trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
@@ -518,7 +514,8 @@ export function resolveClassifierColor(
   dominantRgb?: unknown,
 ): ClassifierColorResolution {
   const originalWord = typeof rawColor === "string"
-    ? rawColor.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 48)
+    ? (/^[a-zA-Z]+(?:[ -][a-zA-Z]+){0,2}$/.test(rawColor.trim()) && rawColor.trim().length <= 48
+      ? rawColor.trim() : "[invalid-colour-token]")
     : rawColor == null ? "" : "[non-string]";
 
   if (typeof rawColor === "string" && VALID_COLOR_FAMILIES.has(rawColor)) {
@@ -526,6 +523,9 @@ export function resolveClassifierColor(
   }
 
   const normalised = typeof rawColor === "string" ? normalizeColorWord(rawColor) : "";
+  if (VALID_COLOR_FAMILIES.has(normalised)) {
+    return { originalWord, colorFamily: normalised, method: "synonym" };
+  }
   const synonym = CLASSIFIER_COLOR_SYNONYMS[normalised];
   if (synonym) {
     return { originalWord, colorFamily: synonym, method: "synonym" };
@@ -555,7 +555,9 @@ let classifierColorResolutionTotal = 0;
 /** Count-only structured diagnostic; never includes an image or account field. */
 export function recordClassifierColorResolution(resolution: ClassifierColorResolutionInfo): void {
   classifierColorResolutionTotal += 1;
-  const word = resolution.originalWord || "(empty)";
+  const rawWord = resolution.originalWord || "(empty)";
+  const word = classifierColorResolutionCounts.has(rawWord) || classifierColorResolutionCounts.size < 256
+    ? rawWord : "(other)";
   const wordCount = (classifierColorResolutionCounts.get(word) ?? 0) + 1;
   classifierColorResolutionCounts.set(word, wordCount);
   console.info(JSON.stringify({
@@ -1082,8 +1084,9 @@ export async function classifyGarment(req: Request, res: Response) {
     }
 
     trace.setOutcomeCode("OK");
-    if (result.colorResolution) recordClassifierColorResolution(result.colorResolution);
-    const { colorResolution: _colorResolution, ...clientResult } = result;
+    const successResult = result as ClassificationResult;
+    if (successResult.colorResolution) recordClassifierColorResolution(successResult.colorResolution);
+    const { colorResolution: _colorResolution, ...clientResult } = successResult;
     return res.json(clientResult);
   } catch (err: any) {
     const status = err?.response?.status;

@@ -288,7 +288,7 @@ for (const color of ['purple', 'teal', 'mint', 'mustard', 'gold', 'silver', 'kha
 
 {
   const r = processGeminiResult({ category: 'top', subType: 't-shirt', colorFamily: 'Navy' }) as any;
-  assertEq(r.colorFamily, null, '"Navy" (title case) → colorFamily null (case-sensitive)');
+  assertEq(r.colorFamily, 'navy', '"Navy" (title case) resolves to the picker token navy');
 }
 
 {

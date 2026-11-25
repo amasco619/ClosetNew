@@ -269,7 +269,7 @@ export async function classifyMultiItem(req: Request, res: Response): Promise<vo
       return;
     }
     trace.setOutcomeCode("OK");
-    const value = run.decision.value;
+    const value = run.decision.value!;
     res.json({
       ...value,
       items: value.items.map(item => {

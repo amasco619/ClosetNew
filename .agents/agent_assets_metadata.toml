@@ -1625,3 +1625,17 @@ mtime_ms = 1795557968621
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/c74dec9f-f203-4dc6-bb12-3148139a4f52/ec979895-3007-4bdd-81a9-1cb9e16ce737"
 storage_version_token = "1795557982874275"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "NwbyS1R-uZGEdX2yfIDjZ"
+uri = "file://docs/reports/r45-classifier-regression/regression.csv"
+type = "table"
+title = "R-45 classifier regression"
+description = "18-photo classifier results; the George-wrapper blank row is a refusal, detailed in the report."
+logical_id = "c9da16b3-c3cf-40da-9ad0-8e07cfbf14ea"
+content_hash = "sha256:51a83ac4b028500732e59d4274b028d455e688193103ef7518a00248253706f1"
+size = 1642
+mtime_ms = 1795609347334
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/c9da16b3-c3cf-40da-9ad0-8e07cfbf14ea/9a41a192-1514-45fb-bf2e-03e67e559d78"
+storage_version_token = "1795609743162572"
+content_type = "text/csv"

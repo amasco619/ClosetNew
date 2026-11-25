@@ -1,0 +1,1187 @@
+{
+  "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+  "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash"
+  ],
+  "calls": 18,
+  "estimatedCostUsd": 0.055909499999999994,
+  "conservativeSpendUsd": 0.05590950000000001,
+  "priceProxy": {
+    "input": 0.75,
+    "output": 3.75
+  },
+  "results": [
+    {
+      "photo": "denim-jacket.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1614,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "outerwear",
+        "subType": "denim-jacket",
+        "colorFamily": "blue",
+        "description": "Blue denim jacket",
+        "occasionTags": [
+          "casual",
+          "date-casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "warmthBand": "mild",
+        "fabric": "denim",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 210.85714285714286,
+          "s": 0.3932584269662922,
+          "l": 0.34901960784313724
+        },
+        "dominantLab": {
+          "L": 36.40115265563272,
+          "a": -0.9823344039729676,
+          "b": -24.07392842819165
+        },
+        "modelConfidence": 0.99,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "outerwear",
+          "subType": "denim-jacket",
+          "fabric": "denim",
+          "colorFamily": "blue",
+          "accentColor": null
+        },
+        {
+          "category": "outerwear",
+          "subType": "denim-jacket",
+          "fabric": "denim",
+          "colorFamily": "blue",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "denim-jeans.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1773,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "bottom",
+        "subType": "jeans",
+        "colorFamily": "blue",
+        "description": "Blue Jeans",
+        "occasionTags": [
+          "casual",
+          "date-casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "rise": "mid",
+        "fabric": "denim",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 214.5762711864407,
+          "s": 0.5412844036697249,
+          "l": 0.42745098039215684
+        },
+        "dominantLab": {
+          "L": 42.182320076682885,
+          "a": 6.418413461114325,
+          "b": -41.4685084289957
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "bottom",
+          "subType": "jeans",
+          "fabric": "denim",
+          "colorFamily": "blue",
+          "accentColor": null
+        },
+        {
+          "category": "bottom",
+          "subType": "jeans",
+          "fabric": "denim",
+          "colorFamily": "blue",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "knit-cardigan.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1501,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "cardigan",
+        "colorFamily": "red",
+        "description": "Red knit cardigan",
+        "occasionTags": [
+          "work",
+          "casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "v-neck",
+        "sleeveLength": "long",
+        "fabric": "knit",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 9.09090909090909,
+          "s": 0.5789473684210527,
+          "l": 0.4470588235294118
+        },
+        "dominantLab": {
+          "L": 44.31016027229989,
+          "a": 44.34053079208666,
+          "b": 35.453931667733464
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "red",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "top",
+          "subType": "cardigan",
+          "fabric": "knit",
+          "colorFamily": "red",
+          "accentColor": null
+        },
+        {
+          "category": "top",
+          "subType": "cardigan",
+          "fabric": "knit",
+          "colorFamily": "red",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "knit-sweater.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1509,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "sweater",
+        "colorFamily": "cream",
+        "description": "Cream chunky knit sweater",
+        "occasionTags": [
+          "casual",
+          "date-casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "oversized",
+        "neckline": "crew",
+        "sleeveLength": "long",
+        "fabric": "knit",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 41.99999999999993,
+          "s": 0.33333333333333426,
+          "l": 0.9411764705882353
+        },
+        "dominantLab": {
+          "L": 95.5449839727481,
+          "a": -0.20814285461101534,
+          "b": 3.7244560911687152
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "cream",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "top",
+          "subType": "sweater",
+          "fabric": "wool",
+          "colorFamily": "cream",
+          "accentColor": null
+        },
+        {
+          "category": "top",
+          "subType": "sweater",
+          "fabric": "knit",
+          "colorFamily": "cream",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "leather-jacket.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1476,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "outerwear",
+        "subType": "leather-jacket",
+        "colorFamily": "black",
+        "description": "Black Leather Jacket",
+        "occasionTags": [
+          "casual",
+          "date-dressy",
+          "night-out"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "warmthBand": "cool",
+        "fabric": "leather",
+        "weight": "heavy",
+        "dominantHsl": {
+          "h": 0,
+          "s": 0,
+          "l": 0.0784313725490196
+        },
+        "dominantLab": {
+          "L": 6.318898690765131,
+          "a": -0.000002723662947956562,
+          "b": 0.00000108946518473374
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "black",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "outerwear",
+          "subType": "leather-jacket",
+          "fabric": "leather",
+          "colorFamily": "black",
+          "accentColor": null
+        },
+        {
+          "category": "outerwear",
+          "subType": "leather-jacket",
+          "fabric": "leather",
+          "colorFamily": "black",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "leather-skirt.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1709,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "bottom",
+        "subType": "midi-skirt",
+        "colorFamily": "brown",
+        "description": "Brown Leather Midi Skirt",
+        "occasionTags": [
+          "work",
+          "date-dressy",
+          "event",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "rise": "mid",
+        "fabric": "leather",
+        "weight": "heavy",
+        "dominantHsl": {
+          "h": 14.545454545454545,
+          "s": 0.28205128205128205,
+          "l": 0.22941176470588237
+        },
+        "dominantLab": {
+          "L": 23.48720579141697,
+          "a": 10.145387675084855,
+          "b": 9.641110664313569
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "brown",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "bottom",
+          "subType": "midi-skirt",
+          "fabric": "leather",
+          "colorFamily": "brown",
+          "accentColor": null
+        },
+        {
+          "category": "bottom",
+          "subType": "midi-skirt",
+          "fabric": "leather",
+          "colorFamily": "brown",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "linen-dress.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1990,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "dress",
+        "subType": "midi-dress",
+        "colorFamily": "olive",
+        "description": "Olive Linen Midi Dress",
+        "occasionTags": [
+          "date-dressy",
+          "event",
+          "brunch"
+        ],
+        "seasonTags": [
+          "spring",
+          "summer"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "scoop",
+        "sleeveLength": "sleeveless",
+        "fabric": "linen",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 101.73913043478261,
+          "s": 0.09871244635193134,
+          "l": 0.4568627450980392
+        },
+        "dominantLab": {
+          "L": 51.72714203701544,
+          "a": -10.48761589403291,
+          "b": 10.552793480882494
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "olive",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "dress",
+          "subType": "midi-dress",
+          "fabric": "linen",
+          "colorFamily": "olive",
+          "accentColor": null
+        },
+        {
+          "category": "dress",
+          "subType": "midi-dress",
+          "fabric": "linen",
+          "colorFamily": "olive",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "linen-shirt.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1692,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "beige",
+        "description": "Beige Linen Button-Down Shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "spring",
+          "summer"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "linen",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 37.50000000000001,
+          "s": 0.26666666666666666,
+          "l": 0.8235294117647058
+        },
+        "dominantLab": {
+          "L": 85.60285056934609,
+          "a": 0.553961176753992,
+          "b": 8.51337723477732
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "beige",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "top",
+          "subType": "button-down",
+          "fabric": "linen",
+          "colorFamily": "beige",
+          "accentColor": null
+        },
+        {
+          "category": "top",
+          "subType": "button-down",
+          "fabric": "linen",
+          "colorFamily": "beige",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "nigerian-ankara-dress.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1672,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "dress",
+        "subType": "midi-dress",
+        "colorFamily": "blue",
+        "accentColor": "orange",
+        "description": "Blue ankara print midi dress",
+        "occasionTags": [
+          "date-dressy",
+          "event",
+          "brunch"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "wax-print",
+        "patternScale": "medium",
+        "fit": "regular",
+        "neckline": "crew",
+        "sleeveLength": "short",
+        "fabric": "ankara/wax print",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 220.00000000000003,
+          "s": 0.48,
+          "l": 0.19607843137254904
+        },
+        "dominantLab": {
+          "L": 17.319000068085842,
+          "a": 4.874155986407419,
+          "b": -21.91674423295249
+        },
+        "modelConfidence": 0.95,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "rawAccentColour": "orange",
+      "resolution": null,
+      "previous": [
+        {
+          "category": "dress",
+          "subType": "midi-dress",
+          "fabric": "ankara/wax print",
+          "colorFamily": "blue",
+          "accentColor": "orange"
+        },
+        {
+          "category": "dress",
+          "subType": "midi-dress",
+          "fabric": "cotton",
+          "colorFamily": "blue",
+          "accentColor": "orange"
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "nigerian-aso-oke-agbada.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 2536,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "dress",
+        "subType": "boubou",
+        "colorFamily": "blue",
+        "accentColor": "maroon",
+        "description": "Blue striped boubou",
+        "occasionTags": [
+          "casual"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "stripe",
+        "patternScale": "large",
+        "fit": "loose",
+        "neckline": "v-neck",
+        "sleeveLength": "short",
+        "fabric": "cotton",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 217.5,
+          "s": 0.5,
+          "l": 0.3137254901960784
+        },
+        "dominantLab": {
+          "L": 29.879165323496707,
+          "a": 6.232951779825968,
+          "b": -31.909404960216204
+        },
+        "modelConfidence": 0.95,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "rawAccentColour": "maroon",
+      "resolution": null,
+      "previous": [
+        {
+          "category": "dress",
+          "subType": "boubou",
+          "fabric": "aso-oke",
+          "colorFamily": "blue",
+          "accentColor": "burgundy"
+        },
+        {
+          "category": "dress",
+          "subType": "boubou",
+          "fabric": "cotton",
+          "colorFamily": "blue",
+          "accentColor": "beige"
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "nigerian-george-wrapper.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "CONTENT_GUARDRAIL",
+          "finishReason": "STOP",
+          "durationMs": 1372,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "outcomeCode": "CONTENT_GUARDRAIL",
+      "decision": "refused"
+    },
+    {
+      "photo": "nigerian-lace-blouse.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 2194,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "blouse",
+        "colorFamily": "blue",
+        "description": "Blue Lace Buba",
+        "occasionTags": [
+          "work",
+          "date-dressy",
+          "event"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "floral",
+        "patternScale": "medium",
+        "fit": "regular",
+        "neckline": "boat",
+        "sleeveLength": "three-quarter",
+        "fabric": "french lace",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 223.6,
+          "s": 0.7281553398058251,
+          "l": 0.403921568627451
+        },
+        "dominantLab": {
+          "L": 33.38462141359408,
+          "a": 28.109996350197953,
+          "b": -61.63362374674525
+        },
+        "modelConfidence": 0.95,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "top",
+          "subType": "buba",
+          "fabric": "french lace",
+          "colorFamily": "blue",
+          "accentColor": null
+        },
+        {
+          "category": "top",
+          "subType": "blouse",
+          "fabric": "french lace",
+          "colorFamily": "blue",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": [
+        {
+          "category": "top",
+          "subType": "buba",
+          "fabric": "french lace",
+          "colorFamily": "blue",
+          "accentColor": null
+        }
+      ]
+    },
+    {
+      "photo": "plain-cotton-blouse.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1578,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "blue",
+        "description": "Blue light blue button-down shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "cotton",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 216,
+          "s": 0.48387096774193555,
+          "l": 0.696078431372549
+        },
+        "dominantLab": {
+          "L": 68.9171745804416,
+          "a": 0.5407569669636514,
+          "b": -26.102657107033632
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "top",
+          "subType": "button-down",
+          "fabric": "cotton",
+          "colorFamily": "blue",
+          "accentColor": null
+        },
+        {
+          "category": "top",
+          "subType": "button-down",
+          "fabric": "cotton",
+          "colorFamily": "blue",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "plain-cotton-tshirt.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1668,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "t-shirt",
+        "colorFamily": "white",
+        "description": "White T-Shirt",
+        "occasionTags": [
+          "casual"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "crew",
+        "sleeveLength": "short",
+        "fabric": "cotton",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 0,
+          "s": 0,
+          "l": 1
+        },
+        "dominantLab": {
+          "L": 100.00000386666655,
+          "a": -0.000016666666158293708,
+          "b": 0.000006666666463317483
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "white",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "top",
+          "subType": "t-shirt",
+          "fabric": "cotton",
+          "colorFamily": "white",
+          "accentColor": null
+        },
+        {
+          "category": "top",
+          "subType": "t-shirt",
+          "fabric": "cotton",
+          "colorFamily": "white",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "satin-shirt.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 2007,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "navy",
+        "description": "Navy Satin Button-Down Shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 220.00000000000003,
+          "s": 0.48,
+          "l": 0.19607843137254904
+        },
+        "dominantLab": {
+          "L": 17.319000068085842,
+          "a": 4.874155986407419,
+          "b": -21.91674423295249
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "navy",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "top",
+          "subType": "button-down",
+          "fabric": "satin",
+          "colorFamily": "navy",
+          "accentColor": null
+        },
+        {
+          "category": "top",
+          "subType": "button-down",
+          "fabric": "satin",
+          "colorFamily": "navy",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "satin-slip-dress.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1479,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "dress",
+        "subType": "slip-dress",
+        "colorFamily": "pink",
+        "description": "Pink Satin Slip Dress",
+        "occasionTags": [
+          "date-dressy",
+          "night-out",
+          "event"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "v-neck",
+        "sleeveLength": "sleeveless",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 354.09836065573774,
+          "s": 0.3034825870646766,
+          "l": 0.6058823529411764
+        },
+        "dominantLab": {
+          "L": 58.361495410848775,
+          "a": 24.555717543985665,
+          "b": 6.474236148213652
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "pink",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "dress",
+          "subType": "slip-dress",
+          "fabric": "satin",
+          "colorFamily": "pink",
+          "accentColor": null
+        },
+        {
+          "category": "dress",
+          "subType": "slip-dress",
+          "fabric": "satin",
+          "colorFamily": "pink",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "silk-blouse.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1702,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "teal",
+        "description": "Teal Satin Button-Down Shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 180,
+          "s": 1,
+          "l": 0.25098039215686274
+        },
+        "dominantLab": {
+          "L": 48.2540934618616,
+          "a": -28.84630419698486,
+          "b": -8.476885985257198
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "teal",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "top",
+          "subType": "button-down",
+          "fabric": "satin",
+          "colorFamily": "teal",
+          "accentColor": null
+        },
+        {
+          "category": "top",
+          "subType": "button-down",
+          "fabric": "satin",
+          "colorFamily": "teal",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    },
+    {
+      "photo": "silk-wrap-dress.jpg",
+      "promptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1476,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "decision": "success",
+      "result": {
+        "category": "dress",
+        "subType": "wrap-dress",
+        "colorFamily": "cream",
+        "description": "Cream Satin Wrap Dress",
+        "occasionTags": [
+          "date-dressy",
+          "work",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "v-neck",
+        "sleeveLength": "long",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 39.999999999999964,
+          "s": 0.42857142857142916,
+          "l": 0.9313725490196079
+        },
+        "dominantLab": {
+          "L": 94.92732279718139,
+          "a": -0.03412490214671493,
+          "b": 5.418430049912759
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "cream",
+      "rawAccentColour": null,
+      "resolution": null,
+      "previous": [
+        {
+          "category": "dress",
+          "subType": "wrap-dress",
+          "fabric": "satin",
+          "colorFamily": "cream",
+          "accentColor": null
+        },
+        {
+          "category": "dress",
+          "subType": "wrap-dress",
+          "fabric": "satin",
+          "colorFamily": "cream",
+          "accentColor": null
+        }
+      ],
+      "changedCategoryOrSubtype": []
+    }
+  ]
+}

@@ -408,7 +408,6 @@ function buildLimitedApp(): express.Application {
         {},
         { subType: "t-shirt", colorFamily: "black" },
         { category: "top", colorFamily: "black" },
-        { category: "top", subType: "t-shirt" },
         { category: "not-a-category", subType: "t-shirt", colorFamily: "black" },
       ]) {
         axios.post = (async () => ({
