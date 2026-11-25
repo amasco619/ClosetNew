@@ -984,6 +984,7 @@ export default function AddItemScreen() {
               // API unavailable (quota, rate-limit, or server error) —
               // show error flash, then keep the photo so the user can fill in manually.
               finishClassifying(false);
+              if (failure.kind === 'manual') setStep(1);
               reportUploadError({ stage: 'classify', code: 'FAILED' });
               setAnalysisFailure(failure);
             }
@@ -1457,18 +1458,26 @@ export default function AddItemScreen() {
               <View style={styles.aiPausedCard}>
                 <Text style={styles.aiPausedTitle}>{analysisFailure.title}</Text>
                 <Text style={styles.aiPausedCopy}>{analysisFailure.hint}</Text>
-                <Pressable accessibilityRole="button" disabled={retryingClassification} onPress={() => {
-                  if (analysisFailure.kind === 'session') {
-                    router.push('/sign-in');
-                  } else if (retryPhotoRef.current) {
-                    void retryClassification();
-                  }
-                }} style={[styles.aiPausedAction, retryingClassification && { opacity: 0.55 }]}>
-                  <Text>{retryingClassification ? 'Checking AI preference…' : analysisFailure.action}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => setAnalysisFailure(null)} style={styles.aiPausedAction}>
-                  <Text>Add details manually</Text>
-                </Pressable>
+                {analysisFailure.kind === 'manual' ? (
+                  <Pressable accessibilityRole="button" onPress={() => setAnalysisFailure(null)} style={styles.aiPausedAction}>
+                    <Text>{analysisFailure.action}</Text>
+                  </Pressable>
+                ) : (
+                  <>
+                    <Pressable accessibilityRole="button" disabled={retryingClassification} onPress={() => {
+                      if (analysisFailure.kind === 'session') {
+                        router.push('/sign-in');
+                      } else if (retryPhotoRef.current) {
+                        void retryClassification();
+                      }
+                    }} style={[styles.aiPausedAction, retryingClassification && { opacity: 0.55 }]}>
+                      <Text>{retryingClassification ? 'Checking AI preference…' : analysisFailure.action}</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => setAnalysisFailure(null)} style={styles.aiPausedAction}>
+                      <Text>Add details manually</Text>
+                    </Pressable>
+                  </>
+                )}
               </View>
             )}
 

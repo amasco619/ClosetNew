@@ -353,7 +353,9 @@ export async function runClassifyUri(
     deps.setItems(prev =>
       prev.map(it => it.uri === uri
         ? { ...it, status: 'error', failureStage, diagnostic,
-          retryable: presentation.kind !== 'unreadable' && presentation.kind !== 'consent',
+          retryable: presentation.kind !== 'unreadable' &&
+            presentation.kind !== 'consent' &&
+            presentation.kind !== 'manual',
           failureKind: isTransientClassificationError(error) ? 'transient' : 'unexpected',
           failurePresentation: presentation }
         : it),

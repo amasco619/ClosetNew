@@ -30,7 +30,7 @@ async function main() {
   const cases: [string, number | undefined, string][] = [
     ['APP_RATE_LIMIT', 429, 'rate-limit'], ['PROVIDER_QUOTA', 429, 'busy'],
     ['PROVIDER_UNAVAILABLE', 502, 'busy'], ['PROVIDER_TIMEOUT', 504, 'busy'],
-    ['MALFORMED_RESPONSE', 502, 'busy'], ['AUTH_REQUIRED', 401, 'session'],
+    ['MALFORMED_RESPONSE', 502, 'manual'], ['AUTH_REQUIRED', 401, 'session'],
     ['CONSENT_REQUIRED', 403, 'consent'], ['UNREADABLE_PHOTO', 422, 'unreadable'],
     ['', undefined, 'generic'],
   ];
@@ -48,6 +48,12 @@ async function main() {
       expected, 'a stable code wins over ambiguous status/kind');
   }
   assert.equal(classificationFailurePresentation(new Error('Loading bitmap failed'), { localPreparation: true }).kind, 'unreadable');
+  const explicitPermanent = classificationFailurePresentation({
+    code: 'PROVIDER_UNAVAILABLE', status: 502, retryable: false,
+  });
+  assert.equal(explicitPermanent.kind, 'manual');
+  assert.equal(explicitPermanent.title, "We couldn't read this piece automatically.");
+  assert.equal(explicitPermanent.hint, 'Add the details yourself.');
   assert.equal(classificationFailurePresentation({ code: 'APP_RATE_LIMIT', retryAfter: 7 }).hint, 'Try again in 7 seconds.');
   assert.equal(classificationFailurePresentation({ code: 'APP_RATE_LIMIT' }).hint, 'Try again in a moment.');
 
@@ -65,19 +71,20 @@ async function main() {
   const addCatch = between(add, 'const failure = classificationFailurePresentation(classifyErr);', '\n          }\n        } else {');
   const multiCatch = between(multi, 'if (caughtError instanceof B3ConstructionError', '\n        }\n      }\n    })();');
   const addJsx = between(add, '{analysisFailure && (', '\n            )}') + '\n            )}';
-  const bulkJsx = between(bulk, '{isError && item.retryable !== false', '\n      )}') + '\n      )}';
+  const bulkJsx = between(bulk, '{isError && item.retryable !== false', '\n\n      {(showUnreadable');
   const multiJsx = between(multi, "{phase === 'error' && (", '\n        )}') + '\n        )}';
   const retryPhotoRef = { current: { uri: 'retained-photo' } };
   for (const [code, status, kind] of cases) {
     const caughtError = Object.assign(new Error('PRIVATE PROVIDER DETAIL'), { code, status, retryAfter: 7 });
     const expected = classificationFailurePresentation(caughtError);
     assert.equal(expected.kind, kind);
-    let singleFailure: any; let singleConsent = false; let unreadable = false;
+    let singleFailure: any; let singleConsent = false; let unreadable = false; let openedManualForm = false;
     await compile(`const run = async () => { ${addCatch} };`, {
       classifyErr: caughtError, classificationFailurePresentation, isContentGuardrailError,
       setClassifying: noop, setClassifyFlash: noop, reportUploadError: noop, finishClassifying: noop,
       setShowPhotoRefusal: (value: boolean) => { unreadable = value; },
       setAnalysisFailure: (value: unknown) => { singleFailure = value; },
+      setStep: (step: number) => { openedManualForm = step === 1; },
       setShowAiConsent: (value: boolean) => { singleConsent = value; },
       retryPhotoRef, setPendingAiAsset: noop,
     }, 'run()');
@@ -109,6 +116,10 @@ async function main() {
       assert.match(bulk, /showUnreadable[\s\S]*?<PhotoRefusalNotice/);
       continue; // Existing mounted notice/dialog assertions live in classifierRefusal.test.ts.
     }
+    if (kind === 'manual') {
+      assert.equal(items[0].retryable, false, 'permanent malformed response does not offer retry');
+      assert.equal(openedManualForm, true, 'single add opens the manual details step');
+    }
     for (const [name, jsx, extra] of [
       ['single', addJsx, {
         analysisFailure: singleFailure, retryPhotoRef, pickImage: noop, setAnalysisFailure: noop,
@@ -127,7 +138,7 @@ async function main() {
       assert(rendered.includes(expected.title) && rendered.includes(expected.hint) && rendered.includes(expected.action),
         `${name} renders the ${code || 'generic'} title, hint and button`);
       assert(!rendered.includes('PRIVATE PROVIDER DETAIL'));
-      if (kind === 'session') {
+    if (kind === 'session') {
         await renderer.act(async () => { tree.root.findAllByType('Pressable')[0].props.onPress(); });
         assert(signedIn, `${name} sign-in action navigates`);
       }

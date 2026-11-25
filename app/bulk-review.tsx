@@ -291,7 +291,11 @@ function BulkCard({
                     {wardrobeValueLabel(item.classification.colorFamily)}
                   </Text>
                 </View>
-              ) : null}
+              ) : (
+                <View style={styles.tag}>
+                  <Text style={styles.tagText} numberOfLines={1}>Colour to review</Text>
+                </View>
+              )}
             </View>
             <Text style={styles.subTypeText} numberOfLines={1}>
               {item.classification.subType
@@ -370,12 +374,20 @@ function BulkCard({
       )}
 
       {isError && (
-        <Pressable accessibilityRole="button" onPress={() => onManual(item.uri)} style={{ padding: 12, minHeight: 44 }}>
-          <Text style={styles.errorLabel}>Add manually</Text>
-        </Pressable>
+        <View>
+          {failure.kind === 'manual' && (
+            <View style={{ paddingHorizontal: 12, paddingTop: 4 }}>
+              <Text style={styles.errorLabel}>{failure.title}</Text>
+              <Text style={styles.errorHint}>{failure.hint}</Text>
+            </View>
+          )}
+          <Pressable accessibilityRole="button" onPress={() => onManual(item.uri)} style={{ padding: 12, minHeight: 44 }}>
+            <Text style={styles.errorLabel}>{failure.kind === 'manual' ? 'Add the details yourself' : 'Add manually'}</Text>
+          </Pressable>
+        </View>
       )}
 
-      {(showUnreadable || (isError && item.retryable === false && failure.kind !== 'consent')) && (
+      {(showUnreadable || (isError && item.retryable === false && failure.kind !== 'consent' && failure.kind !== 'manual')) && (
         <PhotoRefusalNotice
           title={failure.kind === 'unreadable' || isRefused ? undefined : 'Could not analyse this photo'}
           onManual={() => onManual(item.uri)}
@@ -926,6 +938,21 @@ export default function BulkReviewScreen() {
     savingRef.current = true;
     if (saving) { savingRef.current = false; return; }
 
+    const needsColour = items.some(it =>
+      (it.status === 'settled' || it.status === 'local-only') &&
+      it.classification != null &&
+      !it.classification.colorFamily,
+    );
+    if (needsColour) {
+      savingRef.current = false;
+      dialog.notify({
+        title: 'Choose a colour first',
+        message: 'Open each item marked “Colour to review” and choose the closest colour before saving.',
+        buttonLabel: 'Keep reviewing',
+      });
+      return;
+    }
+
     const toSave = items
       .filter(it =>
         (it.status === 'settled' || it.status === 'local-only') &&
@@ -973,7 +1000,7 @@ export default function BulkReviewScreen() {
               storagePath,
               category:        c.category,
               subType:         c.subType      || 'top',
-              colorFamily:     c.colorFamily  || 'black',
+              colorFamily:     c.colorFamily,
               description:     c.description  || undefined,
               occasionTags:    c.occasionTags,
               seasonTags:      [...c.seasonTags],
@@ -1090,14 +1117,21 @@ export default function BulkReviewScreen() {
     : 1;
   const displayTotal    = visibleItems.length;
   const settledCount    = items.filter(it => it.status === 'settled' || it.status === 'local-only').length;
+  const missingColourCount = items.filter(it =>
+    (it.status === 'settled' || it.status === 'local-only') &&
+    it.classification != null &&
+    !it.classification.colorFamily,
+  ).length;
   const localOnlyCount  = items.filter(it => it.status === 'local-only').length;
   const { classifiedCount, failedCount, refusedCount, transientCount, totalCount, progressRatio } = selectBulkProgress(items);
   // Lock the CTA while any item is still pending/classifying.
   const hasClassifying  = aiPreference === 'allowed' && items.some(it => it.status === 'pending' || it.status === 'classifying');
-  const canSaveAll      = settledCount > 0 && !saving && !hasClassifying && !retryingAll;
+  const canSaveAll      = settledCount > 0 && missingColourCount === 0 && !saving && !hasClassifying && !retryingAll;
 
   const saveBtnLabel = saving
     ? 'Saving...'
+    : missingColourCount > 0
+      ? `Choose a colour for ${missingColourCount} item${missingColourCount === 1 ? '' : 's'}`
     : selectionStartedAsGuest
       ? 'Add details to save each photo'
     : hasClassifying
@@ -1344,6 +1378,11 @@ export default function BulkReviewScreen() {
             {saveBtnLabel}
           </Text>
         </Pressable>
+        {missingColourCount > 0 && (
+          <Text style={styles.saveHint}>
+            Open each item marked “Colour to review” and choose the closest match.
+          </Text>
+        )}
         {__DEV__ && UPLOAD_DIAGNOSTICS_ENABLED && (
           <Text style={styles.devBuildStamp}>
             {process.env.EXPO_PUBLIC_AMODKA_BUILD_STAMP ?? 'DEV build stamp unavailable'}
@@ -1598,6 +1637,7 @@ const styles = StyleSheet.create({
   saveBtnDisabled: { backgroundColor: Colors.border },
   saveBtnText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(16), color: Colors.white },
   saveBtnTextDisabled: { color: Colors.textLight },
+  saveHint: { marginTop: 8, textAlign: 'center', color: Colors.textSecondary, fontSize: rs(12), lineHeight: 17 },
   devBuildStamp: {
     marginTop: 5, textAlign: 'center', color: Colors.textLight,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: rs(8),

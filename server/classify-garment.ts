@@ -328,7 +328,7 @@ const DOMINANT_RGB_ACHROMATIC_SAT_THRESHOLD = 0.25;
 
 // Representative HSL per valid colour family. Mirrors the FAMILY_CENTROID_HSL
 // table in constants/colorPerceptual.ts (kept separate — server cannot import
-// client constants). Only the 18 families accepted by the classifier are listed.
+// client constants).
 export const SERVER_FAMILY_CENTROID_HSL: Record<string, { h: number; s: number; l: number }> = {
   black:    { h:   0, s: 0.00, l: 0.05 },
   white:    { h:   0, s: 0.00, l: 0.97 },
@@ -446,6 +446,135 @@ export const VALID_COLOR_FAMILIES = new Set<string>([
   "gold","silver","khaki","maroon",
 ]);
 
+/**
+ * Fixed, reviewed fallbacks for colour words outside the picker vocabulary.
+ * Keys are normalised to lowercase words; outputs are always picker values.
+ */
+export const CLASSIFIER_COLOR_SYNONYMS: Readonly<Record<string, string>> = Object.freeze({
+  sage: "green",
+  "sage green": "green",
+  forest: "green",
+  "forest green": "green",
+  moss: "olive",
+  "moss green": "olive",
+  lime: "green",
+  "lime green": "green",
+  charcoal: "grey",
+  "charcoal grey": "grey",
+  "off white": "cream",
+  taupe: "beige",
+  rose: "pink",
+  blush: "pink",
+  peach: "coral",
+  "burnt orange": "orange",
+  rust: "brown",
+  cobalt: "blue",
+  "cobalt blue": "blue",
+  turquoise: "teal",
+  mauve: "lavender",
+  plum: "purple",
+  aubergine: "purple",
+  "mustard yellow": "mustard",
+  bronze: "gold",
+  "rose gold": "gold",
+});
+
+export const CLASSIFIER_COLOR_RGB_MAX_DELTA_E = 25;
+
+export type ClassifierColorResolution = {
+  originalWord: string;
+  colorFamily: string | null;
+  method: "synonym" | "rgb" | "unset";
+};
+
+export type ClassifierColorResolutionInfo = {
+  originalWord: string;
+  colorFamily: string | null;
+  method: "synonym" | "rgb" | "unset";
+};
+
+function normalizeColorWord(value: string): string {
+  return value.trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+}
+
+function isDominantRgb(value: unknown): value is [number, number, number] {
+  return Array.isArray(value) && value.length === 3 &&
+    value.every(channel => Number.isInteger(channel) && channel >= 0 && channel <= 255);
+}
+
+function labDistance(
+  left: { L: number; a: number; b: number },
+  right: { L: number; a: number; b: number },
+): number {
+  return Math.hypot(left.L - right.L, left.a - right.a, left.b - right.b);
+}
+
+/**
+ * Resolve only the colour field. Category, subtype and all other required
+ * classifier fields retain their existing strict validation.
+ */
+export function resolveClassifierColor(
+  rawColor: unknown,
+  dominantRgb?: unknown,
+): ClassifierColorResolution {
+  const originalWord = typeof rawColor === "string"
+    ? rawColor.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 48)
+    : rawColor == null ? "" : "[non-string]";
+
+  if (typeof rawColor === "string" && VALID_COLOR_FAMILIES.has(rawColor)) {
+    return { originalWord, colorFamily: rawColor, method: "synonym" };
+  }
+
+  const normalised = typeof rawColor === "string" ? normalizeColorWord(rawColor) : "";
+  const synonym = CLASSIFIER_COLOR_SYNONYMS[normalised];
+  if (synonym) {
+    return { originalWord, colorFamily: synonym, method: "synonym" };
+  }
+
+  if (isDominantRgb(dominantRgb)) {
+    const observed = rgbToLab(dominantRgb[0], dominantRgb[1], dominantRgb[2]);
+    let nearest: { name: string; distance: number } | undefined;
+    for (const name of VALID_COLOR_FAMILIES) {
+      const centroid = SERVER_FAMILY_CENTROID_HSL[name];
+      if (!centroid) continue;
+      const [r, g, b] = hslToRgb(centroid.h, centroid.s, centroid.l);
+      const distance = labDistance(observed, rgbToLab(r, g, b));
+      if (!nearest || distance < nearest.distance) nearest = { name, distance };
+    }
+    if (nearest && nearest.distance <= CLASSIFIER_COLOR_RGB_MAX_DELTA_E) {
+      return { originalWord, colorFamily: nearest.name, method: "rgb" };
+    }
+  }
+
+  return { originalWord, colorFamily: null, method: "unset" };
+}
+
+const classifierColorResolutionCounts = new Map<string, number>();
+let classifierColorResolutionTotal = 0;
+
+/** Count-only structured diagnostic; never includes an image or account field. */
+export function recordClassifierColorResolution(resolution: ClassifierColorResolutionInfo): void {
+  classifierColorResolutionTotal += 1;
+  const word = resolution.originalWord || "(empty)";
+  const wordCount = (classifierColorResolutionCounts.get(word) ?? 0) + 1;
+  classifierColorResolutionCounts.set(word, wordCount);
+  console.info(JSON.stringify({
+    event: "classifier_colour_resolution",
+    originalWord: word,
+    resolvedColour: resolution.colorFamily ?? "unset",
+    method: resolution.method,
+    count: wordCount,
+    totalCount: classifierColorResolutionTotal,
+  }));
+}
+
+export function getClassifierColorResolutionCounts(): {
+  total: number;
+  byWord: Record<string, number>;
+} {
+  return { total: classifierColorResolutionTotal, byWord: Object.fromEntries(classifierColorResolutionCounts) };
+}
+
 const VALID_FABRICS = new Set<string>([
   "cotton","linen","lace","silk","chiffon","satin","wool","cashmere",
   "knit","denim","leather","suede","velvet","corduroy","tweed","jersey","synthetic",
@@ -524,6 +653,8 @@ export interface ClassificationResult {
   category: ItemCategory | null;
   subType: string | null;
   colorFamily: string | null;
+  /** Internal route telemetry; stripped before sending the response to clients. */
+  colorResolution?: ClassifierColorResolutionInfo;
   accentColor?: string;
   description: string;
   occasionTags: OccasionTag[];
@@ -581,9 +712,8 @@ export function processGeminiResult(parsed: GeminiResult): ClassificationResult 
     ? normalizedSubType
     : null;
 
-  const colorFamily = VALID_COLOR_FAMILIES.has(parsed.colorFamily ?? "")
-    ? parsed.colorFamily!
-    : null;
+  const colorResolution = resolveClassifierColor(parsed.colorFamily, parsed.dominantRgb);
+  const colorFamily = colorResolution.colorFamily;
 
   const accentColor =
     parsed.accentColor && VALID_COLOR_FAMILIES.has(parsed.accentColor)
@@ -670,6 +800,11 @@ export function processGeminiResult(parsed: GeminiResult): ClassificationResult 
     category,
     subType,
     colorFamily,
+    ...(colorResolution.method !== "synonym" ||
+        typeof parsed.colorFamily !== "string" ||
+        !VALID_COLOR_FAMILIES.has(parsed.colorFamily)
+      ? { colorResolution }
+      : {}),
     accentColor,
     description,
     occasionTags,
@@ -783,7 +918,7 @@ interface GeminiResult {
   category?: string;
   subType?: string;
   displayName?: string;
-  colorFamily?: string;
+  colorFamily?: unknown;
   accentColor?: string;
   fabric?: string;
   pattern?: string;
@@ -805,9 +940,7 @@ export function isClassificationResponse(value: unknown): value is GeminiResult 
   if (
     typeof parsed.category !== "string" ||
     typeof parsed.subType !== "string" ||
-    typeof parsed.colorFamily !== "string" ||
-    !VALID_CATEGORIES.has(parsed.category) ||
-    !VALID_COLOR_FAMILIES.has(parsed.colorFamily)
+    !VALID_CATEGORIES.has(parsed.category)
   ) {
     return false;
   }
@@ -829,6 +962,7 @@ function malformedClassifierResponse(res: Response, trace: ClassifierTrace) {
   return res.status(502).json({
     error: "classifier_malformed_response",
     code: "MALFORMED_RESPONSE",
+    retryable: false,
   });
 }
 
@@ -948,7 +1082,9 @@ export async function classifyGarment(req: Request, res: Response) {
     }
 
     trace.setOutcomeCode("OK");
-    return res.json(result);
+    if (result.colorResolution) recordClassifierColorResolution(result.colorResolution);
+    const { colorResolution: _colorResolution, ...clientResult } = result;
+    return res.json(clientResult);
   } catch (err: any) {
     const status = err?.response?.status;
     const isTimeout = err?.code === "ECONNABORTED"
@@ -975,7 +1111,9 @@ export async function classifyGarment(req: Request, res: Response) {
         route: "/api/classify-garment",
         requestId: trace.requestId,
       });
-      return res.status(502).json({ error: "classifier_upstream_failure", code: "PROVIDER_UNAVAILABLE" });
+      return res.status(502).json({
+        error: "classifier_upstream_failure", code: "PROVIDER_UNAVAILABLE", retryable: false,
+      });
     }
     if (isTimeout) {
       trace.setOutcomeCode("REQUEST_TIMEOUT");

@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MULTI_ITEM_PROMPT, validateMultiItemResult } from '../server/classify-multi-item';
 import {
+  CLASSIFIER_COLOR_RGB_MAX_DELTA_E, CLASSIFIER_COLOR_SYNONYMS,
   GEMINI_PROMPT, SERVER_FAMILY_CENTROID_HSL, VALID_COLOR_FAMILIES,
-  isClassificationResponse, processGeminiResult,
+  getClassifierColorResolutionCounts, isClassificationResponse, processGeminiResult,
+  recordClassifierColorResolution, resolveClassifierColor,
 } from '../server/classify-garment';
 import { FAMILY_CENTROID_HSL } from '../constants/colorPerceptual';
 
@@ -70,6 +72,97 @@ for (const colour of ['purple', 'teal', 'mint', 'mustard', 'gold', 'silver', 'kh
   assert.equal(multi?.items[0].classification.colorFamily, colour);
   assert.equal(multi?.items[1].classification.accentColor, colour);
 }
+
+for (const [word, expectedColour] of Object.entries(CLASSIFIER_COLOR_SYNONYMS)) {
+  const resolved = resolveClassifierColor(word);
+  assert.deepEqual(resolved, { originalWord: word, colorFamily: expectedColour, method: 'synonym' },
+    `${word} resolves through the fixed synonym table`);
+  assert.ok(VALID_COLOR_FAMILIES.has(expectedColour), `${word} maps to a picker value`);
+}
+
+const r43 = resolveClassifierColor('sage', [112, 138, 120]);
+assert.deepEqual(r43, { originalWord: 'sage', colorFamily: 'green', method: 'synonym' },
+  'the exact R-43 sage response uses the fixed alias before RGB');
+const rgbFallback = resolveClassifierColor('off-palette sample', [38, 124, 217]);
+assert.equal(rgbFallback.method, 'rgb');
+assert.equal(rgbFallback.colorFamily, 'blue');
+const unresolvedWithoutRgb = resolveClassifierColor('unlisted colour');
+assert.deepEqual(unresolvedWithoutRgb, { originalWord: 'unlisted colour', colorFamily: null, method: 'unset' });
+const unresolvedFarRgb = resolveClassifierColor('unlisted colour', [255, 0, 255]);
+assert.equal(unresolvedFarRgb.method, 'unset');
+assert.equal(unresolvedFarRgb.colorFamily, null);
+assert.equal(CLASSIFIER_COLOR_RGB_MAX_DELTA_E, 25);
+
+const base = { category: 'bottom', subType: 'trousers', colorFamily: 'sage', dominantRgb: [112, 138, 120] };
+assert.equal(isClassificationResponse(base), true, 'a non-picker colour alone does not reject a classification');
+const recovered = processGeminiResult(base as never);
+assert.ok(!('refused' in recovered));
+if (!('refused' in recovered)) {
+  assert.equal(recovered.colorFamily, 'green');
+  assert.equal(recovered.colorResolution?.method, 'synonym');
+}
+assert.equal(isClassificationResponse({ ...base, category: 'not-a-category' }), false,
+  'category validation remains strict');
+assert.equal(isClassificationResponse({ ...base, subType: 'invented-type' }), false,
+  'subtype validation remains strict');
+
+const countsBefore = getClassifierColorResolutionCounts();
+const savedInfo = console.info;
+const emitted: string[] = [];
+console.info = (...args: unknown[]) => { emitted.push(args.join(' ')); };
+try {
+  recordClassifierColorResolution({ originalWord: 'sage', colorFamily: 'green', method: 'synonym' });
+} finally {
+  console.info = savedInfo;
+}
+const countLine = emitted.map(line => {
+  try { return JSON.parse(line); } catch { return null; }
+}).find(value => value?.event === 'classifier_colour_resolution');
+assert.equal(countLine?.originalWord, 'sage');
+assert.equal(countLine?.resolvedColour, 'green');
+assert.equal(countLine?.method, 'synonym');
+assert.equal(typeof countLine?.count, 'number');
+assert.equal('image' in (countLine ?? {}), false);
+assert.equal('account' in (countLine ?? {}), false);
+assert.equal(getClassifierColorResolutionCounts().total, countsBefore.total + 1);
+
+const multiWithOffPaletteColor = validateMultiItemResult({
+  items: ['first', 'second'].map((detectionId, index) => ({
+    detectionId, region: { x: index * 0.5, y: 0, width: 0.4, height: 0.8 },
+    classification: {
+      category: 'bottom', subType: 'trousers', colorFamily: 'sage',
+      dominantRgb: [112, 138, 120], modelConfidence: 0.9,
+    },
+  })),
+  relationship: { type: 'multi_item', confidence: 0.9, memberDetectionIds: ['first', 'second'] },
+});
+assert.ok(multiWithOffPaletteColor, 'multi-item validation keeps valid garments with an off-palette colour');
+assert.equal(multiWithOffPaletteColor?.items[0].classification.colorFamily, 'green');
+const multiWithUnsetColor = validateMultiItemResult({
+  items: ['first', 'second'].map((detectionId, index) => ({
+    detectionId, region: { x: index * 0.5, y: 0, width: 0.4, height: 0.8 },
+    classification: {
+      category: 'bottom', subType: 'trousers', colorFamily: 'unknown custom colour', modelConfidence: 0.9,
+    },
+  })),
+  relationship: { type: 'multi_item', confidence: 0.9, memberDetectionIds: ['first', 'second'] },
+});
+assert.ok(multiWithUnsetColor, 'multi-item validation accepts a classification whose colour must be chosen');
+assert.equal(multiWithUnsetColor?.items[0].classification.colorFamily, null);
+
+const addSource = readFileSync('app/add-item.tsx', 'utf8');
+const bulkSource = readFileSync('app/bulk-review.tsx', 'utf8');
+const multiSource = readFileSync('app/multi-item-review.tsx', 'utf8');
+assert.match(addSource, /Suggestions are a starting point\. Your selections are the authority\./);
+assert.match(addSource, /colorFamily:\s*data\.colorFamily\s*\|\|\s*''/);
+assert.match(bulkSource, /Colour to review/);
+assert.match(bulkSource, /Choose a colour for \$\{missingColourCount\}/);
+assert.doesNotMatch(bulkSource, /colorFamily:\s*c\.colorFamily\s*\|\|\s*'black'/,
+  'bulk upload never invents black when colour is unset');
+assert.match(bulkSource, /confirmedFields: c\.confirmedFields\?\.includes\('printColors'\) \? \['printColors'\] : \[\]/,
+  'a classifier colour remains a suggestion, not an automatically confirmed field');
+assert.match(multiSource, /Suggested colour:/);
+assert.match(multiSource, /Choose a colour for each selected piece before saving/);
 
 for (const distinction of [
   'purple is deeper than lavender',

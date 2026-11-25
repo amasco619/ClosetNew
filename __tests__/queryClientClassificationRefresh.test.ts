@@ -72,6 +72,14 @@ async function main() {
         return true;
       });
     }
+    const nonRetryable = '{"error":"classifier_malformed_response","code":"MALFORMED_RESPONSE","retryable":false}';
+    _testOverrides.fetch = async () => new Response(nonRetryable, { status: 502 });
+    await assert.rejects(authenticatedApiRequest('POST', '/api/classify-garment', {}), (error: any) => {
+      assert(error instanceof ApiRequestError);
+      assert.equal(error.code, 'MALFORMED_RESPONSE');
+      assert.equal(error.retryable, false, 'the explicit server retryability reaches the client failure mapper');
+      return true;
+    });
     _testOverrides.auth.refreshSession = async () => { throw new Error('fixture refresh offline'); };
     _testOverrides.fetch = async () => new Response(authBody, { status: 401 });
     await assert.rejects(authenticatedApiRequest('POST', '/api/classify-garment', {}), (error: any) => {

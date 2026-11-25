@@ -117,8 +117,8 @@ function assertNormalizedItem(item: MultiItemClassificationResult['items'][numbe
     !item || typeof item.detectionId !== 'string' || !item.detectionId ||
     !isRecord(classification) ||
     typeof classification.category !== 'string' || !classification.category ||
-    typeof classification.subType !== 'string' || !classification.subType ||
-    typeof classification.colorFamily !== 'string' || !classification.colorFamily ||
+     typeof classification.subType !== 'string' || !classification.subType ||
+     typeof classification.colorFamily !== 'string' ||
     typeof classification.description !== 'string' ||
     !Array.isArray(classification.occasionTags) ||
     !Array.isArray(classification.seasonTags) ||

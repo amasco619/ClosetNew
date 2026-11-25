@@ -5,7 +5,7 @@ import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import Colors from '@/constants/colors';
 import { wardrobeCategoryLabel } from '@/constants/wardrobeLabels';
-import { useApp } from '@/contexts/AppContext';
+import { colorFamilies, useApp } from '@/contexts/AppContext';
 import { AiProcessingConsent } from '@/components/AiProcessingConsent';
 import { authenticatedApiRequest } from '@/lib/query-client';
 import { getAiProcessingPreference, setAiProcessingPreference } from '@/lib/aiProcessingPreference';
@@ -37,6 +37,7 @@ export default function MultiItemReview() {
   const [inferredRelationship, setInferredRelationship] = useState<B3RelationshipType>('multi_item');
   const [relationshipConfidence, setRelationshipConfidence] = useState<number | undefined>();
   const [sharedAttributes, setSharedAttributes] = useState<Record<string, string>>({});
+  const [editingColourFor, setEditingColourFor] = useState<string | null>(null);
   const [phase, setPhase] = useState<'checking' | 'consent' | 'paused' | 'loading' | 'review' | 'error'>('checking');
   const [error, setError] = useState('');
   const [failure, setFailure] = useState<ClassificationFailurePresentation | null>(null);
@@ -121,6 +122,7 @@ export default function MultiItemReview() {
   const confirmSave = async () => {
     if (savingRef.current || selected.length < 2) return;
     const selectedPieces = pieces.filter(item => selected.includes(item.detectionId));
+    if (selectedPieces.some(item => !item.classification.colorFamily)) return;
     const label = RELATIONSHIPS.find(option => option.type === relationship)?.label ?? relationship;
     const confirmed = await dialog.confirm({
       title: 'Confirm the selected pieces',
@@ -210,6 +212,14 @@ export default function MultiItemReview() {
           <>
             {failure?.kind === 'unreadable' ? (
               <PhotoRefusalNotice onManual={() => router.back()} onRemove={() => router.back()} />
+            ) : failure?.kind === 'manual' ? (
+              <>
+                <Text style={styles.name}>{failure.title}</Text>
+                <Text style={styles.help}>{failure.hint}</Text>
+                <Pressable style={styles.button} onPress={() => router.back()}>
+                  <Text style={styles.buttonText}>{failure.action}</Text>
+                </Pressable>
+              </>
             ) : (
               <>
                 <Text style={styles.name}>{failure?.title ?? error}</Text>
@@ -235,28 +245,72 @@ export default function MultiItemReview() {
         )}
         {phase === 'review' && (
           <>
-            {pieces.map(piece => (
-              <Pressable key={piece.detectionId}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: selected.includes(piece.detectionId) }}
-                onPress={() => setSelected(ids => ids.includes(piece.detectionId)
-                  ? ids.filter(id => id !== piece.detectionId) : [...ids, piece.detectionId])}
-                style={styles.piece}>
-                <GarmentTile
-                  uri={piece.uri}
-                  isCutout={false}
-                  variant="card"
-                  style={styles.photo}
-                  accessibilityLabel={`${piece.classification.subType} garment photo`}
-                />
-                <View style={styles.details}>
-                  <Text style={styles.name}>{piece.classification.description}</Text>
-                  <Text style={styles.help}>{wardrobeCategoryLabel(piece.classification.category, piece.classification.subType)} · {piece.classification.subType === 'stole' ? 'Stole' : piece.classification.subType}</Text>
-                  {piece.uploadError && <Text style={styles.help}>Upload failed: {piece.uploadError}</Text>}
+            <Text style={styles.help}>Colour suggestions are a starting point. Choose or change each colour before saving.</Text>
+            {pieces.map(piece => {
+              const isSelected = selected.includes(piece.detectionId);
+              const colour = piece.classification.colorFamily;
+              const showColourChips = !colour || editingColourFor === piece.detectionId;
+              return (
+                <View key={piece.detectionId} style={styles.pieceWrap}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: isSelected }}
+                    onPress={() => setSelected(ids => ids.includes(piece.detectionId)
+                      ? ids.filter(id => id !== piece.detectionId) : [...ids, piece.detectionId])}
+                    style={styles.piece}>
+                    <GarmentTile
+                      uri={piece.uri}
+                      isCutout={false}
+                      variant="card"
+                      style={styles.photo}
+                      accessibilityLabel={`${piece.classification.subType} garment photo`}
+                    />
+                    <View style={styles.details}>
+                      <Text style={styles.name}>{piece.classification.description}</Text>
+                      <Text style={styles.help}>{wardrobeCategoryLabel(piece.classification.category, piece.classification.subType)} · {piece.classification.subType === 'stole' ? 'Stole' : piece.classification.subType}</Text>
+                      <Text style={styles.help}>{colour ? `Suggested colour: ${wardrobeValueLabel(colour)}` : 'Colour to review'}</Text>
+                      {piece.uploadError && <Text style={styles.help}>Upload failed: {piece.uploadError}</Text>}
+                    </View>
+                    <Text style={styles.name}>{isSelected ? '✓' : '○'}</Text>
+                  </Pressable>
+                  <View style={styles.colourReview}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${colour ? 'Change' : 'Choose'} colour for ${piece.classification.subType}`}
+                      onPress={() => setEditingColourFor(showColourChips && colour ? null : piece.detectionId)}
+                    >
+                      <Text style={styles.colourAction}>{colour ? 'Change colour' : 'Choose colour'}</Text>
+                    </Pressable>
+                    {showColourChips && (
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                        <View style={styles.colourChips}>
+                          {colorFamilies.map(option => (
+                            <Pressable
+                              key={option}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: colour === option }}
+                              onPress={() => {
+                                setPieces(current => current.map(item => item.detectionId === piece.detectionId
+                                  ? {
+                                      ...item,
+                                      classification: { ...item.classification, colorFamily: option },
+                                      fields: { ...item.fields, colorFamily: option },
+                                    }
+                                  : item));
+                                setEditingColourFor(null);
+                              }}
+                              style={[styles.colourChip, colour === option && styles.colourChipSelected]}
+                            >
+                              <Text style={styles.colourChipText}>{wardrobeValueLabel(option)}</Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </ScrollView>
+                    )}
+                  </View>
                 </View>
-                <Text style={styles.name}>{selected.includes(piece.detectionId) ? '✓' : '○'}</Text>
-              </Pressable>
-            ))}
+              );
+            })}
             <Text style={styles.heading}>Relationship</Text>
             {RELATIONSHIPS.map(option => (
               <Pressable key={option.type} accessibilityRole="radio" accessibilityState={{ checked: relationship === option.type }}
@@ -264,11 +318,14 @@ export default function MultiItemReview() {
                 <Text style={styles.name}>{relationship === option.type ? '◉' : '○'} {option.label}</Text>
               </Pressable>
             ))}
-            <Pressable disabled={selected.length < 2 || saving} onPress={confirmSave}
-              style={[styles.button, (selected.length < 2 || saving) && styles.disabled]}>
+            <Pressable disabled={selected.length < 2 || saving || pieces.some(piece => selected.includes(piece.detectionId) && !piece.classification.colorFamily)} onPress={confirmSave}
+              style={[styles.button, (selected.length < 2 || saving || pieces.some(piece => selected.includes(piece.detectionId) && !piece.classification.colorFamily)) && styles.disabled]}>
               <Text style={styles.buttonText}>{saving ? 'Saving…' : `Confirm ${selected.length} pieces and save`}</Text>
             </Pressable>
             {selected.length < 2 && <Text style={styles.help}>A group needs at least two confirmed garments. Use Add Item for a single piece.</Text>}
+            {pieces.some(piece => selected.includes(piece.detectionId) && !piece.classification.colorFamily) && (
+              <Text style={styles.help}>Choose a colour for each selected piece before saving.</Text>
+            )}
           </>
         )}
       </ScrollView>
@@ -293,8 +350,15 @@ const styles = StyleSheet.create({
   heading: { marginTop: 20, marginBottom: 8, fontSize: 18, fontWeight: '600', color: Colors.textPrimary },
   help: { color: Colors.textSecondary, lineHeight: 20, marginTop: 6 },
   piece: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, marginTop: 12, backgroundColor: Colors.white },
+  pieceWrap: { marginTop: 12 },
   photo: { width: 72, height: 72, borderRadius: 8 },
   details: { flex: 1 },
+  colourReview: { paddingHorizontal: 12, paddingBottom: 8, backgroundColor: Colors.white, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
+  colourAction: { color: Colors.sage, fontWeight: '600', paddingVertical: 7 },
+  colourChips: { flexDirection: 'row', gap: 7, paddingBottom: 8 },
+  colourChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, backgroundColor: Colors.background },
+  colourChipSelected: { backgroundColor: Colors.sage },
+  colourChipText: { color: Colors.textPrimary, fontSize: 12 },
   name: { color: Colors.textPrimary, fontWeight: '600' },
   option: { padding: 14, marginTop: 6, borderRadius: 12, backgroundColor: Colors.white },
   button: { marginTop: 24, padding: 16, borderRadius: 12, alignItems: 'center', backgroundColor: Colors.sage },

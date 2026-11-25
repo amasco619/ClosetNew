@@ -357,6 +357,9 @@ export default function BulkItemEditPanel({
 
         {/* ── Color ─────────────────────────────────────────────────────────── */}
         <SectionLabel>Colour</SectionLabel>
+        <Text style={{ color: Colors.textSecondary, fontSize: 12, lineHeight: 17, marginBottom: 8 }}>
+          Suggestions are a starting point. Your selections are the authority.
+        </Text>
         <View style={styles.colorGrid}>
           {colorFamilies.map(cf => (
             <Pressable

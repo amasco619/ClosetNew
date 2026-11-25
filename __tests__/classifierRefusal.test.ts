@@ -48,6 +48,8 @@ async function main() {
   }
   assert.equal(isTransientClassificationError(new Error('image_mime_mismatch')), false);
   assert.equal(isTransientClassificationError(new SyntaxError('Invalid JSON')), true);
+  assert.equal(isTransientClassificationError({ code: 'MALFORMED_RESPONSE', status: 502 }), false);
+  assert.equal(isTransientClassificationError({ code: 'PROVIDER_UNAVAILABLE', status: 502, retryable: false }), false);
   for (const status of [400, 401, 403, 422]) {
     const { item } = await analyse(Object.assign(new Error(`${status}: {"error":"other"}`), { status }));
     assert.equal(item.status, 'error');

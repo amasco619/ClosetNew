@@ -3,6 +3,8 @@ import { ADDITIONAL_FABRICS } from "../constants/fabricOptions";
 import axios from "axios";
 import {
   processGeminiResult,
+  resolveClassifierColor,
+  recordClassifierColorResolution,
   VALID_CATEGORIES,
   VALID_COLOR_FAMILIES,
   VALID_SUBTYPES_BY_CATEGORY,
@@ -123,7 +125,7 @@ export function validateMultiItemResult(value: unknown): MultiItemResult | null 
     // processGeminiResult is deliberately called once per member, including
     // all guardrail and taxonomy checks owned by the single-item classifier.
     const result = processGeminiResult(raw.classification as never);
-    if ("refused" in result || !result.category || !result.subType || !result.colorFamily ||
+    if ("refused" in result || !result.category || !result.subType ||
         !finite(result.modelConfidence) || result.modelConfidence < 0 || result.modelConfidence > 1) return null;
     ids.add(raw.detectionId); regions.add(regionKey);
     clean.push({
@@ -146,9 +148,23 @@ export function validateMultiItemResult(value: unknown): MultiItemResult | null 
         rel.confidence < 0 || rel.confidence > 1 || !Array.isArray(rel.memberDetectionIds) ||
         rel.memberDetectionIds.length !== ids.size || new Set(rel.memberDetectionIds).size !== rel.memberDetectionIds.length ||
         rel.memberDetectionIds.some(id => typeof id !== "string" || !ids.has(id))) return null;
-  const shared = rel.sharedAttributes;
-  if (shared !== undefined && (!own(shared) || Object.keys(shared).some(k => !SHARED_ATTRIBUTES.has(k) || typeof shared[k] !== "string"))) return null;
-  if (shared && Object.entries(shared).some(([key, value]) => {
+  const rawShared = rel.sharedAttributes;
+  if (rawShared !== undefined && !own(rawShared)) return null;
+  const shared: Record<string, string> = {};
+  if (rawShared) {
+    for (const [key, value] of Object.entries(rawShared)) {
+      if (!SHARED_ATTRIBUTES.has(key)) return null;
+      if (key === "colorFamily") {
+        if (typeof value !== "string") continue;
+        const resolved = resolveClassifierColor(value);
+        if (resolved.colorFamily) shared.colorFamily = resolved.colorFamily;
+        continue;
+      }
+      if (typeof value !== "string") return null;
+      shared[key] = value;
+    }
+  }
+  if (Object.entries(shared).some(([key, value]) => {
     if (key === "occasion") return clean.some(item => !item.classification.occasionTags.includes(value as never));
     return clean.some(item => item.classification[key as "colorFamily" | "pattern" | "fabric"] !== value);
   })) return null;
@@ -158,7 +174,7 @@ export function validateMultiItemResult(value: unknown): MultiItemResult | null 
     .filter(id => memberIds.some((member: string) => remap.get(member) === id));
   const relationship = { type: rel.type as GarmentRelationshipType, confidence: rel.confidence,
     memberDetectionIds: mapped,
-    ...(shared && Object.keys(shared).length ? { sharedAttributes: { ...shared } as Record<string, string> } : {}) };
+    ...(Object.keys(shared).length ? { sharedAttributes: { ...shared } } : {}) };
   return {
     schemaVersion: "b1b2-v1", source: { ref: "source-0" },
     items: sorted.map((item, i) => ({ detectionId: `det-${String(i + 1).padStart(3, "0")}`,
@@ -221,6 +237,22 @@ export async function classifyMultiItem(req: Request, res: Response): Promise<vo
         }
         if (own(parsed) && parsed.refused === true) return { kind: "refused" };
         const result = validateMultiItemResult(parsed);
+        if (result) {
+          for (const item of result.items) {
+            if (item.classification.colorResolution) {
+              recordClassifierColorResolution(item.classification.colorResolution);
+            }
+          }
+          const rawSharedColour = own(parsed) && own(parsed.relationship) && own(parsed.relationship.sharedAttributes)
+            ? parsed.relationship.sharedAttributes.colorFamily
+            : undefined;
+          if (typeof rawSharedColour === "string") {
+            const resolution = resolveClassifierColor(rawSharedColour);
+            if (resolution.method !== "synonym" || !VALID_COLOR_FAMILIES.has(rawSharedColour)) {
+              recordClassifierColorResolution(resolution);
+            }
+          }
+        }
         return result
           ? { kind: "success", value: result }
           : { kind: "invalid", code: "MULTI_ITEM_INVALID" };
@@ -228,7 +260,7 @@ export async function classifyMultiItem(req: Request, res: Response): Promise<vo
     });
     if (run.decision.kind === "malformed_json") {
       trace.setOutcomeCode("MALFORMED_RESPONSE");
-      res.status(502).json({ error: "classifier_malformed_response", code: "MALFORMED_RESPONSE" });
+      res.status(502).json({ error: "classifier_malformed_response", code: "MALFORMED_RESPONSE", retryable: false });
       return;
     }
     if (run.decision.kind === "invalid" || run.decision.kind === "refused") {
@@ -237,7 +269,14 @@ export async function classifyMultiItem(req: Request, res: Response): Promise<vo
       return;
     }
     trace.setOutcomeCode("OK");
-    res.json(run.decision.value);
+    const value = run.decision.value;
+    res.json({
+      ...value,
+      items: value.items.map(item => {
+        const { colorResolution: _colorResolution, ...classification } = item.classification;
+        return { ...item, classification: { ...classification, colorFamily: classification.colorFamily ?? "" } };
+      }),
+    });
   } catch (error) {
     const providerStatus = (error as any)?.response?.status;
     let code = "classification_failed";
@@ -275,6 +314,10 @@ export async function classifyMultiItem(req: Request, res: Response): Promise<vo
           : providerStatus === 404 || providerStatus >= 500 || status === 503 || status === 502
             ? "PROVIDER_UNAVAILABLE"
             : undefined;
-    res.status(status).json({ error: code, ...(stableCode ? { code: stableCode } : {}) });
+    res.status(status).json({
+      error: code,
+      ...(stableCode ? { code: stableCode } : {}),
+      ...(providerStatus === 404 ? { retryable: false } : {}),
+    });
   }
 }

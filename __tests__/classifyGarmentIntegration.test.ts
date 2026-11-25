@@ -218,6 +218,55 @@ function buildLimitedApp(): express.Application {
     }
   }
 
+  section("off-palette colour recovers without leaking the model-only resolution metadata");
+  {
+    const savedKey = process.env.GEMINI_API_KEY;
+    const savedPost = axios.post;
+    const savedInfo = console.info;
+    const logs: string[] = [];
+    process.env.GEMINI_API_KEY = "test-key";
+    axios.post = (async () => ({
+      data: {
+        candidates: [{
+          content: {
+            parts: [{
+              text: JSON.stringify({
+                category: "bottom",
+                subType: "trousers",
+                colorFamily: "sage",
+                dominantRgb: [112, 138, 120],
+                modelConfidence: 0.9,
+              }),
+            }],
+          },
+        }],
+      },
+    })) as typeof axios.post;
+    console.info = (...args: unknown[]) => { logs.push(args.join(" ")); };
+    try {
+      const res = await request(buildApp())
+        .post("/api/classify-garment")
+        .send({ imageBase64: "dGVzdA==" });
+      assert(res.status === 200, `off-palette colour response remains a successful classification (got ${res.status})`);
+      assert(res.body.colorFamily === "green", "R-43 sage maps to its editable picker suggestion");
+      assert(!Object.prototype.hasOwnProperty.call(res.body, "colorResolution"),
+        "internal resolution telemetry is not sent to the client");
+      const resolution = logs.map(line => {
+        try { return JSON.parse(line); } catch { return null; }
+      }).find(entry => entry?.event === "classifier_colour_resolution");
+      assert(resolution?.originalWord === "sage" && resolution?.resolvedColour === "green"
+        && resolution?.method === "synonym",
+        "structured resolution log contains only the colour token, result and method");
+      assert(!JSON.stringify(resolution).includes("image") && !JSON.stringify(resolution).includes("account"),
+        "resolution log contains no image or account data");
+    } finally {
+      console.info = savedInfo;
+      axios.post = savedPost;
+      if (savedKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = savedKey;
+    }
+  }
+
   section("classifier failures are safe and machine-distinguishable");
   {
     const savedKey = process.env.GEMINI_API_KEY;
@@ -339,7 +388,8 @@ function buildLimitedApp(): express.Application {
         .send({ imageBase64: "dGVzdA==" });
       assert(malformedResponse.status === 502
         && malformedResponse.body.error === "classifier_malformed_response"
-        && malformedResponse.body.code === "MALFORMED_RESPONSE",
+        && malformedResponse.body.code === "MALFORMED_RESPONSE"
+        && malformedResponse.body.retryable === false,
         "malformed response has a stable machine-readable code");
       assertSafe("malformed response", malformedResponse, malformedSecret);
 

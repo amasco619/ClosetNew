@@ -3,7 +3,7 @@ export const PHOTO_REFUSAL_TITLE = "We couldn't read this photo";
 export const PHOTO_REFUSAL_BODY = 'Try a clearer photo of a single piece, or add its details yourself.';
 
 export type ClassificationFailureKind =
-  | 'network' | 'busy' | 'rate-limit' | 'session' | 'unreadable' | 'consent' | 'generic';
+  | 'network' | 'busy' | 'rate-limit' | 'session' | 'unreadable' | 'consent' | 'manual' | 'generic';
 
 export interface ClassificationFailurePresentation {
   kind: ClassificationFailureKind;
@@ -17,6 +17,7 @@ function errorDetails(error: unknown): {
   code?: string;
   kind?: string;
   retryAfter?: number;
+  retryable?: boolean;
   message?: string;
 } {
   if (!error || typeof error !== 'object') return {};
@@ -27,6 +28,7 @@ function errorDetails(error: unknown): {
     kind: typeof candidate.kind === 'string' ? candidate.kind : undefined,
     retryAfter: typeof candidate.retryAfter === 'number' && Number.isFinite(candidate.retryAfter)
       ? Math.max(1, Math.ceil(candidate.retryAfter)) : undefined,
+    retryable: typeof candidate.retryable === 'boolean' ? candidate.retryable : undefined,
     message: typeof candidate.message === 'string' ? candidate.message : undefined,
   };
 }
@@ -45,8 +47,9 @@ export function isContentGuardrailError(error: unknown): boolean {
 }
 
 export function isTransientClassificationError(error: unknown): boolean {
-  const { status, code, kind } = errorDetails(error);
-  if (['APP_RATE_LIMIT', 'PROVIDER_QUOTA', 'PROVIDER_UNAVAILABLE', 'PROVIDER_TIMEOUT', 'MALFORMED_RESPONSE'].includes(code ?? '')) {
+  const { status, code, kind, retryable } = errorDetails(error);
+  if (retryable === false || code === 'MALFORMED_RESPONSE') return false;
+  if (['APP_RATE_LIMIT', 'PROVIDER_QUOTA', 'PROVIDER_UNAVAILABLE', 'PROVIDER_TIMEOUT'].includes(code ?? '')) {
     return true;
   }
   if (['AUTH_REQUIRED', 'CONSENT_REQUIRED', 'UNREADABLE_PHOTO'].includes(code ?? '')) return false;
@@ -61,7 +64,7 @@ export function classificationFailurePresentation(
   options: { localPreparation?: boolean } = {},
 ): ClassificationFailurePresentation {
   const details = errorDetails(error);
-  const { code, retryAfter } = details;
+  const { code, retryAfter, retryable } = details;
   const stableCode = [
     'APP_RATE_LIMIT', 'AUTH_REQUIRED', 'CONSENT_REQUIRED', 'UNREADABLE_PHOTO',
     'PROVIDER_QUOTA', 'PROVIDER_UNAVAILABLE', 'PROVIDER_TIMEOUT', 'MALFORMED_RESPONSE',
@@ -82,6 +85,14 @@ export function classificationFailurePresentation(
   }
   if (code === 'UNREADABLE_PHOTO' || (!stableCode && (options.localPreparation || kind === 'unreadable' || isContentGuardrailError(error)))) {
     return { kind: 'unreadable', title: PHOTO_REFUSAL_TITLE, hint: PHOTO_REFUSAL_BODY, action: 'Add manually' };
+  }
+  if (code === 'MALFORMED_RESPONSE' || (retryable === false && code !== 'UNREADABLE_PHOTO')) {
+    return {
+      kind: 'manual',
+      title: "We couldn't read this piece automatically.",
+      hint: 'Add the details yourself.',
+      action: 'Add the details yourself',
+    };
   }
   if (code === 'PROVIDER_QUOTA' || code === 'PROVIDER_UNAVAILABLE' ||
       code === 'PROVIDER_TIMEOUT' || code === 'MALFORMED_RESPONSE' ||
