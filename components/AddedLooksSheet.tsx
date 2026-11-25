@@ -81,6 +81,7 @@ export function AddedLooksSheet({
             testID="added-looks-see"
             accessibilityLabel={copy.action}
             label={copy.action}
+            static
             onPress={onSeeLooks}
           />
           <AppButton
@@ -88,6 +89,7 @@ export function AddedLooksSheet({
             accessibilityLabel="Not now"
             label="Not now"
             variant="secondary"
+            static
             onPress={onDismiss}
           />
         </View>

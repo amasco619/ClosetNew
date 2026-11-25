@@ -1475,7 +1475,7 @@ export default function AddItemScreen() {
                   onPress={async () => {
                     if (analysisFailure.kind === 'session') {
                       router.push('/sign-in');
-                      return true;
+                      return false;
                     }
                     if (retryPhotoRef.current) {
                       await retryClassification();
@@ -1484,7 +1484,7 @@ export default function AddItemScreen() {
                     return false;
                   }}
                 />
-                <AppButton label="Add details manually" variant="text" onPress={() => setAnalysisFailure(null)} />
+                <AppButton label="Add details manually" variant="text" static onPress={() => setAnalysisFailure(null)} />
               </View>
             )}
 
@@ -1497,7 +1497,6 @@ export default function AddItemScreen() {
                 {aiPreferenceError && <Text style={styles.aiPausedError}>{aiPreferenceError}</Text>}
                 <AppButton
                   label="Use AI for this photo"
-                  loadingLabel="Checking preference…"
                   variant="secondary"
                   successHoldMs={0}
                   disabled={savingAiPreference || !pendingAiAsset}

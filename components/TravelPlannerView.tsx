@@ -505,6 +505,7 @@ export default function TravelPlannerView({
                             accessibilityLabel={alreadyAssigned ? `Reuse this look, option ${index + 1}` : `Choose this look, option ${index + 1}`}
                             label={alreadyAssigned ? 'Reuse this look' : 'Choose this look'}
                             leadingIcon={<Ionicons name={alreadyAssigned ? 'copy-outline' : 'arrow-forward'} size={16} color={Colors.textOnDark} />}
+                            static
                           />
                         </View>
                       );
@@ -591,6 +592,7 @@ export default function TravelPlannerView({
                   onPress={onSignIn}
                   label="Sign in"
                   trailingIcon={<Ionicons name="arrow-forward" size={17} color={Colors.textOnDark} />}
+                  static
                 />
               )}
               {access === 'not-entitled' && (
@@ -598,6 +600,7 @@ export default function TravelPlannerView({
                   onPress={onUpgrade}
                   label="Explore Amodka Premium"
                   trailingIcon={<Ionicons name="arrow-forward" size={17} color={Colors.textOnDark} />}
+                  static
                 />
               )}
               {retryable && (

@@ -120,7 +120,6 @@ export default function ItemDetailScreen() {
               <View style={{ marginTop: 14, width: '100%' }}>
                 <AppButton
                   label="Try again"
-                  loadingLabel="Trying again…"
                   variant="secondary"
                   onPress={handleRetryLookup}
                 />
@@ -429,8 +428,8 @@ export default function ItemDetailScreen() {
                 </View>
                 <AppButton
                   label="Save"
-                  loadingLabel="Saving…"
-                  successLabel="Saved"
+                  showSuccess={false}
+                  successHoldMs={0}
                   variant="secondary"
                   disabled={savingCorrection}
                   onPress={handleSavePrice}

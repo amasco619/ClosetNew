@@ -308,10 +308,11 @@ function BulkCard({
             accessibilityLabel="Add details for this photo"
             label="Add details"
             variant="text"
+            static
             onPress={() => onManual(item.uri)}
           />
         ) : isRefused || isError ? null : manualReady && activity.waiting ? (
-          <AppButton label="Add manually" variant="secondary" onPress={() => onManual(item.uri)} />
+          <AppButton label="Add manually" variant="secondary" static onPress={() => onManual(item.uri)} />
         ) : (
           <View key="shimmer-info">
             <View style={styles.shimmerTagRow}>
@@ -1121,6 +1122,7 @@ export default function BulkReviewScreen() {
             <AppButton
               label="Back to Add Item"
               variant="secondary"
+              static
               onPress={() => router.back()}
             />
           </View>
@@ -1218,7 +1220,7 @@ export default function BulkReviewScreen() {
                   <Text style={styles.aiConsentCopy}>
                     Sign in to let Amodka identify and prepare these photos for you.
                   </Text>
-                  <AppButton label="Sign in" variant="text" onPress={() => router.push('/sign-in')} />
+                  <AppButton label="Sign in" variant="text" static onPress={() => router.push('/sign-in')} />
                 </View>
               )}
               {!isGuest && !selectionStartedAsGuest && aiPreference !== 'allowed' && (
@@ -1231,7 +1233,6 @@ export default function BulkReviewScreen() {
                   {aiPreference === 'checking' && <ActivityIndicator size="small" color={Colors.secondary} />}
                   <AppButton
                     label={aiPreference === 'unavailable' ? 'Check preference again' : 'Enable AI processing'}
-                    loadingLabel="Checking preference…"
                     variant="secondary"
                     disabled={savingAiPreference || aiPreference === 'checking'}
                     onPress={enableAiForSelectedPhotos}
@@ -1266,9 +1267,10 @@ export default function BulkReviewScreen() {
                       {bgRemaining} of 20 lifetime background removals left
                     </Text>
                     {bgRemaining <= 3 && (
-                      <AppButton
+                        <AppButton
                         label="Upgrade"
                         variant="text"
+                          static
                         onPress={() => router.push('/premium')}
                       />
                     )}

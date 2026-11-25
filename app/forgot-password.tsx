@@ -80,14 +80,7 @@ export default function ForgotPasswordScreen() {
           {'\n\n'}
           Follow the link to set a new password if it arrives.
         </Text>
-        <TouchableOpacity
-          onPress={goToSignIn}
-          activeOpacity={0.82}
-          style={styles.backLink}
-          accessibilityRole="button"
-        >
-          <Text style={styles.backLinkText}>Back to sign in</Text>
-        </TouchableOpacity>
+        <AppButton label="Back to sign in" variant="text" static onPress={goToSignIn} />
       </View>
     )
   }
@@ -215,17 +208,6 @@ const styles = StyleSheet.create({
     color: '#8AA39B',
     lineHeight: 24,
     marginBottom: 32,
-  },
-  backLink: {
-    paddingVertical: 12,
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  backLinkText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#8AA39B',
   },
   fieldBlock: { marginBottom: 24 },
   label: {

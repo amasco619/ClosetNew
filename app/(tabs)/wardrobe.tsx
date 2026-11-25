@@ -108,9 +108,13 @@ export default function WardrobeScreen() {
     }
   };
   const listFooter = wardrobeHasMore ? (
-    <Pressable onPress={handleLoadMore} style={styles.loadMoreButton} disabled={loadingMore}>
-      <Text style={styles.loadMoreText}>{loadingMore ? 'Loading…' : 'Load more items'}</Text>
-    </Pressable>
+    <AppButton
+      label={loadingMore ? 'Loading…' : 'Load more items'}
+      variant="text"
+      static
+      onPress={handleLoadMore}
+      disabled={loadingMore}
+    />
   ) : null;
 
   const renderListItem = ({ item, index }: { item: WardrobeDisplayItem; index: number }) => (
@@ -340,6 +344,7 @@ export default function WardrobeScreen() {
             <AppButton
               label="Add First Item"
               leadingIcon={<Ionicons name="add" size={16} color={Colors.textOnDark} />}
+              static
               onPress={handleAdd}
             />
           )}
@@ -433,8 +438,6 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.secondary + '25',
   },
   hiddenBannerText: { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.secondary, flex: 1 },
-  loadMoreButton: { alignItems: 'center', paddingVertical: 18 },
-  loadMoreText: { color: Colors.secondary, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
 
   // Empty state
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },

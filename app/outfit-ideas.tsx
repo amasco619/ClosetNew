@@ -454,10 +454,10 @@ export default function OutfitIdeasScreen() {
               onSubmitEditing={confirmRename}
             />
             <View style={styles.modalActionsRow}>
-              <AppButton label="Reset" variant="text" onPress={resetRename} />
+              <AppButton label="Reset" variant="text" static onPress={resetRename} />
               <View style={{ flex: 1 }} />
-              <AppButton label="Cancel" variant="secondary" onPress={closeRename} />
-              <AppButton label="Save" onPress={confirmRename} />
+              <AppButton label="Cancel" variant="secondary" static onPress={closeRename} />
+              <AppButton label="Save" static onPress={confirmRename} />
             </View>
           </View>
         </KeyboardAvoidingView>

@@ -237,6 +237,7 @@ export default function WearLogScreen() {
           <AppButton
             label="Browse Outfits"
             leadingIcon={<Ionicons name="sparkles-outline" size={16} color={Colors.textOnDark} />}
+            static
             onPress={() => router.push('/(tabs)/outfits')}
           />
         </View>

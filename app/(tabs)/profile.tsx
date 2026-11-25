@@ -373,6 +373,7 @@ export default function ProfileScreen() {
             <AppButton
               label="Upgrade to Premium"
               variant="primaryOnDark"
+              static
               onPress={() => {
                 if (isGuest) {
                   dialog.alert(

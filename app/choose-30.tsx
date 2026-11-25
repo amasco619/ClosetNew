@@ -170,7 +170,7 @@ export default function ChooseThirtyScreen() {
       <View style={{ marginHorizontal: 20, marginTop: 10, marginBottom: 16 }}>
         <AppButton
           label="Save selection"
-          loadingLabel="Saving…"
+          showSuccess={false}
           onPress={handleSave}
           disabled={saving || loading || !dataComplete || validSelectedIds.length !== Math.min(30, wardrobeTotalCount)}
           successHoldMs={0}

@@ -216,6 +216,7 @@ export default function OccasionPlanner({
                 onPress={onSignIn}
                 label="Sign in"
                 trailingIcon={<Ionicons name="arrow-forward" size={17} color={Colors.textOnDark} />}
+                static
               />
             )}
             {access === 'not-entitled' && (
@@ -224,6 +225,7 @@ export default function OccasionPlanner({
                 onPress={onUpgrade}
                 label="Explore Amodka Premium"
                 trailingIcon={<Ionicons name="arrow-forward" size={17} color={Colors.textOnDark} />}
+                static
               />
             )}
             {access === 'unavailable' && (
@@ -239,6 +241,7 @@ export default function OccasionPlanner({
                 onPress={onClose}
                 label="Not now"
                 variant="secondary"
+                static
               />
             )}
           </View>

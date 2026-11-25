@@ -18,8 +18,8 @@ export function PhotoRefusalNotice({
     <View style={styles.notice} accessibilityLiveRegion="polite" testID="photo-refusal-notice">
       <Text style={styles.title} accessibilityRole="header">{title}</Text>
       <Text style={styles.body}>{PHOTO_REFUSAL_BODY}</Text>
-      <AppButton label="Add manually" onPress={onManual} />
-      <AppButton label={secondaryLabel} variant="secondary" onPress={onRemove} />
+      <AppButton label="Add manually" static onPress={onManual} />
+      <AppButton label={secondaryLabel} variant="secondary" static onPress={onRemove} />
     </View>
   );
 }

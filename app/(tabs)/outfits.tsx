@@ -1008,6 +1008,7 @@ export default function OutfitsScreen() {
             accessibilityLabel="Plan an occasion or a travel capsule"
             label="Plan an occasion or a travel capsule"
             variant="text"
+            static
             onPress={openPlanner}
           />
         </View>
@@ -1341,6 +1342,7 @@ export default function OutfitsScreen() {
               accessibilityLabel="Add clothing item"
               label="Add clothing item"
               leadingIcon={<Ionicons name="add" size={16} color={Colors.textOnDark} />}
+              static
               onPress={() => router.push('/add-item')}
             />
           </Animated.View>
@@ -1394,6 +1396,7 @@ export default function OutfitsScreen() {
                           accessibilityLabel="Unlock with Premium"
                           label="Unlock with Premium"
                           variant="primaryOnDark"
+                          static
                           onPress={() => router.push('/premium')}
                         />
                       </View>

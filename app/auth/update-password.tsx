@@ -117,6 +117,7 @@ export default function UpdatePasswordScreen() {
         </Text>
         <AppButton
           label="Go to my wardrobe"
+          static
           onPress={() => router.replace('/(tabs)')}
           testID="password-updated-wardrobe"
         />
@@ -140,6 +141,7 @@ export default function UpdatePasswordScreen() {
             <AppButton
               label="Request another link"
               variant="text"
+              static
               onPress={requestAnotherLink}
               testID="password-request-another-link"
             />

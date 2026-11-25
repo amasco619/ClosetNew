@@ -61,7 +61,7 @@ export interface CheckMyLookSheetProps {
   onClose(): void;
   onCheck(request: CheckLookRequest): void | Promise<void>;
   onSavePrintColours(itemId: string, colours: string[]): Promise<void>;
-  onRetryMembership(): void;
+  onRetryMembership(): void | Promise<void>;
   onUpgrade(): void;
   onClearResult(): void;
   coOrdOwnerId?: string;
@@ -763,7 +763,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
       brief, ...(Object.keys(garmentFacts).length ? { garmentFacts } : {}),
     };
     setLastRequest(request);
-    props.onCheck(request);
+    return props.onCheck(request);
   };
 
   const renderedJudgeQuestion = () => {
@@ -826,12 +826,15 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
           ))}
         </View>
         {fact === 'announced_colours' && announcedColours?.kind === 'colours' && (
-          <Pressable testID="check-my-look-answer-colours-confirm" accessibilityRole="button"
+          <AppButton
+            testID="check-my-look-answer-colours-confirm"
+            label="Check with these colours"
+            variant="secondary"
+            showSuccess={false}
+            successHoldMs={0}
             disabled={props.checking || announcedColours.values.length === 0}
             onPress={() => answerJudgeQuestion(fact, 'colours', undefined, announcedColours.values)}
-            style={styles.retryButton}>
-            <Text style={styles.retryText}>Check with these colours</Text>
-          </Pressable>
+          />
         )}
         {(fact === 'hem_position' || fact === 'sleeve_lining' ||
           fact === 'sleeve_length' || fact === 'back_strap_coverage') && targets.map(item => (
@@ -880,16 +883,16 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
         {fact === 'print_colours' && (
           <>
             {printColourSaveError && <Text style={styles.helper}>The print colours were not saved. Please try again.</Text>}
-            <Pressable
+            <AppButton
               testID="check-my-look-save-print-colours"
-              accessibilityRole="button"
+              label="Save colours and check"
+              loadingLabel="Saving…"
+              showSuccess={false}
+              successHoldMs={0}
               disabled={props.checking || savingPrintColours || !targets.length ||
                 targets.some(item => !printColourAnswers[item.id]?.answered)}
-              onPress={() => { void savePrintColourAnswers(); }}
-              style={styles.retryButton}
-            >
-              <Text style={styles.retryText}>{savingPrintColours ? 'Saving…' : 'Save colours and check'}</Text>
-            </Pressable>
+              onPress={savePrintColourAnswers}
+            />
           </>
         )}
       </View>
@@ -1145,19 +1148,17 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   <Text style={styles.noticeText}>
                     Confirmed set membership could not be checked. Retry before reviewing this look.
                   </Text>
-                  <Pressable
+                  <AppButton
                     testID="check-my-look-membership-retry"
-                    accessibilityRole="button"
                     accessibilityLabel="Retry set membership check"
-                    accessibilityState={{ disabled: props.membershipLoading, busy: props.membershipLoading }}
+                    label={props.membershipLoading ? 'Checking…' : 'Try again'}
+                    loadingLabel="Checking…"
+                    variant="text"
+                    showSuccess={false}
+                    successHoldMs={0}
                     disabled={props.membershipLoading}
                     onPress={props.onRetryMembership}
-                    style={styles.retryButton}
-                  >
-                    <Text style={styles.retryText}>
-                      {props.membershipLoading ? 'Checking…' : 'Try again'}
-                    </Text>
-                  </Pressable>
+                  />
                 </View>
               )}
               {props.allowanceLoading && (
@@ -1169,10 +1170,15 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               {props.error && (
                 <View testID="check-my-look-error" accessibilityLiveRegion="polite" style={styles.notice}>
                   <Text style={styles.noticeText}>{props.error}</Text>
-                  <Pressable testID="check-my-look-retry" accessibilityRole="button"
-                    disabled={checkDisabled} onPress={submit} style={styles.retryButton}>
-                    <Text style={styles.retryText}>Try again</Text>
-                  </Pressable>
+                  <AppButton
+                    testID="check-my-look-retry"
+                    label="Try again"
+                    variant="text"
+                    showSuccess={false}
+                    successHoldMs={0}
+                    disabled={checkDisabled}
+                    onPress={submit}
+                  />
                 </View>
               )}
               {props.result && (props.result.tier === 'free' || props.isPremium) && (
@@ -1432,8 +1438,6 @@ const styles = StyleSheet.create({
   validationNote: { marginBottom: 10, color: Colors.warning, fontFamily: 'Inter_500Medium', fontSize: 12, lineHeight: 18 },
   notice: { padding: 12, marginBottom: 12, borderRadius: 13, backgroundColor: Colors.garmentStudioTop },
   noticeText: { color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
-  retryButton: { alignSelf: 'flex-start', minHeight: 38, justifyContent: 'center', paddingHorizontal: 4 },
-  retryText: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
   resultCard: { padding: 16, marginTop: 3, marginBottom: 15, borderRadius: 18, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.cardBackground },
   resultEyebrow: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' },
   verdict: { marginTop: 4, marginBottom: 8, fontFamily: 'Georgia', fontSize: 29, lineHeight: 35 },

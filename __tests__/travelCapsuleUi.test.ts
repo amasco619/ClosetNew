@@ -69,6 +69,7 @@ const fixture = {
 Object.assign(globalThis, { __travelUi: fixture, IS_REACT_ACT_ENVIRONMENT: true });
 const mocks: Record<string, string> = {
   '@/components/GarmentTile': `import React from 'react';export const GarmentTile=({uri,...props})=>React.createElement('Image',{...props,source:{uri}});`,
+  '@/components/AppButton': `import React from 'react';export const AppButton=props=>React.createElement('AppButton',{...props,accessibilityRole:'button'},props.label);`,
   'react-native': `import React from 'react';const host=n=>({children,...p})=>React.createElement(n,p,children);
     export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),Image=host('Image'),
     ScrollView=host('ScrollView'),Modal=host('Modal');export const StyleSheet={create:s=>s};
@@ -106,8 +107,12 @@ async function main() {
   const element = () => React.createElement(Screen, { onClose });
   const mount = () => React.act(async () => { screen = renderer.create(element()); });
   const render = () => React.act(async () => { screen.update(element()); });
-  const ids = (id: string) => screen.root.findAllByType('Pressable').filter(node => node.props.testID === id);
-  const text = (value: string) => screen.root.findAllByType('Text').some(node => words(node).includes(value));
+  const ids = (id: string) => screen.root.findAllByType('Pressable')
+    .concat(screen.root.findAllByType('AppButton'))
+    .filter(node => node.props.testID === id);
+  const text = (value: string) => screen.root.findAllByType('Text')
+    .concat(screen.root.findAllByType('AppButton'))
+    .some(node => words(node).includes(value));
   const click = (id: string) => React.act(async () => {
     const node = ids(id)[0]; assert.ok(node, `missing ${id}`);
     assert.notEqual(node.props.disabled, true); (node.props.onPress as () => void)();

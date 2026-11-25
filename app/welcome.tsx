@@ -96,6 +96,7 @@ export default function WelcomeScreen() {
               subLabel="No account required"
               leadingIcon={<Ionicons name="sparkles-outline" size={19} color={UI_COLORS.ink} />}
               variant="primaryOnDark"
+              static
               onPress={handleGetStarted}
             />
           </Animated.View>
@@ -105,6 +106,7 @@ export default function WelcomeScreen() {
               leadingIcon={<Ionicons name="person-outline" size={19} color={UI_COLORS.ivory} />}
               variant="secondary"
               onDark
+              static
               onPress={handleSignIn}
             />
           </Animated.View>

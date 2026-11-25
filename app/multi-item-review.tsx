@@ -205,8 +205,8 @@ export default function MultiItemReview() {
         {phase === 'paused' && (
           <>
             <Text style={styles.help}>{error || 'AI processing is paused. This photo has not been sent.'}</Text>
-            <AppButton label="Continue in manual entry" variant="secondary" onPress={() => router.back()} />
-            <AppButton label="Use AI for this photo" onPress={() => setPhase('consent')} />
+            <AppButton label="Continue in manual entry" variant="secondary" static onPress={() => router.back()} />
+            <AppButton label="Use AI for this photo" static onPress={() => setPhase('consent')} />
           </>
         )}
         {phase === 'error' && (
@@ -218,7 +218,7 @@ export default function MultiItemReview() {
                 <Text style={styles.name}>{failure?.title ?? error}</Text>
                 {failure?.hint ? <Text style={styles.help}>{failure.hint}</Text> : null}
                 {failure && (
-                  <AppButton variant="primary" label={failure.action} onPress={() => {
+                  <AppButton variant="primary" static label={failure.action} onPress={() => {
                     if (failure.kind === 'session') {
                       router.push('/sign-in');
                       return;
@@ -231,7 +231,7 @@ export default function MultiItemReview() {
                 )}
               </>
             )}
-            <AppButton label="Return to Add Item" variant="text" onPress={() => router.back()} />
+            <AppButton label="Return to Add Item" variant="text" static onPress={() => router.back()} />
           </>
         )}
         {phase === 'review' && (

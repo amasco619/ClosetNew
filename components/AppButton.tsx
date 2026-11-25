@@ -164,6 +164,8 @@ export function AppButton({
     }
 
     if (status === "loading" && threadRunning && !reducedMotion) {
+      // Reanimated SharedValue mutation starts the visible thread animation.
+      // eslint-disable-next-line react-hooks/immutability
       needleProgress.value = 0;
       needleProgress.value = withRepeat(
         withTiming(1, { duration: UI_MOTION.durations.threadLoop, easing: Easing.linear }),
@@ -176,6 +178,8 @@ export function AppButton({
     cancelAnimation(needleProgress);
     cancelAnimation(fillProgress);
     if (status === "loading" && threadRunning && reducedMotion) {
+      // Reanimated SharedValue mutation starts the reduced-motion progress animation.
+      // eslint-disable-next-line react-hooks/immutability
       fillProgress.value = 0;
       fillProgress.value = withRepeat(
         withTiming(1, { duration: UI_MOTION.durations.threadLoop, easing: Easing.linear }),
@@ -197,6 +201,8 @@ export function AppButton({
   }, [reducedMotion, status, stitchVisible, threadRunning]);
 
   useEffect(() => {
+    // Reanimated SharedValue mutation drives the button-label animation.
+    // eslint-disable-next-line react-hooks/immutability
     labelLift.value = withTiming(
       status === "loading" && stitchVisible && !reducedMotion ? -5 : 0,
       { duration: UI_MOTION.durations.standard, easing: Easing.out(Easing.cubic) },
@@ -211,6 +217,8 @@ export function AppButton({
       resetAfterError();
       return;
     }
+    // Reanimated SharedValue mutation drives the error feedback animation.
+    // eslint-disable-next-line react-hooks/immutability
     shakeX.value = withSequence(
       withTiming(-4, { duration: 50 }),
       withTiming(4, { duration: 50 }),
@@ -351,7 +359,7 @@ export function AppButton({
       if (!mounted.current) return;
       setThreadRunning(false);
       setStatus("error");
-      AccessibilityInfo.announceForAccessibility("Something went wrong");
+      AccessibilityInfo.announceForAccessibility(accessibilityLabel ?? label);
       onError?.(error);
       if (stitchWasShown.current) {
         await wait(Math.max(0, STITCH_MINIMUM_MS - (Date.now() - stitchShownAt.current)));
@@ -363,9 +371,12 @@ export function AppButton({
       if (errorAnimationDone.current) locked.current = false;
       return;
     }
+    // Reanimated SharedValues are stable for this component's lifetime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     clearTimer,
     disabled,
+    accessibilityLabel,
     label,
     onDone,
     onError,
@@ -377,8 +388,6 @@ export function AppButton({
     variant,
     showSuccess,
     wait,
-    // Reanimated SharedValues are stable for this component's lifetime.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   ]);
 
   const variantStyle = onDark && variant === "secondary"
@@ -398,7 +407,7 @@ export function AppButton({
       ? successLabel ?? label
       : label;
   const hasStitch = stitchVisible && !staticMode && STITCHED_VARIANTS.has(variant);
-  const pressDisabled = disabled || status === "loading" || locked.current;
+  const pressDisabled = disabled || status === "loading";
 
   return (
     <Animated.View style={[styles.animatedRoot, pressAnimatedStyle]}>

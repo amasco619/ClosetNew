@@ -426,14 +426,13 @@ export default function SignInScreen() {
 
           {/* Forgot password */}
           {isSignIn && (
-            <TouchableOpacity
+            <AppButton
+              label="Forgot password?"
+              variant="text"
+              onDark
+              static
               onPress={() => router.push('/forgot-password')}
-              activeOpacity={0.82}
-              style={styles.forgotBtn}
-              accessibilityRole="button"
-            >
-              <Text style={styles.forgotText}>Forgot password?</Text>
-            </TouchableOpacity>
+            />
           )}
           <LegalLinks tone="light" />
 
@@ -641,16 +640,5 @@ const styles = StyleSheet.create({
   submitContainer: {
     marginTop: 4,
     marginBottom: 4,
-  },
-  forgotBtn: {
-    alignSelf: 'center',
-    paddingVertical: 14,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  forgotText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: Colors.sage,
   },
 })

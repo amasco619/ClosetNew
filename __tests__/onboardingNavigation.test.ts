@@ -79,6 +79,14 @@ const modules: Record<string, string> = {
   `,
   'react-native-safe-area-context': `export const useSafeAreaInsets = () => ({ top: 10, bottom: 10, left: 0, right: 0 })`,
   '@expo/vector-icons': `export const Ionicons = () => null`,
+  '@/components/AppButton': `
+    import React from 'react'
+    export const AppButton = props => React.createElement(
+      'AppButton',
+      { ...props, accessibilityRole: 'button', accessibilityLabel: props.accessibilityLabel || props.label },
+      props.label,
+    )
+  `,
   '@/contexts/AppContext': `
     const m = globalThis.__onboardingNavigationMocks
     export const useApp = () => m.app
@@ -219,7 +227,7 @@ function words(node: Node | string): string {
 }
 
 function pressableWithText(tree: MountedTree, text: string): Node {
-  const pressables = tree.root.findAllByType('Pressable');
+  const pressables = tree.root.findAllByType('Pressable').concat(tree.root.findAllByType('AppButton'));
   const found = pressables.find(node => words(node).trim() === text) ??
     pressables.find(node => words(node).includes(text));
   assert.ok(found, `button "${text}" is rendered`);
@@ -346,7 +354,7 @@ async function main() {
       await React.act(async () => pressableWithText(resumed, 'Romantic').props.onPress());
     }
 
-    while (!resumed.root.findAllByType('Text').some(node => words(node).trim() === 'Get Started')) {
+    while (!resumed.root.findAllByType('AppButton').some(node => words(node).trim() === 'Get Started')) {
       await React.act(async () => pressableWithText(resumed, 'Continue').props.onPress());
     }
     await React.act(async () => pressableWithText(resumed, 'Get Started').props.onPress());

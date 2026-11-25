@@ -188,7 +188,7 @@ export default function BlueprintScreen() {
                 </Text>
               </View>
             </View>
-            <AppButton label="Upgrade" variant="text" onPress={() => router.push('/premium')} />
+            <AppButton label="Upgrade" variant="text" static onPress={() => router.push('/premium')} />
           </Animated.View>
         )}
 
