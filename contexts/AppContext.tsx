@@ -1662,6 +1662,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.wearHistory, JSON.stringify(updated));
       if (currentUserIdRef.current) {
         insertWearLog({
+          id: entry.id,
           user_id: currentUserIdRef.current,
           outfit_fingerprint: fp,
           item_ids: itemIds,

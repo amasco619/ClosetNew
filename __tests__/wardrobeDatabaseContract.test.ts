@@ -49,6 +49,19 @@ assert.match(source, /\.order\('created_at', \{ ascending: false \}\)[\s\S]*\.or
 assert.match(source, /\.select\('id', \{ count: 'exact', head: true \}\)/);
 assert.match(source, /from\('wardrobe_free_selections'\)[\s\S]*select\('item_id'\)/);
 assert.doesNotMatch(source, /@amodka_item_ids/);
+const wearInsertStart = source.indexOf('export async function insertWearLog(');
+const wearInsertEnd = source.indexOf('export async function getWearLogs(', wearInsertStart);
+const wearInsert = source.slice(wearInsertStart, wearInsertEnd);
+assert.match(wearInsert, /id: string/);
+assert.match(wearInsert, /\.from\('wear_logs'\)\.insert\(entry\)/);
+const wearDeleteStart = context.indexOf('const undoWear =');
+const wearDeleteEnd = context.indexOf('const todaysWear =', wearDeleteStart);
+const wearDelete = context.slice(wearDeleteStart, wearDeleteEnd);
+assert.match(wearDelete, /deleteWearLog\(currentUserIdRef\.current, entryId\)/);
+const wearLogStart = context.indexOf('const logWear =');
+const wearLogEnd = context.indexOf('const undoWear =', wearLogStart);
+const wearLog = context.slice(wearLogStart, wearLogEnd);
+assert.match(wearLog, /const entry: WearEntry = \{\s*id: Crypto\.randomUUID\(\),[\s\S]*insertWearLog\(\{\s*id: entry\.id,/);
 const selectedRowsStart = source.indexOf('export async function getSelectedWardrobeItems');
 const selectedRowsEnd = source.indexOf('export async function setFreeWardrobeSelection', selectedRowsStart);
 const selectedRows = source.slice(selectedRowsStart, selectedRowsEnd);
@@ -134,4 +147,4 @@ assert.match(replaceBlock, /id: item\.id,[\s\S]*createdAt: item\.createdAt/);
 assert.match(replaceBlock, /await AsyncStorage\.setItem\(STORAGE_KEYS\.wardrobe, JSON\.stringify\(nextItems\)\)/);
 assert.doesNotMatch(replaceBlock, /updateWardrobePagination|setFreeSelectedItemIds|insertWardrobeItem/);
 
-console.log('Wardrobe DB migration contract source checks passed.');
+console.log('Wardrobe DB and wear-log persistence contract source checks passed.');

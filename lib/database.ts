@@ -467,6 +467,7 @@ export async function bulkUpsertSlotStatuses(
 // ══ WEAR LOGS ════════════════════════════════════════════════════════════════
 
 export async function insertWearLog(entry: {
+  id: string
   user_id: string
   outfit_fingerprint: string
   item_ids: string[]
