@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   KeyboardAvoidingView, ScrollView, Platform, ActivityIndicator,
@@ -15,9 +15,10 @@ import {
 import { supabase } from '../../lib/supabase'
 import { prepareRecoverySession } from '../../lib/emailRecovery'
 import { dismissAllIfPossible } from '../../lib/navigation'
-import { AppButton } from '@/components/AppButton'
+import { AppButton, type AppButtonHandle } from '@/components/AppButton'
 
 export default function UpdatePasswordScreen() {
+  const submitButton = useRef<AppButtonHandle>(null)
   const callback = useLocalSearchParams<{
     code?: string
     type?: string
@@ -221,7 +222,7 @@ export default function UpdatePasswordScreen() {
               secureTextEntry={!showConfirm}
               autoCapitalize="none"
               returnKeyType="done"
-              onSubmitEditing={handleSubmit}
+              onSubmitEditing={() => submitButton.current?.press()}
               placeholderTextColor="#8AA39B"
             />
             <TouchableOpacity
@@ -246,6 +247,7 @@ export default function UpdatePasswordScreen() {
 
         <AppButton
           testID="update-password-submit"
+          actionRef={submitButton}
           label="Update password"
           loadingLabel="Resetting…"
           successLabel="Password updated"

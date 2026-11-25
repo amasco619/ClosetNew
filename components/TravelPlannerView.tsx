@@ -22,6 +22,7 @@ import {
 } from '@/lib/travelCapsule';
 import type { WardrobeItem } from '@/constants/types';
 import { GarmentTile } from '@/components/GarmentTile';
+import { AppButton } from '@/components/AppButton';
 
 const ESSENTIALS = ['Passport/travel documents', 'Chargers', 'Toiletries'] as const;
 
@@ -342,22 +343,17 @@ export default function TravelPlannerView({
                           );
                         })}
                       </View>
-                      <Pressable
+                      <AppButton
                         testID={`travel-add-${day}`}
                         onPress={() => addActivity(day)}
                         disabled={slots.length >= 28}
-                        accessibilityRole="button"
                         accessibilityLabel={`Add ${TRAVEL_ACTIVITIES.find((option) => option.id === activity)?.label ?? 'activity'} to day ${day}`}
-                        accessibilityState={{ disabled: slots.length >= 28 }}
-                        style={({ pressed }) => [
-                          styles.addButton,
-                          slots.length >= 28 && styles.disabledButton,
-                          pressed && slots.length < 28 && styles.pressed,
-                        ]}
-                      >
-                        <Ionicons name="add-circle-outline" size={18} color={slots.length >= 28 ? Colors.textLight : Colors.primary} />
-                        <Text style={[styles.addButtonText, slots.length >= 28 && styles.disabledText]}>Add activity</Text>
-                      </Pressable>
+                        label="Add activity"
+                        variant="secondary"
+                        size="compact"
+                        buttonStyle={styles.addActivityButton}
+                        leadingAccessory={<Ionicons name="add-circle-outline" size={18} color={slots.length >= 28 ? Colors.textLight : Colors.primary} />}
+                      />
 
                       {daySlots.map((slot) => {
                         const current = selectedSlotId === slot.id;
@@ -414,39 +410,39 @@ export default function TravelPlannerView({
                                   <Text key={index} style={styles.disclosure}>{disclosure}</Text>
                                 ))}
                                 <View style={styles.slotActions}>
-                                  <Pressable
+                                  <AppButton
                                     testID={`travel-clear-${slot.id}`}
                                     onPress={() => onClearSlot(slot.id)}
-                                    accessibilityRole="button"
                                     accessibilityLabel={`Clear look from day ${day}, ${activityLabel}`}
-                                    style={({ pressed }) => [styles.textAction, pressed && styles.pressed]}
-                                  >
-                                    <Text style={styles.textActionLabel}>Clear look</Text>
-                                  </Pressable>
-                                  <Pressable
+                                    label="Clear look"
+                                    variant="text"
+                                    size="compact"
+                                    buttonStyle={styles.textActionButton}
+                                  />
+                                  <AppButton
                                     testID={`travel-remove-${slot.id}`}
                                     onPress={() => onRemoveSlot(slot.id)}
-                                    accessibilityRole="button"
                                     accessibilityLabel={`Remove ${activityLabel} from day ${day}`}
-                                    style={({ pressed }) => [styles.textAction, pressed && styles.pressed]}
-                                  >
-                                    <Ionicons name="trash-outline" size={15} color={Colors.error} />
-                                    <Text style={styles.removeLabel}>Remove</Text>
-                                  </Pressable>
+                                    label="Remove"
+                                    variant="destructive"
+                                    size="compact"
+                                    buttonStyle={styles.textActionButton}
+                                    leadingAccessory={<Ionicons name="trash-outline" size={15} color={Colors.error} />}
+                                  />
                                 </View>
                               </>
                             )}
                             {!slot.look && (
-                              <Pressable
+                              <AppButton
                                 testID={`travel-remove-${slot.id}`}
                                 onPress={() => onRemoveSlot(slot.id)}
-                                accessibilityRole="button"
                                 accessibilityLabel={`Remove ${activityLabel} from day ${day}`}
-                                style={({ pressed }) => [styles.removeEmpty, pressed && styles.pressed]}
-                              >
-                                <Ionicons name="trash-outline" size={15} color={Colors.error} />
-                                <Text style={styles.removeLabel}>Remove activity</Text>
-                              </Pressable>
+                                label="Remove activity"
+                                variant="destructive"
+                                size="compact"
+                                buttonStyle={styles.removeActivityButton}
+                                leadingAccessory={<Ionicons name="trash-outline" size={15} color={Colors.error} />}
+                              />
                             )}
                           </View>
                         );
@@ -498,16 +494,16 @@ export default function TravelPlannerView({
                           {look.disclosures.map((disclosure, disclosureIndex) => (
                             <Text key={`${disclosureIndex}-${disclosure}`} style={styles.disclosure}>{disclosure}</Text>
                           ))}
-                          <Pressable
+                          <AppButton
                             testID={`travel-choice-${index}`}
                             onPress={() => onAssign(look.key, alreadyAssigned)}
-                            accessibilityRole="button"
+                            label={alreadyAssigned ? 'Reuse this look' : 'Choose this look'}
+                            variant="primary"
+                            size="compact"
                             accessibilityLabel={alreadyAssigned ? `Reuse this look, option ${index + 1}` : `Choose this look, option ${index + 1}`}
-                            style={({ pressed }) => [styles.chooseButton, pressed && styles.primaryPressed]}
-                          >
-                            <Text style={styles.chooseButtonText}>{alreadyAssigned ? 'Reuse this look' : 'Choose this look'}</Text>
-                            <Ionicons name={alreadyAssigned ? 'copy-outline' : 'arrow-forward'} size={16} color={Colors.white} />
-                          </Pressable>
+                            buttonStyle={styles.appChooseButton}
+                            trailingAccessory={<Ionicons name={alreadyAssigned ? 'copy-outline' : 'arrow-forward'} size={16} color={Colors.white} />}
+                          />
                         </View>
                       );
                     })}
@@ -589,14 +585,14 @@ export default function TravelPlannerView({
           {gated && (
             <View style={styles.footer}>
               {access === 'sign-in' && (
-                <Pressable
+                <AppButton
                   onPress={onSignIn}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
-                >
-                  <Text style={styles.primaryText}>Sign in</Text>
-                  <Ionicons name="arrow-forward" size={17} color={Colors.white} />
-                </Pressable>
+                  label="Sign in"
+                  variant="primary"
+                  size="compact"
+                  buttonStyle={styles.appPrimaryButton}
+                  trailingAccessory={<Ionicons name="arrow-forward" size={17} color={Colors.white} />}
+                />
               )}
               {access === 'not-entitled' && (
                 <Pressable
@@ -609,15 +605,15 @@ export default function TravelPlannerView({
                 </Pressable>
               )}
               {retryable && (
-                <Pressable
+                <AppButton
                   testID="travel-retry"
                   onPress={onRetry}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
-                >
-                  <Text style={styles.primaryText}>{access === 'not-entitled' ? 'Check access again' : 'Try again'}</Text>
-                  <Ionicons name="refresh-outline" size={17} color={Colors.white} />
-                </Pressable>
+                  label={access === 'not-entitled' ? 'Check access again' : 'Try again'}
+                  variant="primary"
+                  size="compact"
+                  buttonStyle={styles.appPrimaryButton}
+                  trailingAccessory={<Ionicons name="refresh-outline" size={17} color={Colors.white} />}
+                />
               )}
             </View>
           )}
@@ -699,11 +695,7 @@ const styles = StyleSheet.create({
   activityChipSelected: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   activityText: { fontFamily: 'Inter_500Medium', fontSize: rs(11), color: Colors.textSecondary },
   activityTextSelected: { color: Colors.white },
-  addButton: {
-    minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-    borderRadius: 13, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.secondary, backgroundColor: Colors.secondary + '12',
-  },
-  addButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(12), color: Colors.primary },
+  addActivityButton: { width: '100%', height: 44, minHeight: 44, borderRadius: 16 },
   slotCard: { padding: 11, borderRadius: 16, backgroundColor: Colors.cardBackground, borderWidth: 1, borderColor: Colors.border },
   slotCardSelected: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '0D' },
   slotTop: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -717,19 +709,13 @@ const styles = StyleSheet.create({
   photoPlaceholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.background },
   garmentName: { width: '100%', textAlign: 'center', fontFamily: 'Inter_500Medium', fontSize: rs(9), lineHeight: rs(12), color: Colors.textSecondary },
   slotActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 3 },
-  textAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 4 },
-  textActionLabel: { fontFamily: 'Inter_500Medium', fontSize: rs(11), color: Colors.textSecondary },
-  removeLabel: { fontFamily: 'Inter_500Medium', fontSize: rs(11), color: Colors.error },
-  removeEmpty: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end', paddingHorizontal: 4 },
+  textActionButton: { height: 44, minHeight: 44, borderRadius: 16, paddingHorizontal: 4 },
+  removeActivityButton: { height: 44, minHeight: 44, alignSelf: 'flex-end', borderRadius: 16, paddingHorizontal: 4 },
   choicesSection: { gap: 9, paddingTop: 14, borderTopWidth: 1, borderTopColor: Colors.border },
   choiceCard: { padding: 13, borderRadius: 17, backgroundColor: Colors.cardBackground, borderWidth: 1, borderColor: Colors.border, gap: 9 },
   choiceTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(13), lineHeight: rs(18), color: Colors.textPrimary },
   disclosure: { fontFamily: 'Inter_400Regular', fontSize: rs(10), lineHeight: rs(15), color: Colors.textSecondary },
-  chooseButton: {
-    minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    borderRadius: 13, backgroundColor: Colors.primary,
-  },
-  chooseButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(12), color: Colors.white },
+  appChooseButton: { height: 46, minHeight: 46, borderRadius: 16, paddingHorizontal: 12 },
   checklistSection: { gap: 8, paddingTop: 14, borderTopWidth: 1, borderTopColor: Colors.border },
   checklist: { gap: 7 },
   checklistItem: {
@@ -763,6 +749,7 @@ const styles = StyleSheet.create({
   footer: { paddingTop: 12, gap: 8 },
   primaryButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 18, borderRadius: 14, backgroundColor: Colors.primary },
   primaryText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
+  appPrimaryButton: { height: 52, minHeight: 52, borderRadius: 16, paddingHorizontal: 18 },
   disabledButton: { opacity: 0.5 },
   disabledText: { color: Colors.textLight },
   pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },

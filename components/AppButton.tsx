@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
+  Platform,
   LayoutChangeEvent,
   Pressable,
   StyleProp,
@@ -11,6 +12,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { isLoaded } from 'expo-font';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -19,17 +21,17 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
-import { UI_TOKENS } from '@/constants/uiTokens';
+import { UI_TOKENS, getUiTypeStyles } from '@/constants/uiTokens';
 
 export type AppButtonVariant = 'primary' | 'primaryOnDark' | 'secondary' | 'text' | 'destructive';
 export type AppButtonSize = 'regular' | 'compact';
 
 type ButtonStatus = 'idle' | 'loading' | 'success' | 'error';
+export interface AppButtonHandle { press(): void }
 
 export interface AppButtonProps {
   label: string;
@@ -52,6 +54,8 @@ export interface AppButtonProps {
   style?: StyleProp<ViewStyle>;
   buttonStyle?: StyleProp<ViewStyle>;
   labelStyle?: StyleProp<TextStyle>;
+  /** Keyboard submit and inline retry share the same guarded action. */
+  actionRef?: React.Ref<AppButtonHandle>;
 }
 
 const AnimatedView = Animated.View;
@@ -85,6 +89,7 @@ export function AppButton({
   style,
   buttonStyle,
   labelStyle,
+  actionRef,
 }: AppButtonProps) {
   const [status, setStatus] = useState<ButtonStatus>('idle');
   const [stitchVisible, setStitchVisible] = useState(false);
@@ -130,10 +135,11 @@ export function AppButton({
 
   useEffect(() => {
     mounted.current = true;
+    const pendingTimers = timers.current;
     return () => {
       mounted.current = false;
-      for (const timer of timers.current) clearTimeout(timer);
-      timers.current.clear();
+      for (const timer of pendingTimers) clearTimeout(timer);
+      pendingTimers.clear();
       cancelAnimation(progress);
       cancelAnimation(labelOffset);
       cancelAnimation(shakeX);
@@ -177,24 +183,24 @@ export function AppButton({
 
   useEffect(() => {
     if (status === 'loading' && stitchVisible) {
-      labelOffset.value = withTiming(reduceMotion ? 0 : -5, {
+      labelOffset.set(withTiming(reduceMotion ? 0 : -5, {
         duration: reduceMotion ? 0 : UI_TOKENS.motion.labelShift,
         easing: Easing.out(Easing.cubic),
-      });
-      progress.value = 0;
-      progress.value = reduceMotion
+      }));
+      progress.set(0);
+      progress.set(reduceMotion
         ? withTiming(0.85, { duration: UI_TOKENS.motion.stitchLoop, easing: Easing.linear })
-        : withRepeat(withTiming(1, { duration: UI_TOKENS.motion.stitchLoop, easing: Easing.linear }), -1, false);
+        : withRepeat(withTiming(1, { duration: UI_TOKENS.motion.stitchLoop, easing: Easing.linear }), -1, false));
       return;
     }
     if (status === 'success' && stitchVisible) {
       cancelAnimation(progress);
-      progress.value = withTiming(1, { duration: UI_TOKENS.motion.success, easing: Easing.out(Easing.cubic) });
-      labelOffset.value = 0;
+      progress.set(withTiming(1, { duration: UI_TOKENS.motion.success, easing: Easing.out(Easing.cubic) }));
+      labelOffset.set(0);
       return;
     }
     if (status === 'idle' || status === 'error') {
-      labelOffset.value = withTiming(0, { duration: reduceMotion ? 0 : UI_TOKENS.motion.press });
+      labelOffset.set(withTiming(0, { duration: reduceMotion ? 0 : UI_TOKENS.motion.press }));
     }
   }, [labelOffset, progress, reduceMotion, status, stitchVisible]);
 
@@ -238,20 +244,26 @@ export function AppButton({
     setStatusSafely('error');
     if (stitchVisibleRef.current) {
       cancelAnimation(progress);
-      labelOffset.value = withTiming(0, { duration: reduceMotion ? 0 : UI_TOKENS.motion.press });
+      labelOffset.set(withTiming(0, { duration: reduceMotion ? 0 : UI_TOKENS.motion.press }));
     }
     if (reduceMotion) {
       finishError();
     } else {
-      shakeX.value = withSequence(
+      shakeX.set(withSequence(
         withTiming(4, { duration: 60 }),
         withTiming(-4, { duration: 60 }),
         withTiming(4, { duration: 60 }),
         withTiming(-4, { duration: 60 }),
         withTiming(0, { duration: 60 }),
-      );
+      ));
       schedule(finishError, 300);
     }
+  };
+
+  const holdVisibleStitch = () => {
+    const shownAt = stitchShownAt.current;
+    const remaining = stitchVisibleRef.current && shownAt !== null ? 600 - (Date.now() - shownAt) : 0;
+    return remaining > 0 ? new Promise<void>(resolve => schedule(resolve, remaining)) : Promise.resolve();
   };
 
   const handlePress = async () => {
@@ -280,6 +292,8 @@ export function AppButton({
       clearTimer(showTimer);
       if (!mounted.current) return;
       if (actionResult === false) {
+        await holdVisibleStitch();
+        if (!mounted.current) return;
         setStitchSafely(false);
         setStatusSafely('idle');
         return;
@@ -310,11 +324,15 @@ export function AppButton({
       const done = () => {
         if (!mounted.current) return;
         onDone?.();
-        if (!onDone) setStatusSafely('idle');
+        if (mounted.current) {
+          setStitchSafely(false);
+          setStatusSafely('idle');
+        }
       };
       schedule(done, (reduceMotion ? 0 : UI_TOKENS.motion.success) + successHoldMs);
     } catch (error) {
       clearTimer(showTimer);
+      await holdVisibleStitch();
       handleError(error);
     }
   };
@@ -322,12 +340,14 @@ export function AppButton({
   const handleLayout = (event: LayoutChangeEvent) => {
     setTrackWidth(event.nativeEvent.layout.width);
   };
+  React.useImperativeHandle(actionRef, () => ({ press: () => { void handlePress(); } }));
   const isBusy = status === 'loading' || busy;
   const isDisabled = disabled || busy || status !== 'idle';
   const hasStitch = variant === 'primary' || variant === 'primaryOnDark';
   const variantStyle = styles[variant];
   const isPrimaryVariant = variant === 'primary' || variant === 'primaryOnDark';
-  const labelColor = disabled && isPrimaryVariant
+  const showDisabled = disabled && status === 'idle' && !busy;
+  const labelColor = showDisabled && isPrimaryVariant
     ? UI_TOKENS.color.muted
     : variant === 'primaryOnDark'
       ? UI_TOKENS.color.ink
@@ -343,20 +363,26 @@ export function AppButton({
     : status === 'success'
       ? successLabel ?? label
       : label;
+  const typeStyles = getUiTypeStyles(isLoaded(UI_TOKENS.type.ui.semibold), Platform.OS);
+  const overrideStyle = StyleSheet.flatten(buttonStyle);
+  const visibleHeight = typeof overrideStyle?.height === 'number'
+    ? overrideStyle.height : size === 'compact' ? 48 : 56;
+  const touchInset = Math.max(0, (48 - visibleHeight) / 2);
 
   return (
     <AnimatedView style={[containerStyle, style]}>
       <Pressable
         testID={testID}
+        hitSlop={touchInset ? { top: touchInset, bottom: touchInset, left: touchInset, right: touchInset } : undefined}
         onLayout={handleLayout}
         onPress={handlePress}
         onPressIn={() => {
           if (isDisabled || reduceMotion) return;
-          pressScale.value = withSpring(0.98, { damping: 15, stiffness: 300 });
+          pressScale.set(withTiming(0.98, { duration: UI_TOKENS.motion.press }));
         }}
         onPressOut={() => {
           if (reduceMotion) return;
-          pressScale.value = withSpring(1, { damping: 15, stiffness: 300 });
+          pressScale.set(withTiming(1, { duration: UI_TOKENS.motion.press }));
         }}
         disabled={isDisabled}
         accessibilityRole="button"
@@ -367,29 +393,34 @@ export function AppButton({
           styles[size],
           variantStyle,
           buttonStyle,
-          disabled && isPrimaryVariant && styles.disabledPrimary,
+          { borderRadius: UI_TOKENS.radius.button },
+          showDisabled && isPrimaryVariant && styles.disabledPrimary,
           variant === 'destructive' && isBusy && styles.destructiveBusy,
         ]}
       >
         {leadingAccessory}
         <AnimatedView style={[styles.labelBlock, labelMotionStyle]}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, size === 'compact' && styles.compactLabel, { color: labelColor }, labelStyle]} numberOfLines={2}>
+            <Text style={[styles.label, typeStyles.label, size === 'compact' && styles.compactLabel, { color: labelColor }, labelStyle,
+              showDisabled && isPrimaryVariant && { color: UI_TOKENS.color.muted }]} numberOfLines={2}>
               {visibleLabel}
             </Text>
             {status === 'success' && successLabel && (
               <Ionicons name="checkmark-circle" size={18} color={labelColor} accessibilityElementsHidden />
             )}
           </View>
-          {subLabel && status === 'idle' && <Text style={[styles.subLabel, { color: labelColor }]}>{subLabel}</Text>}
+          {subLabel && status === 'idle' && <Text style={[styles.subLabel, { fontFamily: typeStyles.body.fontFamily, color: labelColor }]}>{subLabel}</Text>}
         </AnimatedView>
         {trailingAccessory}
-        {isBusy && hasStitch && (
+        {hasStitch && stitchVisible && (
           <>
             <AnimatedView style={[styles.thread, threadStyle]}>
-              <View style={styles.dashRow}>
-                {Array.from({ length: 28 }, (_, index) => <View key={index} style={styles.dash} />)}
-              </View>
+              {reduceMotion || status === 'success'
+                ? <View style={[styles.solidThread, { backgroundColor: variant === 'primary' ? UI_TOKENS.color.champagne : UI_TOKENS.color.ink }]} />
+                : <View style={styles.dashRow}>
+                    {Array.from({ length: Math.max(1, Math.ceil(trackWidth / 11)) }, (_, index) =>
+                      <View key={index} style={[styles.dash, { backgroundColor: variant === 'primary' ? UI_TOKENS.color.champagne : UI_TOKENS.color.ink }]} />)}
+                  </View>}
             </AnimatedView>
             {!reduceMotion && (
               <AnimatedView style={[styles.needle, needleStyle]}>
@@ -433,5 +464,6 @@ const styles = StyleSheet.create({
   thread: { position: 'absolute', left: 22, bottom: 11, height: 2, overflow: 'hidden' },
   dashRow: { flexDirection: 'row', gap: 5, height: 2 },
   dash: { width: 6, height: 2, backgroundColor: UI_TOKENS.color.champagne },
+  solidThread: { width: '100%', height: 2 },
   needle: { position: 'absolute', left: 22, bottom: 7, width: 24, height: 10 },
 });

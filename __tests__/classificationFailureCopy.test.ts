@@ -64,6 +64,9 @@ async function main() {
   const host = (name: string) => (props: any) => React.createElement(name, props, props.children);
   const viewEnv = {
     React, View: host('View'), Text: host('Text'), Pressable: host('Pressable'),
+    AppButton: ({ label, loadingLabel, busy, onPress, ...props }: any) =>
+      React.createElement('Pressable', { ...props, onPress },
+        React.createElement('Text', null, busy ? loadingLabel || label : label)),
     Ionicons: () => null, styles: new Proxy({}, { get: () => ({}) }), Colors: {},
     __DEV__: false, UPLOAD_DIAGNOSTICS_ENABLED: false,
     PhotoRefusalNotice: () => React.createElement('Text', null, `${PHOTO_REFUSAL_TITLE} ${PHOTO_REFUSAL_BODY}`),

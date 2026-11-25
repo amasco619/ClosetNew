@@ -4,6 +4,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { AppButton } from '@/components/AppButton';
 import { router } from 'expo-router';
 import { useApp, WearEntry, WardrobeItem } from '@/contexts/AppContext';
 import Colors from '@/constants/colors';
@@ -233,10 +234,14 @@ export default function WearLogScreen() {
           <Text style={styles.emptySubtitle}>
             Tap &ldquo;Wearing this today&rdquo; on any outfit card in the Outfits tab to start tracking what you wear.
           </Text>
-          <Pressable style={styles.emptyAction} onPress={() => router.push('/(tabs)/outfits')}>
-            <Ionicons name="sparkles-outline" size={16} color={Colors.white} />
-            <Text style={styles.emptyActionText}>Browse Outfits</Text>
-          </Pressable>
+          <AppButton
+            label="Browse Outfits"
+            onPress={() => router.push('/(tabs)/outfits')}
+            variant="primary"
+            size="compact"
+            buttonStyle={styles.emptyAppAction}
+            leadingAccessory={<Ionicons name="sparkles-outline" size={16} color={Colors.white} />}
+          />
         </View>
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -546,12 +551,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary,
     textAlign: 'center', lineHeight: 20, marginTop: 10,
   },
-  emptyAction: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: Colors.primary, borderRadius: 12,
-    paddingHorizontal: 20, paddingVertical: 12, marginTop: 24,
-  },
-  emptyActionText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
+  emptyAppAction: { height: 'auto', minHeight: 41, borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12, marginTop: 24 },
 
   historyGate: {
     flexDirection: 'row', alignItems: 'center', gap: 12,

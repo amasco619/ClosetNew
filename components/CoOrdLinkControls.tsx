@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Colors from '@/constants/colors';
 import type { GarmentGroup, WardrobeItem } from '@/constants/types';
 import { confirmedCoOrdPairs, coOrdPairKey, selectedCoOrdPair, shouldSuggestCoOrd } from '@/lib/coOrdSets';
+import { AppButton } from '@/components/AppButton';
 
 interface Props {
   ownerId: string;
@@ -36,7 +37,7 @@ export function CoOrdLinkControls({ ownerId, items, groups, onLink, onChanged }:
   const pairKey = coOrdPairKey(...pair);
   const suggest = declined !== null && !declined.includes(pairKey) && shouldSuggestCoOrd(...pair);
   async function choose(link: boolean) {
-    if (busy.current || !pair) return;
+    if (busy.current || !pair) return false;
     busy.current = true;
     setPending(true);
     setError(null);
@@ -49,9 +50,11 @@ export function CoOrdLinkControls({ ownerId, items, groups, onLink, onChanged }:
         await AsyncStorage.setItem(storageKey, JSON.stringify(next));
         setDeclined(next);
       }
+      return true;
     } catch {
       setError(link ? 'This pair could not be linked. Please try again.'
         : 'Your choice could not be saved. Please try again.');
+      return false;
     } finally {
       busy.current = false;
       setPending(false);
@@ -60,27 +63,39 @@ export function CoOrdLinkControls({ ownerId, items, groups, onLink, onChanged }:
   return <View style={styles.container}>
     {suggest && <Text style={styles.text}>Is this a co-ord set?</Text>}
     {suggest ? <View style={styles.row}>
-      <Pressable testID="co-ord-yes" accessibilityRole="button" disabled={pending}
-        accessibilityState={{ disabled: pending }} style={styles.chip} onPress={() => { void choose(true); }}>
-        <Text style={styles.text}>{pending ? 'Saving…' : 'Yes'}</Text>
-      </Pressable>
-      <Pressable testID="co-ord-no" accessibilityRole="button" disabled={pending}
-        accessibilityState={{ disabled: pending }} style={styles.chip} onPress={() => { void choose(false); }}>
-        <Text style={styles.text}>No</Text>
-      </Pressable>
-    </View> : <Pressable
+      <AppButton
+        testID="co-ord-yes"
+        label="Yes"
+        loadingLabel="Saving…"
+        onPress={() => choose(true)}
+        disabled={pending}
+        busy={pending}
+        variant="secondary"
+        size="compact"
+        buttonStyle={styles.chip}
+      />
+      <AppButton
+        testID="co-ord-no"
+        label="No"
+        onPress={() => choose(false)}
+        disabled={pending}
+        variant="secondary"
+        size="compact"
+        buttonStyle={styles.chip}
+      />
+    </View> : <AppButton
       testID="co-ord-yes"
-      accessibilityRole="button"
       accessibilityLabel="Wearing these as a matching set?"
+      label="Wearing these as a matching set?"
+      loadingLabel="Saving…"
+      onPress={() => choose(true)}
       disabled={pending}
-      accessibilityState={{ disabled: pending }}
+      busy={pending}
+      variant="text"
+      size="compact"
       style={styles.manualLink}
-      onPress={() => { void choose(true); }}
-    >
-      <Text style={styles.manualLinkText}>
-        {pending ? 'Saving…' : 'Wearing these as a matching set?'}
-      </Text>
-    </Pressable>}
+      buttonStyle={styles.manualLinkButton}
+    />}
     {error && <Text accessibilityRole="alert" style={styles.text}>{error}</Text>}
   </View>;
 }
@@ -88,8 +103,8 @@ export function CoOrdLinkControls({ ownerId, items, groups, onLink, onChanged }:
 const styles = StyleSheet.create({
   container: { paddingTop: 8, paddingBottom: 4, gap: 8 },
   row: { flexDirection: 'row', gap: 8 },
-  chip: { borderWidth: 1, borderColor: Colors.border, borderRadius: 20, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' },
-  manualLink: { alignSelf: 'flex-start', minHeight: 38, justifyContent: 'center', paddingHorizontal: 2 },
-  manualLinkText: { color: Colors.textSecondary, fontSize: 12, textDecorationLine: 'underline' },
+  chip: { borderWidth: 1, borderColor: Colors.border, borderRadius: 16, height: 44, minHeight: 44, paddingHorizontal: 16 },
+  manualLink: { alignSelf: 'flex-start' },
+  manualLinkButton: { height: 38, minHeight: 38, borderRadius: 16, paddingHorizontal: 2 },
   text: { color: Colors.textSecondary, fontSize: 14 },
 });

@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
+import { AppButton } from '@/components/AppButton';
 import Colors from '@/constants/colors';
 import { wardrobeCategoryLabel, wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { colorFamilies, useApp } from '@/contexts/AppContext';
@@ -204,8 +205,8 @@ export default function MultiItemReview() {
         {phase === 'paused' && (
           <>
             <Text style={styles.help}>{error || 'AI processing is paused. This photo has not been sent.'}</Text>
-            <Pressable style={styles.button} onPress={() => router.back()}><Text style={styles.buttonText}>Continue in manual entry</Text></Pressable>
-            <Pressable style={styles.button} onPress={() => setPhase('consent')}><Text style={styles.buttonText}>Use AI for this photo</Text></Pressable>
+            <AppButton label="Continue in manual entry" onPress={() => router.back()} variant="primary" size="compact" buttonStyle={styles.routeButton} />
+            <AppButton label="Use AI for this photo" onPress={() => setPhase('consent')} variant="secondary" size="compact" buttonStyle={styles.routeButton} />
           </>
         )}
         {phase === 'error' && (
@@ -216,16 +217,14 @@ export default function MultiItemReview() {
               <>
                 <Text style={styles.name}>{failure.title}</Text>
                 <Text style={styles.help}>{failure.hint}</Text>
-                <Pressable style={styles.button} onPress={() => router.back()}>
-                  <Text style={styles.buttonText}>{failure.action}</Text>
-                </Pressable>
+                <AppButton label={failure.action} onPress={() => router.back()} variant="primary" size="compact" buttonStyle={styles.routeButton} />
               </>
             ) : (
               <>
                 <Text style={styles.name}>{failure?.title ?? error}</Text>
                 {failure?.hint ? <Text style={styles.help}>{failure.hint}</Text> : null}
                 {failure && (
-                  <Pressable style={styles.button} onPress={() => {
+                  <AppButton label={failure.action} onPress={() => {
                     if (failure.kind === 'session') {
                       router.push('/sign-in');
                       return;
@@ -234,13 +233,11 @@ export default function MultiItemReview() {
                     setFailure(null);
                     setError('');
                     setPhase('loading');
-                  }}>
-                    <Text style={styles.buttonText}>{failure.action}</Text>
-                  </Pressable>
+                  }} variant="primary" size="compact" buttonStyle={styles.routeButton} />
                 )}
               </>
             )}
-            <Pressable style={styles.button} onPress={() => router.back()}><Text style={styles.buttonText}>Return to Add Item</Text></Pressable>
+            <AppButton label="Return to Add Item" onPress={() => router.back()} variant="secondary" size="compact" buttonStyle={styles.routeButton} />
           </>
         )}
         {phase === 'review' && (
@@ -318,10 +315,16 @@ export default function MultiItemReview() {
                 <Text style={styles.name}>{relationship === option.type ? '◉' : '○'} {option.label}</Text>
               </Pressable>
             ))}
-            <Pressable disabled={selected.length < 2 || saving || pieces.some(piece => selected.includes(piece.detectionId) && !piece.classification.colorFamily)} onPress={confirmSave}
-              style={[styles.button, (selected.length < 2 || saving || pieces.some(piece => selected.includes(piece.detectionId) && !piece.classification.colorFamily)) && styles.disabled]}>
-              <Text style={styles.buttonText}>{saving ? 'Saving…' : `Confirm ${selected.length} pieces and save`}</Text>
-            </Pressable>
+            <AppButton
+              disabled={selected.length < 2 || pieces.some(piece => selected.includes(piece.detectionId) && !piece.classification.colorFamily)}
+              busy={saving}
+              onPress={() => { void confirmSave(); }}
+              label={`Confirm ${selected.length} pieces and save`}
+              loadingLabel="Saving…"
+              variant="primary"
+              size="regular"
+              buttonStyle={styles.saveButton}
+            />
             {selected.length < 2 && <Text style={styles.help}>A group needs at least two confirmed garments. Use Add Item for a single piece.</Text>}
             {pieces.some(piece => selected.includes(piece.detectionId) && !piece.classification.colorFamily) && (
               <Text style={styles.help}>Choose a colour for each selected piece before saving.</Text>
@@ -361,7 +364,7 @@ const styles = StyleSheet.create({
   colourChipText: { color: Colors.textPrimary, fontSize: 12 },
   name: { color: Colors.textPrimary, fontWeight: '600' },
   option: { padding: 14, marginTop: 6, borderRadius: 12, backgroundColor: Colors.white },
-  button: { marginTop: 24, padding: 16, borderRadius: 12, alignItems: 'center', backgroundColor: Colors.sage },
-  buttonText: { color: Colors.white, fontWeight: '700' },
+  saveButton: { marginTop: 24, height: 50, minHeight: 50, borderRadius: 16, paddingHorizontal: 16 },
+  routeButton: { height: 48, minHeight: 48, marginTop: 10 },
   disabled: { opacity: 0.5 },
 });

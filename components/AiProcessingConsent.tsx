@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Dimensions, Linking, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Colors from '@/constants/colors';
 import { getAiConsentDisposition, type AiConsentAction, type AiConsentContext } from '@/lib/aiConsentFlow';
+import { AppButton } from '@/components/AppButton';
 
 export function AiProcessingConsent({
   visible,
@@ -152,31 +153,36 @@ export function AiProcessingConsent({
                   <Text style={styles.learnMoreText}>View Privacy Policy</Text>
                 </Pressable>
                 {!privacyPolicyUrl && <Text style={styles.detailBody}>Privacy Policy link not yet available.</Text>}
-                <Pressable accessibilityRole="button" onPress={() => setLearnMore(false)} style={styles.policyButton}>
-                  <Text style={styles.learnMoreText}>Close</Text>
-                </Pressable>
+                <AppButton
+                  label="Close"
+                  onPress={() => setLearnMore(false)}
+                  variant="secondary"
+                  size="compact"
+                  buttonStyle={styles.policyCloseButton}
+                />
               </View>
             )}
           </ScrollView>
           <View style={styles.actions}>
             {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy }}
-              disabled={busy}
+            <AppButton
+              label="Allow AI processing"
+              loadingLabel="Saving preference…"
               onPress={onAllow}
-              style={({ pressed }) => [styles.allowButton, pressed && !busy && styles.pressed, busy && styles.disabled]}
-            >
-              <Text style={styles.allowText}>{busy ? 'Saving preference…' : 'Allow AI processing'}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={busy && context !== 'profile'}
+              variant="primary"
+              size="compact"
+              busy={busy}
+              disabled={busy}
+              buttonStyle={styles.consentButton}
+            />
+            <AppButton
+              label={context === 'upload' ? 'Decline' : 'Not now'}
               onPress={handleSecondaryAction}
-              style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed, busy && context !== 'profile' && styles.disabled]}
-            >
-              <Text style={styles.cancelText}>{context === 'upload' ? 'Decline' : 'Not now'}</Text>
-            </Pressable>
+              variant="secondary"
+              size="compact"
+              disabled={busy && context !== 'profile'}
+              buttonStyle={styles.consentButton}
+            />
           </View>
         </Animated.View>
       </View>
@@ -245,25 +251,9 @@ const styles = StyleSheet.create({
   detailTitle: { color: Colors.primary, fontSize: 14, fontWeight: '600', marginTop: 12 },
   detailBody: { color: Colors.textSecondary, fontSize: 13, lineHeight: 20 },
   policyButton: { minHeight: 44, justifyContent: 'center', alignItems: 'center', borderColor: Colors.border, borderWidth: 1, borderRadius: 9, marginTop: 8 },
+  policyCloseButton: { height: 44, minHeight: 44, borderRadius: 16, marginTop: 8 },
   actions: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 20, gap: 10 },
-  allowButton: {
-    minHeight: 51,
-    borderRadius: 9,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  allowText: { color: Colors.secondary, fontSize: 14, fontWeight: '600', letterSpacing: 0.2 },
-  cancelButton: {
-    minHeight: 51,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.white,
-  },
-  cancelText: { color: Colors.primary, fontSize: 14, fontWeight: '600' },
+  consentButton: { height: 51, minHeight: 51, borderRadius: 16 },
   pressed: { opacity: 0.74 },
   disabled: { opacity: 0.55 },
 });

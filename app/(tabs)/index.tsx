@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, ScrollView, Pressable, Platform, Image, Modal, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, Pressable, Platform, Image, Modal } from 'react-native';
+import { AppButton } from '@/components/AppButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -329,23 +330,23 @@ export default function HomeScreen() {
               </Text>
             )}
             <View style={styles.wardrobeLoadActions}>
-              <Pressable
-                accessibilityRole="button"
+              <AppButton
                 disabled={loadingStyles}
+                busy={loadingStyles}
                 onPress={() => { void handleLoadStyles(); }}
-                style={styles.loadStylesButton}
-              >
-                {loadingStyles
-                  ? <ActivityIndicator size="small" color={Colors.white} />
-                  : <Text style={styles.loadStylesButtonText}>{wardrobeLoadError ? 'Retry loading styles' : 'Load styles'}</Text>}
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
+                label={wardrobeLoadError ? 'Retry loading styles' : 'Load styles'}
+                loadingLabel="Loading styles…"
+                variant="primary"
+                size="compact"
+                buttonStyle={styles.loadStylesAppButton}
+              />
+              <AppButton
                 onPress={() => router.push('/(tabs)/outfits')}
-                style={styles.openOutfitsButton}
-              >
-                <Text style={styles.openOutfitsButtonText}>Open Outfits</Text>
-              </Pressable>
+                label="Open Outfits"
+                variant="secondary"
+                size="compact"
+                buttonStyle={styles.openOutfitsAppButton}
+              />
             </View>
           </View>
         )}
@@ -776,10 +777,8 @@ const styles = StyleSheet.create({
   wardrobeLoadNoticeText: { marginTop: 5, color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
   wardrobeLoadErrorText: { marginTop: 8, color: Colors.error, fontFamily: 'Inter_500Medium', fontSize: 12 },
   wardrobeLoadActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
-  loadStylesButton: { minHeight: 38, paddingHorizontal: 14, borderRadius: 10, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
-  loadStylesButtonText: { color: Colors.white, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
-  openOutfitsButton: { minHeight: 38, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
-  openOutfitsButtonText: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  loadStylesAppButton: { height: 38, minHeight: 38, paddingHorizontal: 14, borderRadius: 16 },
+  openOutfitsAppButton: { height: 38, minHeight: 38, paddingHorizontal: 14, borderRadius: 16 },
 
   styleCard: {
     backgroundColor: Colors.white, borderRadius: 16, padding: 16, marginBottom: 20,

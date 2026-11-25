@@ -7,6 +7,7 @@ import { useApp, type WardrobeItem } from '@/contexts/AppContext';
 import Colors from '@/constants/colors';
 import { GarmentTile } from '@/components/GarmentTile';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { AppButton } from '@/components/AppButton';
 
 export default function ChooseThirtyScreen() {
   const insets = useSafeAreaInsets();
@@ -77,14 +78,16 @@ export default function ChooseThirtyScreen() {
   };
 
   const handleSave = async () => {
-    if (validSelectedIds.length !== Math.min(30, wardrobeTotalCount) || saving) return;
+    if (validSelectedIds.length !== Math.min(30, wardrobeTotalCount) || saving) return false;
     setSaving(true);
     setError(null);
     try {
       await setFreeWardrobeSelection(validSelectedIds);
       router.back();
+      return true;
     } catch {
       setError('Your choices could not be saved. Nothing was removed; please try again.');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -114,16 +117,16 @@ export default function ChooseThirtyScreen() {
           <Text style={styles.loadingText}>Loading your wardrobe…</Text>
         </View>
       ) : visibleError || !dataComplete ? (
-        <Pressable
-          accessibilityRole="button"
+        <AppButton
+          label={`${visibleError ?? 'Your full wardrobe is not available yet.'} Tap to retry.`}
+          accessibilityLabel={`${visibleError ?? 'Your full wardrobe is not available yet.'} Tap to retry.`}
           onPress={() => { setError(null); setLoadRetry(count => count + 1); }}
-          style={styles.loadError}
-        >
-          <Ionicons name="refresh-outline" size={20} color={Colors.secondary} />
-          <Text accessibilityRole="alert" style={styles.error}>
-            {visibleError ?? 'Your full wardrobe is not available yet.'} Tap to retry.
-          </Text>
-        </Pressable>
+          variant="secondary"
+          size="regular"
+          buttonStyle={styles.loadErrorButton}
+          labelStyle={styles.error}
+          leadingAccessory={<Ionicons name="refresh-outline" size={20} color={Colors.secondary} />}
+        />
       ) : (
         <FlatList
           data={items}
@@ -164,20 +167,15 @@ export default function ChooseThirtyScreen() {
         />
       )}
 
-      <Pressable
-        accessibilityRole="button"
+      <AppButton
+        label="Save selection"
         onPress={handleSave}
-        disabled={saving || loading || !dataComplete || validSelectedIds.length !== Math.min(30, wardrobeTotalCount)}
-        style={({ pressed }) => [
-          styles.saveButton,
-          (saving || loading || !dataComplete || validSelectedIds.length !== Math.min(30, wardrobeTotalCount)) && styles.saveDisabled,
-          pressed && !saving && { opacity: 0.85 },
-        ]}
-      >
-        {saving
-          ? <ActivityIndicator color={Colors.white} />
-          : <Text style={styles.saveText}>Save selection</Text>}
-      </Pressable>
+        disabled={loading || !dataComplete || validSelectedIds.length !== Math.min(30, wardrobeTotalCount)}
+        busy={saving}
+        variant="primary"
+        size="compact"
+        buttonStyle={styles.saveButton}
+      />
     </View>
   );
 }
@@ -196,7 +194,7 @@ const styles = StyleSheet.create({
   error: { marginHorizontal: 20, marginBottom: 10, color: Colors.error, fontFamily: 'Inter_500Medium', fontSize: 13 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   loadingText: { fontFamily: 'Inter_400Regular', color: Colors.textSecondary, fontSize: 13 },
-  loadError: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
+  loadErrorButton: { height: 'auto', minHeight: 48, alignSelf: 'stretch', borderRadius: 16, paddingHorizontal: 24, paddingVertical: 24 },
   list: { paddingHorizontal: 18, paddingBottom: 14 },
   item: {
     minHeight: 74, flexDirection: 'row', alignItems: 'center', gap: 12,
@@ -208,10 +206,5 @@ const styles = StyleSheet.create({
   itemName: { fontFamily: 'Inter_600SemiBold', color: Colors.primary, fontSize: 14, textTransform: 'capitalize' },
   itemColor: { fontFamily: 'Inter_400Regular', color: Colors.textSecondary, fontSize: 12, textTransform: 'capitalize' },
   empty: { textAlign: 'center', padding: 28, fontFamily: 'Inter_400Regular', color: Colors.textSecondary },
-  saveButton: {
-    marginHorizontal: 20, marginTop: 10, minHeight: 50, borderRadius: 14,
-    backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center',
-  },
-  saveDisabled: { opacity: 0.45 },
-  saveText: { fontFamily: 'Inter_600SemiBold', color: Colors.white, fontSize: 15 },
+  saveButton: { marginHorizontal: 20, marginTop: 10, height: 50, minHeight: 50, borderRadius: 16, paddingHorizontal: 16 },
 });

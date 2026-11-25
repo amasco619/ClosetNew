@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
+import { AppButton } from '@/components/AppButton';
 import { rs } from '@/lib/responsive';
 import {
   CONCIERGE_OCCASIONS,
@@ -194,27 +195,16 @@ export default function OccasionPlanner({
 
           <View style={styles.footer}>
             {access === 'choose' && (
-              <Pressable
+              <AppButton
                 testID="concierge-submit"
                 onPress={handleSubmit}
+                label={selected ? 'Create today’s look' : 'Choose an occasion'}
+                variant="primary"
+                size="compact"
                 disabled={!selected}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !selected }}
-                style={({ pressed }) => [
-                  styles.primaryButton,
-                  !selected && styles.primaryButtonDisabled,
-                  pressed && selected && styles.primaryPressed,
-                ]}
-              >
-                <Text style={[styles.primaryText, !selected && styles.primaryTextDisabled]}>
-                  {selected ? 'Create today’s look' : 'Choose an occasion'}
-                </Text>
-                <Ionicons
-                  name="arrow-forward"
-                  size={17}
-                  color={selected ? Colors.white : Colors.textLight}
-                />
-              </Pressable>
+                buttonStyle={styles.appPrimaryButton}
+                trailingAccessory={<Ionicons name="arrow-forward" size={17} color={selected ? Colors.white : Colors.textLight} />}
+              />
             )}
             {access === 'checking' && (
               <View style={styles.pendingButton} accessibilityLiveRegion="polite" aria-live="polite">
@@ -223,15 +213,15 @@ export default function OccasionPlanner({
               </View>
             )}
             {access === 'sign-in' && (
-              <Pressable
+              <AppButton
                 testID="concierge-sign-in"
                 onPress={onSignIn}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
-              >
-                <Text style={styles.primaryText}>Sign in</Text>
-                <Ionicons name="arrow-forward" size={17} color={Colors.white} />
-              </Pressable>
+                label="Sign in"
+                variant="primary"
+                size="compact"
+                buttonStyle={styles.appPrimaryButton}
+                trailingAccessory={<Ionicons name="arrow-forward" size={17} color={Colors.white} />}
+              />
             )}
             {access === 'not-entitled' && (
               <Pressable
@@ -245,24 +235,24 @@ export default function OccasionPlanner({
               </Pressable>
             )}
             {access === 'unavailable' && (
-              <Pressable
+              <AppButton
                 testID="concierge-access-retry"
                 onPress={onRetry}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
-              >
-                <Text style={styles.primaryText}>Try again</Text>
-                <Ionicons name="refresh-outline" size={17} color={Colors.white} />
-              </Pressable>
+                label="Try again"
+                variant="primary"
+                size="compact"
+                buttonStyle={styles.appPrimaryButton}
+                trailingAccessory={<Ionicons name="refresh-outline" size={17} color={Colors.white} />}
+              />
             )}
             {gated && (
-              <Pressable
+              <AppButton
                 onPress={onClose}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-              >
-                <Text style={styles.secondaryText}>Not now</Text>
-              </Pressable>
+                label="Not now"
+                variant="text"
+                size="compact"
+                buttonStyle={styles.appSecondaryButton}
+              />
             )}
           </View>
         </View>
@@ -484,6 +474,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
   },
+  appPrimaryButton: {
+    height: 52,
+    minHeight: 52,
+    borderRadius: 16,
+    paddingHorizontal: 18,
+  },
+  appSecondaryButton: { height: 44, minHeight: 44, paddingHorizontal: 18 },
   primaryButtonDisabled: {
     backgroundColor: '#EAE7E2',
     shadowOpacity: 0,

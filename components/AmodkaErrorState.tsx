@@ -1,7 +1,8 @@
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '@/constants/colors';
 import { rs } from '@/lib/responsive';
+import { AppButton } from '@/components/AppButton';
 
 export type AmodkaErrorType =
   | 'recommendation'
@@ -54,14 +55,14 @@ export function AmodkaErrorState({ type = 'generic', onRetry }: AmodkaErrorState
       <Text style={styles.headline}>{headline}</Text>
       <Text style={styles.body}>{body}</Text>
       {onRetry && (
-        <Pressable
-          style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.75, transform: [{ scale: 0.97 }] }]}
+        <AppButton
           onPress={onRetry}
-          accessibilityRole="button"
           accessibilityLabel="Try again"
-        >
-          <Text style={styles.retryText}>Try again</Text>
-        </Pressable>
+          label="Try again"
+          variant="primary"
+          size="compact"
+          buttonStyle={styles.retryBtn}
+        />
       )}
     </View>
   );
@@ -91,17 +92,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
   },
-  retryBtn: {
-    marginTop: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 24,
-    borderRadius: 10,
-    backgroundColor: Colors.primary,
-  },
-  retryText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: rs(13),
-    color: Colors.white,
-    letterSpacing: 0.1,
-  },
+  retryBtn: { marginTop: 8, height: 'auto', minHeight: 36, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 16 },
 });

@@ -3,6 +3,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppButton } from '@/components/AppButton';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useApp } from '@/contexts/AppContext';
@@ -183,9 +184,14 @@ export default function DiagnosticsScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {loadError && (
-          <Pressable onPress={retryLoad} accessibilityRole="button" style={styles.loadError}>
-            <Text style={styles.loadErrorText}>Full wardrobe data could not be loaded. Tap to retry.</Text>
-          </Pressable>
+          <AppButton
+            onPress={retryLoad}
+            label="Full wardrobe data could not be loaded. Tap to retry."
+            variant="secondary"
+            size="compact"
+            buttonStyle={styles.loadErrorButton}
+            labelStyle={styles.loadErrorText}
+          />
         )}
 
         <Animated.View entering={FadeInDown.delay(80).duration(500)}>
@@ -351,7 +357,7 @@ export default function DiagnosticsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
-  loadError: { marginBottom: 12, padding: 10, backgroundColor: Colors.error + '12', borderRadius: 10 },
+  loadErrorButton: { height: 'auto', minHeight: 35, marginBottom: 12, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 16 },
   loadErrorText: { color: Colors.error, fontFamily: 'Inter_500Medium', fontSize: 12, textAlign: 'center' },
 
   topBar: {

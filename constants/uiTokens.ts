@@ -54,3 +54,22 @@ export const UI_TOKENS = {
     easeInOut: [0.42, 0, 0.58, 1] as const,
   },
 } as const;
+
+/** Display styles are deliberately not adopted by any screen in U-2. */
+export function getUiTypeStyles(fontsLoaded = true, platform = 'ios') {
+  const sans = fontsLoaded ? UI_TOKENS.type.ui.regular : platform === 'ios' ? 'System' : 'sans-serif';
+  return {
+    display: {
+      ...UI_TOKENS.type.display,
+      fontFamily: fontsLoaded ? UI_TOKENS.type.display.fontFamily : platform === 'ios' ? 'Georgia' : 'serif',
+    },
+    body: { fontFamily: sans, fontSize: 16, lineHeight: 24, fontWeight: '400' as const },
+    label: {
+      fontFamily: fontsLoaded ? UI_TOKENS.type.ui.semibold : sans,
+      fontSize: 16, fontWeight: '600' as const,
+    },
+    caption: { fontFamily: sans, fontSize: 12, lineHeight: 16, fontWeight: '400' as const },
+  };
+}
+
+export const UI_TYPE_STYLES = getUiTypeStyles();

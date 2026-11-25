@@ -4,7 +4,7 @@ import path from 'node:path';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
 import { virtualMockModule } from './helpers/virtualMockModule';
-import { UI_TOKENS } from '../constants/uiTokens';
+import { UI_TOKENS, getUiTypeStyles } from '../constants/uiTokens';
 
 const state = { reducedMotion: false, haptics: [] as string[], announcements: [] as string[] };
 Object.assign(globalThis, { __appButtonTestState: state, IS_REACT_ACT_ENVIRONMENT: true });
@@ -17,8 +17,10 @@ const mocks: Record<string, string> = {
     export const View = host('View')
     export const Text = host('Text')
     export const AccessibilityInfo = { announceForAccessibility: value => globalThis.__appButtonTestState.announcements.push(value) }
-    export const StyleSheet = { create: value => value }
+    export const StyleSheet = { create: value => value, flatten: value => Array.isArray(value) ? Object.assign({}, ...value) : value }
+    export const Platform = { OS: 'ios' }
   `,
+  'expo-font': `export const isLoaded = () => true`,
   'expo-haptics': `
     const s = globalThis.__appButtonTestState
     export const ImpactFeedbackStyle = { Light: 'light' }
@@ -35,7 +37,7 @@ const mocks: Record<string, string> = {
     export const Easing = { linear: 'linear', out: () => 'out', cubic: 'cubic' }
     export const useAnimatedStyle = callback => callback()
     export const useReducedMotion = () => globalThis.__appButtonTestState.reducedMotion
-    export const useSharedValue = value => ({ value })
+    export const useSharedValue = value => React.useRef({ value, set(next) { this.value = next } }).current
     export const withRepeat = value => value
     export const withSequence = (...values) => values
     export const withSpring = value => value
@@ -102,7 +104,7 @@ function makeClock() {
     const id = nextId++;
     timers.set(id, { at: now + Number(delay), callback: callback as () => void, cancelled: false });
     return id as unknown as ReturnType<typeof setTimeout>;
-  }) as typeof setTimeout;
+  }) as unknown as typeof setTimeout;
   globalThis.clearTimeout = ((timer: ReturnType<typeof setTimeout>) => {
     const item = timers.get(Number(timer));
     if (item) item.cancelled = true;
@@ -118,7 +120,6 @@ function makeClock() {
         const [id, timer] = next;
         timers.delete(id);
         now = timer.at;
-        console.log('CLOCK_FIRE', timer.at);
         timer.callback();
       }
       now = end;
@@ -185,12 +186,13 @@ async function main() {
     await advance(249);
     assert.equal(stitchCount(slow), 0, 'the 250 ms threshold is exact');
     await advance(1);
-    console.log('APPBUTTON_STYLES', JSON.stringify(slow.root.findAllByType('AnimatedView').map(node => node.props.style)));
     assert.equal(stitchCount(slow), 1, 'the needle appears with the stitch at 250 ms');
     await act(async () => { button(slow).props.onPress(); });
     assert.equal(slowCalls, 1, 'a second press is ignored while loading');
     await act(async () => { resolveSlow(); await flush(); });
-    await advance(600);
+    await advance(599);
+    assert.equal(text(button(slow)), 'Saving…', 'a settled action keeps a shown stitch for at least 600 ms');
+    await advance(1);
     assert.equal(text(button(slow)), 'Saved', 'success label replaces the idle label');
     assert.equal(completed, false, 'onDone waits for stitch completion and success hold');
     await advance(249);
@@ -219,8 +221,7 @@ async function main() {
     let failedAction!: Promise<void>;
     await act(async () => { failedAction = button(failed).props.onPress(); });
     const reason = new Error('save failed');
-    rejectAction(reason);
-    await flush();
+    await act(async () => { rejectAction(reason); await flush(); });
     assert.equal(received, reason);
     assert.equal(state.announcements.at(-1), 'Could not save');
     assert.equal(state.haptics.includes('notification:error'), true);
@@ -229,23 +230,32 @@ async function main() {
     unmount(failed);
 
     state.reducedMotion = true;
+    let resolveReduced!: () => void;
+    const reducedPromise = new Promise<void>(resolve => { resolveReduced = resolve; });
     const reduced = await mount({
       label: 'Continue',
-      onPress: () => Promise.resolve(),
+      onPress: () => reducedPromise,
       successLabel: 'Done',
       successHoldMs: 0,
     });
     await act(async () => { button(reduced).props.onPress(); await flush(); });
+    await advance(250);
     assert.equal(reduced.root.findAllByType('Svg').length, 0, 'reduced motion hides the needle');
+    assert.equal(reduced.root.findAllByType('AnimatedView')
+      .some(node => node.props.style?.some?.((style: any) => style?.transform?.some?.((part: any) => part.translateY === -5))), false,
+    'reduced motion does not shift the label');
+    await act(async () => { resolveReduced(); await flush(); });
+    await advance(600);
     unmount(reduced);
+    state.reducedMotion = false;
 
     let resolveUnmount!: () => void;
     const unmountPromise = new Promise<void>(resolve => { resolveUnmount = resolve; });
     const unmounted = await mount({ label: 'Unmount', onPress: () => unmountPromise });
     let unmountAction!: Promise<void>;
     await act(async () => { unmountAction = button(unmounted).props.onPress(); });
-    unmount(unmounted);
     const timersBeforeResolve = clock.pendingCount();
+    unmount(unmounted);
     await advance(1000);
     assert.equal(clock.pendingCount(), 0, 'unmount cancels scheduled timers');
     resolveUnmount();
@@ -261,6 +271,29 @@ async function main() {
     await act(async () => { await secondary; });
     unmount(noStitch);
 
+    let deleteResolved!: () => void;
+    const deletion = new Promise<void>(resolve => { deleteResolved = resolve; });
+    const destructive = await mount({ label: 'Delete', variant: 'destructive', onPress: () => deletion });
+    await act(async () => { button(destructive).props.onPress(); });
+    await advance(250);
+    assert.equal(text(button(destructive)), 'Deleting…');
+    assert.equal(destructive.root.findAllByType('Svg').length, 0, 'destructive work never uses a stitch');
+    await act(async () => { deleteResolved(); await flush(); });
+    await advance(600);
+    unmount(destructive);
+
+    let disabledCalls = 0;
+    const disabled = await mount({ label: 'Disabled', disabled: true, size: 'compact', onPress: () => { disabledCalls++; } });
+    await act(async () => { button(disabled).props.onPress(); });
+    assert.equal(disabledCalls, 0);
+    assert.equal(button(disabled).props.accessibilityRole, 'button');
+    assert.equal(button(disabled).props.accessibilityState.disabled, true);
+    assert.ok(button(disabled).props.style.some((style: any) => style?.height === 48));
+    assert.ok(button(disabled).props.style.some((style: any) => style?.backgroundColor === UI_TOKENS.color.sand));
+    unmount(disabled);
+    assert.equal(getUiTypeStyles(false, 'android').display.fontFamily, 'serif');
+    assert.equal(getUiTypeStyles(false, 'ios').label.fontFamily, 'System');
+
     const rootLuminance = (hex: string) => {
       const values = hex.match(/[a-f\d]{2}/gi)!.map(value => parseInt(value, 16) / 255)
         .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
@@ -274,7 +307,7 @@ async function main() {
       'bronze small text on ivory meets 4.5:1');
     assert.ok(contrast(UI_TOKENS.color.muted, UI_TOKENS.color.ivory) >= 4.5,
       'muted text on ivory meets 4.5:1');
-    console.log('appButton.test.ts: 15 assertions passed');
+    console.log('AppButton fake-timer state, timing, accessibility, reduced motion and token contrast tests passed.');
   } finally {
     clock.restore();
   }

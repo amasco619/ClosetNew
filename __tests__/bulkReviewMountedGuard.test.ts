@@ -27,6 +27,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 
 // ── Assertion harness ─────────────────────────────────────────────────────────
 
@@ -162,6 +163,7 @@ Object.assign(globalThis, {
 });
 
 const mountedScreenMocks: Record<string, string> = {
+  '@/components/AppButton': appButtonBoundary,
   'react-native': `
     import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);

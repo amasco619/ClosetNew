@@ -372,7 +372,7 @@ export default function AddItemScreen() {
   const retryPhotoRef = useRef<ImagePicker.ImagePickerAsset | null>(null);
   const [saving,          setSaving]          = useState(false);
   const [saveStage,       setSaveStage]       = useState<SaveStage>(null);
-  const [displayedLabel,  setDisplayedLabel]  = useState<string>('Saving…');
+  const displayedLabel = SAVE_STAGES.find(stage => stage.key === saveStage)?.label ?? 'Saving…';
 
   const markCorrected = (field: string) => {
     correctedFieldsRef.current.add(field);
@@ -399,11 +399,6 @@ export default function AddItemScreen() {
     setPrintColors([]);
     setPrintColorsConfirmed(true);
   };
-
-  useEffect(() => {
-    const next = SAVE_STAGES.find(s => s.key === saveStage)?.label ?? 'Saving…';
-    setDisplayedLabel(next);
-  }, [saveStage]);
 
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
@@ -1343,24 +1338,26 @@ export default function AddItemScreen() {
           <Animated.View entering={FadeInDown.duration(400)}>
             <Text style={styles.sectionTitle}>Choose Photo</Text>
             <View style={styles.photoActions}>
-              <Pressable
-                style={({ pressed }) => [styles.photoBtn, pressed && { opacity: 0.7 }]}
+              <AppButton
+                label="Take Photo"
+                variant="secondary"
+                style={{ flex: 1 }}
+                buttonStyle={styles.photoBtn}
                 onPress={() => pickImage(true)}
-              >
-                <View style={styles.photoBtnIcon}>
+                leadingAccessory={<View style={styles.photoBtnIcon}>
                   <Ionicons name="camera" size={28} color={Colors.secondary} />
-                </View>
-                <Text style={styles.photoBtnLabel}>Take Photo</Text>
-              </Pressable>
-              <Pressable
-                style={({ pressed }) => [styles.photoBtn, pressed && { opacity: 0.7 }]}
+                </View>}
+              />
+              <AppButton
+                label="From Gallery"
+                variant="secondary"
+                style={{ flex: 1 }}
+                buttonStyle={styles.photoBtn}
                 onPress={() => pickImage(false)}
-              >
-                <View style={styles.photoBtnIcon}>
+                leadingAccessory={<View style={styles.photoBtnIcon}>
                   <Ionicons name="images" size={28} color={Colors.sage} />
-                </View>
-                <Text style={styles.photoBtnLabel}>From Gallery</Text>
-              </Pressable>
+                </View>}
+              />
             </View>
             {!replaceItemId && <Pressable
               accessibilityRole="checkbox"
@@ -1429,23 +1426,20 @@ export default function AddItemScreen() {
                 <Text style={styles.aiPausedTitle}>{analysisFailure.title}</Text>
                 <Text style={styles.aiPausedCopy}>{analysisFailure.hint}</Text>
                 {analysisFailure.kind === 'manual' ? (
-                  <Pressable accessibilityRole="button" onPress={() => setAnalysisFailure(null)} style={styles.aiPausedAction}>
-                    <Text>{analysisFailure.action}</Text>
-                  </Pressable>
+                  <AppButton label={analysisFailure.action} onPress={() => setAnalysisFailure(null)}
+                    variant="secondary" size="compact" buttonStyle={styles.aiPausedAction} />
                 ) : (
                   <>
-                    <Pressable accessibilityRole="button" disabled={retryingClassification} onPress={() => {
+                    <AppButton disabled={retryingClassification} busy={retryingClassification} onPress={() => {
                       if (analysisFailure.kind === 'session') {
                         router.push('/sign-in');
                       } else if (retryPhotoRef.current) {
                         void retryClassification();
                       }
-                    }} style={[styles.aiPausedAction, retryingClassification && { opacity: 0.55 }]}>
-                      <Text>{retryingClassification ? 'Checking AI preference…' : analysisFailure.action}</Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="button" onPress={() => setAnalysisFailure(null)} style={styles.aiPausedAction}>
-                      <Text>Add details manually</Text>
-                    </Pressable>
+                    }} buttonStyle={styles.aiPausedAction} variant="secondary" size="compact"
+                      label={analysisFailure.action} loadingLabel="Checking AI preference…" />
+                    <AppButton label="Add details manually" onPress={() => setAnalysisFailure(null)}
+                      variant="text" size="compact" buttonStyle={styles.aiPausedAction} />
                   </>
                 )}
               </View>
@@ -1458,14 +1452,15 @@ export default function AddItemScreen() {
                   Your selected photo stays here. You can enter item details yourself or choose to use AI for this photo.
                 </Text>
                 {aiPreferenceError && <Text style={styles.aiPausedError}>{aiPreferenceError}</Text>}
-                <Pressable
-                  accessibilityRole="button"
+                <AppButton
+                  label="Use AI for this photo"
                   disabled={savingAiPreference || !pendingAiAsset}
+                  busy={savingAiPreference}
                   onPress={retryAiForCurrentPhoto}
-                  style={({ pressed }) => [styles.aiPausedAction, (savingAiPreference || !pendingAiAsset) && { opacity: 0.5 }, pressed && { opacity: 0.75 }]}
-                >
-                  <Text style={styles.aiPausedActionText}>Use AI for this photo</Text>
-                </Pressable>
+                  variant="secondary"
+                  size="compact"
+                  buttonStyle={styles.aiPausedAction}
+                />
               </View>
             )}
 
@@ -2149,9 +2144,8 @@ const styles = StyleSheet.create({
   bulkStageNotice:   { backgroundColor: '#F8E9DF', borderRadius: 12, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 14, paddingVertical: 11, marginBottom: 14 },
   bulkStageNoticeText: { fontFamily: 'Inter_500Medium', fontSize: rs(12), lineHeight: 18, color: Colors.primary },
   photoActions:      { flexDirection: 'row', gap: 14 },
-  photoBtn:          { flex: 1, backgroundColor: Colors.white, borderRadius: 16, padding: 24, alignItems: 'center' },
+  photoBtn:          { height: 'auto', backgroundColor: Colors.white, borderRadius: 16, padding: 24, flexDirection: 'column', gap: 0, alignItems: 'center' },
   photoBtnIcon:      { width: 56, height: 56, borderRadius: 16, backgroundColor: Colors.background, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  photoBtnLabel:     { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.primary },
   categoryGrid:      { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   categoryChip:      { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.border },
   categoryChipActive:{ backgroundColor: Colors.primary, borderColor: Colors.primary },

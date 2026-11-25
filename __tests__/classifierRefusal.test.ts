@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import React from 'react';
@@ -109,6 +110,10 @@ async function main() {
     plugins: [{
       name: 'refusal-hosts',
       setup(builder) {
+        builder.onResolve({ filter: /^@\/components\/AppButton$/ }, () => ({ path: 'button', namespace: 'app-button-boundary' }));
+        builder.onLoad({ filter: /.*/, namespace: 'app-button-boundary' }, () => ({
+          contents: appButtonBoundary, loader: 'js',
+        }));
         builder.onResolve({ filter: /^react-native$/ }, () => ({ path: 'rn', namespace: 'mock' }));
         builder.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({
           contents: `const React=require('react');

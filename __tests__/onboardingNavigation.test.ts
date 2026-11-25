@@ -4,6 +4,7 @@ import path from 'node:path';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
 import { virtualMockModule } from './helpers/virtualMockModule';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 
 const mocks = {
   params: {} as { guest?: string },
@@ -78,13 +79,7 @@ const modules: Record<string, string> = {
     export const Rect = host('Rect')
   `,
   'react-native-safe-area-context': `export const useSafeAreaInsets = () => ({ top: 10, bottom: 10, left: 0, right: 0 })`,
-  '@/components/AppButton': `
-    import React from 'react'
-    export const AppButton = ({ label, subLabel, leadingAccessory, trailingAccessory, ...props }) =>
-      React.createElement('Pressable', props, leadingAccessory,
-        React.createElement('Text', {}, label), subLabel ? React.createElement('Text', {}, subLabel) : null,
-        trailingAccessory)
-  `,
+  '@/components/AppButton': appButtonBoundary,
   '@/constants/uiTokens': `export const UI_TOKENS={color:{ivory:'#F6F2EA',muted:'#5E5A52'},radius:{button:16}}`,
   '@expo/vector-icons': `export const Ionicons = () => null`,
   '@/contexts/AppContext': `

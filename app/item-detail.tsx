@@ -13,6 +13,7 @@ import Colors from '@/constants/colors';
 import { wardrobeCategoryLabel, wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 import { PrintColourChips } from '@/components/PrintColourChips';
+import { AppButton } from '@/components/AppButton';
 import * as Haptics from 'expo-haptics';
 import { rs } from '../lib/responsive';
 
@@ -100,18 +101,25 @@ export default function ItemDetailScreen() {
             <>
               <Ionicons name="cloud-offline-outline" size={42} color={Colors.textLight} />
               <Text style={styles.emptyText}>Item details could not be loaded</Text>
-              <Pressable
-                style={styles.retryLookup}
-                onPress={() => {
+              <AppButton
+                label="Try again"
+                variant="primary"
+                size="compact"
+                buttonStyle={styles.retryLookup}
+                onPress={async () => {
                   setLookupError(false);
                   setLookupLoading(true);
-                  loadAllWardrobeItems()
-                    .catch(() => setLookupError(true))
-                    .finally(() => setLookupLoading(false));
+                  try {
+                    await loadAllWardrobeItems();
+                    return true;
+                  } catch {
+                    setLookupError(true);
+                    return false;
+                  } finally {
+                    setLookupLoading(false);
+                  }
                 }}
-              >
-                <Text style={styles.retryLookupText}>Try again</Text>
-              </Pressable>
+              />
             </>
           ) : (
             <>
@@ -413,9 +421,16 @@ export default function ItemDetailScreen() {
                     onSubmitEditing={handleSavePrice}
                   />
                 </View>
-                <Pressable disabled={savingCorrection} style={styles.priceSaveBtn} onPress={handleSavePrice}>
-                  <Text style={styles.priceSaveBtnText}>Save</Text>
-                </Pressable>
+                <AppButton
+                  disabled={savingCorrection}
+                  busy={savingCorrection}
+                  style={styles.priceSaveWrap}
+                  buttonStyle={styles.priceSaveBtn}
+                  label="Save"
+                  onPress={handleSavePrice}
+                  variant="primary"
+                  size="compact"
+                />
                 <Pressable style={styles.priceCancelBtn} onPress={() => setEditingPrice(false)}>
                   <Ionicons name="close" size={16} color={Colors.textSecondary} />
                 </Pressable>
@@ -461,8 +476,7 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.sage, textTransform: 'capitalize' },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyText: { fontFamily: 'Inter_500Medium', fontSize: rs(16), color: Colors.textSecondary, marginTop: 12 },
-  retryLookup: { marginTop: 14, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: Colors.primary },
-  retryLookupText: { color: Colors.white, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+  retryLookup: { marginTop: 14, height: 'auto', minHeight: 36, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16 },
 
   statsCard: {
     flexDirection: 'row', backgroundColor: Colors.white, borderRadius: 16,
@@ -505,7 +519,7 @@ const styles = StyleSheet.create({
   },
   priceCurrencySymbol: { fontFamily: 'Inter_500Medium', fontSize: rs(16), color: Colors.textSecondary, marginRight: 4 },
   priceTextInput: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: rs(16), color: Colors.primary, paddingVertical: 13 },
-  priceSaveBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
-  priceSaveBtnText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
+  priceSaveWrap: { alignSelf: 'flex-start' },
+  priceSaveBtn: { height: 'auto', minHeight: 41, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12 },
   priceCancelBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
 });

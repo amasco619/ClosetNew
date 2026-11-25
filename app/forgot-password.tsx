@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   KeyboardAvoidingView, ScrollView, Platform,
@@ -9,9 +9,10 @@ import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { requestPasswordReset, isValidEmail } from '../lib/auth'
 import { dismissAllIfPossible } from '../lib/navigation'
-import { AppButton } from '@/components/AppButton'
+import { AppButton, type AppButtonHandle } from '@/components/AppButton'
 
 export default function ForgotPasswordScreen() {
+  const submitButton = useRef<AppButtonHandle>(null)
   const [email, setEmail] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
   const [authError, setAuthError] = useState<string | null>(null)
@@ -131,7 +132,7 @@ export default function ForgotPasswordScreen() {
             keyboardType="email-address"
             autoComplete="email"
             returnKeyType="send"
-            onSubmitEditing={handleSubmit}
+            onSubmitEditing={() => submitButton.current?.press()}
             placeholderTextColor="#8AA39B"
           />
           {emailError && (
@@ -143,6 +144,7 @@ export default function ForgotPasswordScreen() {
 
         <AppButton
           testID="forgot-password-submit"
+          actionRef={submitButton}
           label="Send reset link"
           loadingLabel="Sending…"
           successLabel="Link sent"

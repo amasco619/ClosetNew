@@ -5,12 +5,13 @@ import { readFileSync } from 'node:fs';
 import { build, type Plugin } from 'esbuild';
 import React from 'react';
 import type { WardrobeItem } from '../constants/types';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const mocks: Record<string, string> = {
   '@react-native-async-storage/async-storage': `export default {getItem:async()=>null,setItem:async()=>{}};`,
-  '@/components/AppButton': `import React from 'react';export const AppButton=({label,loadingLabel,successLabel,subLabel,leadingAccessory,trailingAccessory,busy,...props})=>React.createElement('Pressable',props,leadingAccessory,React.createElement('Text',{},busy?loadingLabel||label:label),subLabel?React.createElement('Text',{},subLabel):null,trailingAccessory);`,
+  '@/components/AppButton': appButtonBoundary,
   '@expo/vector-icons': `import React from 'react'; export const Feather=props=>React.createElement('Icon',props);
     export const Ionicons=props=>React.createElement('Icon',props);`,
   '@/components/GarmentTile': `import React from 'react'; export const GarmentTile=props=>React.createElement('GarmentTile',props);`,

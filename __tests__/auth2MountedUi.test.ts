@@ -5,6 +5,7 @@ import React from 'react'
 import { build, type Plugin } from 'esbuild'
 import { virtualMockModule } from './helpers/virtualMockModule'
 import { hydrateAccountProfile } from '../shared/profile-personalization'
+import { appButtonBoundary } from './helpers/appButtonBoundary'
 
 // Bundle the real screens, replacing only their native and external boundaries.
 // Nothing in this test imports the live Supabase client or makes network calls.
@@ -63,15 +64,7 @@ const modules: Record<string, string> = {
     }
     export const StyleSheet = { create: styles => styles, absoluteFill: {} }
   `,
-  '@/components/AppButton': `
-    import React from 'react'
-    export const AppButton = ({ label, loadingLabel, successLabel, leadingAccessory, trailingAccessory, subLabel, ...props }) =>
-      React.createElement('Pressable', props,
-        leadingAccessory,
-        React.createElement('Text', {}, label),
-        subLabel ? React.createElement('Text', {}, subLabel) : null,
-        trailingAccessory)
-  `,
+  '@/components/AppButton': appButtonBoundary,
   'expo-router': `
     const m = globalThis.__auth2MountedMocks
     export const router = {

@@ -1,6 +1,7 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import Colors from '@/constants/colors';
 import { PHOTO_REFUSAL_BODY, PHOTO_REFUSAL_TITLE } from '@/lib/classificationRefusal';
+import { AppButton } from '@/components/AppButton';
 
 export function PhotoRefusalNotice({
   onManual,
@@ -17,12 +18,8 @@ export function PhotoRefusalNotice({
     <View style={styles.notice} accessibilityLiveRegion="polite" testID="photo-refusal-notice">
       <Text style={styles.title} accessibilityRole="header">{title}</Text>
       <Text style={styles.body}>{PHOTO_REFUSAL_BODY}</Text>
-      <Pressable accessibilityRole="button" onPress={onManual} style={styles.primary}>
-        <Text style={styles.primaryText}>Add manually</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={onRemove} style={styles.secondary}>
-        <Text style={styles.secondaryText}>{secondaryLabel}</Text>
-      </Pressable>
+      <AppButton label="Add manually" onPress={onManual} variant="primary" size="compact" buttonStyle={styles.primary} />
+      <AppButton label={secondaryLabel} onPress={onRemove} variant="text" size="compact" buttonStyle={styles.secondary} />
     </View>
   );
 }
@@ -52,8 +49,6 @@ const styles = StyleSheet.create({
   notice: { padding: 14, gap: 10 },
   title: { fontFamily: 'Inter_600SemiBold', fontSize: 15, color: Colors.textPrimary },
   body: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19, color: Colors.textSecondary },
-  primary: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: Colors.secondary },
-  primaryText: { fontFamily: 'Inter_600SemiBold', fontSize: 13, color: Colors.textPrimary },
-  secondary: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { fontFamily: 'Inter_500Medium', fontSize: 13, color: Colors.textSecondary },
+  primary: { height: 44, minHeight: 44, borderRadius: 16, paddingHorizontal: 12 },
+  secondary: { height: 44, minHeight: 44, paddingHorizontal: 12 },
 });

@@ -21,7 +21,6 @@ import Animated, {
   withRepeat,
   withTiming,
   Easing,
-  withSpring,
 } from 'react-native-reanimated'
 import {
   signInWithEmail, signUpWithEmail, signInWithGoogle, signInWithApple,
@@ -32,7 +31,7 @@ import { NATIVE_OAUTH_CALLBACK_URL, isOAuthCallbackUrl } from '../lib/oauth-call
 import { useApp } from '@/contexts/AppContext'
 import Colors from '@/constants/colors'
 import { AuthNotice } from '@/components/AuthNotice'
-import { AppButton } from '@/components/AppButton'
+import { AppButton, type AppButtonHandle } from '@/components/AppButton'
 import { LegalLinks } from '@/components/LegalLinks'
 import { normalizeAuthError, type AuthError, type AuthErrorAction } from '@/lib/authErrors'
 
@@ -55,6 +54,10 @@ export default function SignInScreen() {
   const [emailFocused, setEmailFocused] = useState(false)
   const [passwordFocused, setPasswordFocused] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
+  const emailButton = useRef<AppButtonHandle>(null)
+  const googleButton = useRef<AppButtonHandle>(null)
+  const appleButton = useRef<AppButtonHandle>(null)
+  const [authActionDone, setAuthActionDone] = useState(false)
 
   // Guards the isAuthenticated effect so it only triggers navigation when the
   // user has actively pressed a sign-in button in this session. Without this,
@@ -80,11 +83,11 @@ export default function SignInScreen() {
   useEffect(() => { if (isAuthenticated) router.replace('/') }, [])
 
   useEffect(() => {
-    if (isAuthenticated && intentionalSignIn.current) {
+    if (isAuthenticated && intentionalSignIn.current && authActionDone) {
       if (router.canDismiss()) router.dismissAll()
       router.replace('/')
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated, authActionDone])
 
   // Ken Burns subtle motion on background
   const bgScale = useSharedValue(1)
@@ -213,11 +216,11 @@ export default function SignInScreen() {
     } else if (action === 'switch-to-sign-in') {
       switchMode('sign-in')
     } else if (authErrorSource === 'google') {
-      void handleGoogle()
+      googleButton.current?.press()
     } else if (authErrorSource === 'apple') {
-      void handleApple()
+      appleButton.current?.press()
     } else {
-      void handleEmailSubmit()
+      emailButton.current?.press()
     }
   }
 
@@ -269,10 +272,12 @@ export default function SignInScreen() {
             <Animated.View entering={FadeInDown.delay(100).duration(280)} style={styles.socialWrapper}>
               <AppButton
                 testID="sign-in-google"
+                actionRef={googleButton}
                 label="Continue with Google"
                 loadingLabel="Signing in…"
                 successLabel="Welcome back"
                 successHoldMs={350}
+                onDone={() => setAuthActionDone(true)}
                 onPress={handleGoogle}
                 disabled={loading !== null && loading !== 'google'}
                 variant="secondary"
@@ -284,10 +289,12 @@ export default function SignInScreen() {
             <Animated.View entering={FadeInDown.delay(160).duration(280)} style={styles.socialWrapper}>
               <AppButton
                 testID="sign-in-apple"
+                actionRef={appleButton}
                 label="Continue with Apple"
                 loadingLabel="Signing in…"
                 successLabel="Welcome back"
                 successHoldMs={350}
+                onDone={() => setAuthActionDone(true)}
                 onPress={handleApple}
                 disabled={loading !== null && loading !== 'apple'}
                 variant="secondary"
@@ -365,7 +372,7 @@ export default function SignInScreen() {
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
                   returnKeyType="done"
-                  onSubmitEditing={handleEmailSubmit}
+                  onSubmitEditing={() => emailButton.current?.press()}
                   value={password}
                   onChangeText={value => { setAuthError(null); setPassword(value) }}
                   onFocus={() => setPasswordFocused(true)}
@@ -413,10 +420,12 @@ export default function SignInScreen() {
           <Animated.View entering={FadeInUp.delay(300).duration(280)} style={styles.submitContainer}>
             <AppButton
               testID="sign-in-submit"
+              actionRef={emailButton}
               label={isSignIn ? 'Sign in' : 'Create account'}
               loadingLabel={isSignIn ? 'Signing in…' : 'Creating account…'}
               successLabel={isSignIn ? 'Welcome back' : 'Account created'}
               successHoldMs={isSignIn ? 350 : 650}
+              onDone={() => setAuthActionDone(true)}
               onPress={handleEmailSubmit}
               disabled={loading !== null && loading !== 'email'}
               variant="primaryOnDark"

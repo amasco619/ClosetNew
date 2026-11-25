@@ -14,6 +14,7 @@ import { OutfitSet, ReactionType, OccasionTag } from '@/constants/types';
 import Colors from '@/constants/colors';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { AppButton } from '@/components/AppButton';
 
 const CATEGORY_LABELS: Record<string, string> = {
   top: 'Top',
@@ -453,16 +454,10 @@ export default function OutfitIdeasScreen() {
               onSubmitEditing={confirmRename}
             />
             <View style={styles.modalActionsRow}>
-              <Pressable onPress={resetRename} style={styles.modalSecondaryBtn}>
-                <Text style={styles.modalSecondaryText}>Reset</Text>
-              </Pressable>
+              <AppButton label="Reset" onPress={resetRename} variant="text" size="compact" buttonStyle={styles.modalAppSecondaryBtn} />
               <View style={{ flex: 1 }} />
-              <Pressable onPress={closeRename} style={styles.modalSecondaryBtn}>
-                <Text style={styles.modalSecondaryText}>Cancel</Text>
-              </Pressable>
-              <Pressable onPress={confirmRename} style={styles.modalPrimaryBtn}>
-                <Text style={styles.modalPrimaryText}>Save</Text>
-              </Pressable>
+              <AppButton label="Cancel" onPress={closeRename} variant="text" size="compact" buttonStyle={styles.modalAppSecondaryBtn} />
+              <AppButton label="Save" onPress={confirmRename} variant="primary" size="compact" buttonStyle={styles.modalAppPrimaryBtn} />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -827,6 +822,8 @@ const styles = StyleSheet.create({
     marginTop: 16,
     gap: 8,
   },
+  modalAppSecondaryBtn: { height: 38, minHeight: 38, borderRadius: 16, paddingHorizontal: 12 },
+  modalAppPrimaryBtn: { height: 38, minHeight: 38, borderRadius: 16, paddingHorizontal: 18 },
   modalSecondaryBtn: {
     paddingHorizontal: 12,
     paddingVertical: 10,

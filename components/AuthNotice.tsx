@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native'
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native'
 import { BlurView } from 'expo-blur'
 import * as Haptics from 'expo-haptics'
 import { Ionicons } from '@expo/vector-icons'
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import Colors from '@/constants/colors'
 import { authErrorCopy, type AuthError, type AuthErrorAction } from '@/lib/authErrors'
+import { AppButton } from '@/components/AppButton'
 
 export function AuthNotice({
   error,
@@ -50,26 +51,25 @@ export function AuthNotice({
         <Text style={styles.title}>{copy.title}</Text>
         <Text style={styles.message}>{copy.message}</Text>
         {copy.action && (
-          <Pressable
+          <AppButton
             onPress={() => onAction(copy.action!)}
-            style={styles.action}
-            accessibilityRole="button"
+            style={styles.actionWrap}
+            buttonStyle={styles.action}
+            variant="text"
+            size="compact"
+            label={copy.action === 'reset-password'
+              ? 'Reset password'
+              : copy.action === 'switch-to-sign-in'
+                ? 'Sign in instead'
+                : 'Try again'}
             accessibilityLabel={copy.action === 'reset-password'
               ? 'Reset password'
               : copy.action === 'switch-to-sign-in'
                 ? 'Sign in instead'
                 : 'Try again'}
             testID={`auth-notice-${copy.action}`}
-          >
-            <Text style={styles.actionText}>
-              {copy.action === 'reset-password'
-                ? 'Reset password'
-                : copy.action === 'switch-to-sign-in'
-                  ? 'Sign in instead'
-                  : 'Try again'}
-            </Text>
-            <Ionicons name="chevron-forward" size={14} color={Colors.secondary} />
-          </Pressable>
+            trailingAccessory={<Ionicons name="chevron-forward" size={14} color={Colors.secondary} />}
+          />
         )}
       </View>
     </Animated.View>
@@ -128,6 +128,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: 'rgba(245,243,240,0.78)',
   },
+  actionWrap: { alignSelf: 'flex-start' },
   action: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -135,12 +136,7 @@ const styles = StyleSheet.create({
     gap: 2,
     minHeight: 36,
     paddingTop: 4,
-  },
-  actionText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
-    color: Colors.secondary,
-    textDecorationLine: 'underline',
-    textDecorationColor: Colors.glassBorder,
+    height: 36,
+    borderRadius: 16,
   },
 })

@@ -15,6 +15,7 @@ import { rs } from '../../lib/responsive';
 import { AmodkaErrorState } from '@/components/AmodkaErrorState';
 import { shouldShowFreeWardrobeChooser } from '@/lib/freeWardrobeVisibility';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { AppButton } from '@/components/AppButton';
 
 type ViewMode = 'list' | 'grid';
 
@@ -85,7 +86,6 @@ export default function WardrobeScreen() {
   }
 
   const handleAdd = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (canAddItem) {
       router.push('/add-item');
     } else if (!isPremium) {
@@ -104,9 +104,16 @@ export default function WardrobeScreen() {
     }
   };
   const listFooter = wardrobeHasMore ? (
-    <Pressable onPress={handleLoadMore} style={styles.loadMoreButton} disabled={loadingMore}>
-      <Text style={styles.loadMoreText}>{loadingMore ? 'Loading…' : 'Load more items'}</Text>
-    </Pressable>
+    <AppButton
+      onPress={handleLoadMore}
+      label="Load more items"
+      loadingLabel="Loading…"
+      variant="text"
+      size="compact"
+      disabled={loadingMore}
+      busy={loadingMore}
+      buttonStyle={styles.loadMoreButton}
+    />
   ) : null;
 
   const renderListItem = ({ item, index }: { item: WardrobeDisplayItem; index: number }) => (
@@ -237,12 +244,15 @@ export default function WardrobeScreen() {
               />
             </Pressable>
           </View>
-          <Pressable
-            style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.8 }]}
+          <AppButton
+            label=""
+            accessibilityLabel="Add item"
             onPress={handleAdd}
-          >
-            <Ionicons name="add" size={24} color={Colors.white} />
-          </Pressable>
+            variant="primary"
+            size="compact"
+            buttonStyle={styles.addButton}
+            leadingAccessory={<Ionicons name="add" size={24} color={Colors.white} />}
+          />
         </View>
       </View>
 
@@ -259,13 +269,14 @@ export default function WardrobeScreen() {
                   {guestWardrobeSyncState.failed} {guestWardrobeSyncState.failed === 1 ? 'photo was' : 'photos were'} rejected.
                   {' '}{guestWardrobeSyncState.failureMessage ?? 'Your local copies remain safe.'}
                 </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => void retryGuestWardrobeSync()}
-                  style={styles.syncRetry}
-                >
-                  <Text style={styles.syncRetryText}>Retry failed uploads</Text>
-                </Pressable>
+                <AppButton
+                  label="Retry failed uploads"
+                  accessibilityLabel="Retry failed uploads"
+                  onPress={retryGuestWardrobeSync}
+                  variant="text"
+                  size="compact"
+                  buttonStyle={styles.syncRetry}
+                />
               </>
             )}
             {!guestWardrobeSyncState.syncing && guestWardrobeSyncState.pending > 0 &&
@@ -333,13 +344,14 @@ export default function WardrobeScreen() {
               : 'Try a different category, or add an item here'}
           </Text>
           {activeWardrobeItems.length === 0 && (
-            <Pressable
-              style={({ pressed }) => [styles.emptyAction, pressed && { opacity: 0.82, transform: [{ scale: 0.97 }] }]}
+            <AppButton
+              label="Add First Item"
               onPress={handleAdd}
-            >
-              <Ionicons name="add" size={16} color={Colors.white} />
-              <Text style={styles.emptyActionText}>Add First Item</Text>
-            </Pressable>
+              variant="primary"
+              size="compact"
+              buttonStyle={styles.emptyAction}
+              leadingAccessory={<Ionicons name="add" size={16} color={Colors.white} />}
+            />
           )}
         </View>
       ) : viewMode === 'list' ? (
@@ -376,8 +388,7 @@ export default function WardrobeScreen() {
 const styles = StyleSheet.create({
   syncNote: { marginHorizontal: 20, marginBottom: 12, padding: 12, borderRadius: 12, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', gap: 12 },
   syncText: { color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
-  syncRetry: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingVertical: 6, paddingRight: 8 },
-  syncRetryText: { color: Colors.textPrimary, fontSize: 13, fontFamily: 'Inter_600SemiBold' },
+  syncRetry: { alignSelf: 'flex-start', height: 44, minHeight: 44, borderRadius: 16, paddingHorizontal: 8 },
   pendingSyncPill: { backgroundColor: Colors.background, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 },
   pendingSyncText: { color: Colors.textSecondary, fontSize: 10, fontFamily: 'Inter_500Medium' },
   pendingGridText: { color: Colors.textSecondary, fontSize: 9, marginTop: 2 },
@@ -406,10 +417,7 @@ const styles = StyleSheet.create({
 
   // Add button
   addButton: {
-    width: 44, height: 44, borderRadius: 14,
-    backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center',
-    shadowColor: Colors.primary, shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    width: 44, height: 44, minHeight: 44, borderRadius: 16, paddingHorizontal: 0,
   },
 
   // Filters
@@ -431,8 +439,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.secondary + '25',
   },
   hiddenBannerText: { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.secondary, flex: 1 },
-  loadMoreButton: { alignItems: 'center', paddingVertical: 18 },
-  loadMoreText: { color: Colors.secondary, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+  loadMoreButton: { width: '100%', height: 52, minHeight: 52, borderRadius: 16 },
 
   // Empty state
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
@@ -449,14 +456,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular', fontSize: rs(14), color: Colors.textSecondary,
     marginTop: 8, textAlign: 'center', lineHeight: 21,
   },
-  emptyAction: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: Colors.primary, borderRadius: 14,
-    paddingHorizontal: 24, paddingVertical: 13, marginTop: 24,
-    shadowColor: Colors.primary, shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
-  },
-  emptyActionText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
+  emptyAction: { height: 'auto', minHeight: 43, borderRadius: 16, paddingHorizontal: 24, paddingVertical: 13, marginTop: 24 },
 
   // ─── List view ───────────────────────────────────────────
   listContent: { paddingHorizontal: 20, paddingBottom: 120, gap: 10 },

@@ -7,6 +7,7 @@ import type { CheckMyLookSheetProps } from '../components/CheckMyLookSheet';
 import type { CheckLookRequest } from '../lib/checkLookGuard';
 import { getCheckLookLocalPreflightReason } from '../lib/checkLook';
 import { judgeRequestSchema } from '../server/checkLookJudgeInput';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, __DEV__: true });
 const judgeDevLogs: Array<Record<string, unknown>> = [];
@@ -18,7 +19,7 @@ console.info = (...args: unknown[]) => {
 };
 const mocks: Record<string, string> = {
   '@react-native-async-storage/async-storage': `export default {getItem:async()=>null,setItem:async()=>{}};`,
-  '@/components/AppButton': `import React from 'react';export const AppButton=({label,loadingLabel,successLabel,subLabel,leadingAccessory,trailingAccessory,busy,...props})=>React.createElement('Pressable',props,leadingAccessory,React.createElement('Text',{},busy?loadingLabel||label:label),subLabel?React.createElement('Text',{},subLabel):null,trailingAccessory);`,
+  '@/components/AppButton': appButtonBoundary,
   '@expo/vector-icons': `import React from 'react'; export const Feather=props=>React.createElement('Icon',props);
     export const Ionicons=props=>React.createElement('Icon',props);`,
   '@/components/GarmentTile': `import React from 'react'; export const GarmentTile=props=>React.createElement('GarmentTile',props);`,
@@ -453,7 +454,7 @@ async function main() {
   api._testOverrides.budgetMs = 20;
   await mount();
   await submit();
-  assert.equal(controls.checking, true); assert.match(text(), /Reviewing your look/);
+  assert.equal(controls.checking, true); assert.match(text(), /Checking…/);
   // Even direct duplicate callbacks cannot start a second request.
   await React.act(async () => { void controls.run(latestRequest!); });
   assert.equal(calls.length, 1);

@@ -28,6 +28,7 @@ import type { HeadCoveringPreference } from '@/constants/types';
 import { AmodkaErrorState } from '@/components/AmodkaErrorState';
 import { useDialog } from '@/contexts/LuxuryFeedbackContext';
 import { AiProcessingConsent } from '@/components/AiProcessingConsent';
+import { AppButton } from '@/components/AppButton';
 import { LegalLinks } from '@/components/LegalLinks';
 import { useAiProcessingPreference } from '@/lib/useAiProcessingPreference';
 import {
@@ -593,23 +594,25 @@ export default function ProfileScreen() {
             {aiPreferenceLoading && <ActivityIndicator size="small" color={Colors.primary} />}
             {aiPreferenceError && <Text style={styles.errorText}>{aiPreferenceError}</Text>}
             {aiPreferenceError && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => { void refreshAiPreference(); }}
+              <AppButton
+                label="Try again"
+                onPress={refreshAiPreference}
                 disabled={aiPreferenceLoading || aiPreferenceSaving}
+                variant="text"
+                size="compact"
                 style={styles.noteLink}
-              >
-                <Text style={styles.linkText}>Try again</Text>
-              </Pressable>
+                buttonStyle={styles.noteLinkButton}
+              />
             )}
             {isGuest && (
-              <Pressable
-                accessibilityRole="button"
+              <AppButton
+                label="Sign in to save this preference to your account"
                 onPress={() => router.push('/sign-in')}
+                variant="text"
+                size="compact"
                 style={styles.noteLink}
-              >
-                <Text style={styles.linkText}>Sign in to save this preference to your account</Text>
-              </Pressable>
+                buttonStyle={styles.noteLinkButton}
+              />
             )}
           </View>
         </Animated.View>
@@ -926,8 +929,8 @@ const styles = StyleSheet.create({
   },
   aiCopy: { flex: 1, minWidth: 0, gap: 6 },
   aiCaption: { color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
-  noteLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 6 },
-  linkText: { color: Colors.primary, fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 19 },
+  noteLink: { alignSelf: 'stretch' },
+  noteLinkButton: { height: 'auto', minHeight: 44, borderRadius: 16, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 6 },
   errorText: {
     color: DESTRUCTIVE_TEXT,
     fontFamily: 'Inter_400Regular',

@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 
 type Deferred = {
   promise: Promise<void>;
@@ -91,6 +92,7 @@ const model = {
 Object.assign(globalThis, { __wardrobeRetryUi: model, IS_REACT_ACT_ENVIRONMENT: true });
 
 const hostMocks: Record<string, string> = {
+  '@/components/AppButton': appButtonBoundary,
   '../../hooks/useCheckLookReview': `const noop=()=>{};export const useCheckLookReview=()=>({checking:false,result:null,error:null,run:async()=>{},clear:noop,cancel:noop});`,
   '../../lib/checkLookClient': `export class CheckLookClientError extends Error {}`,
   'react-native': `
@@ -218,7 +220,8 @@ async function main() {
     const rerender = async () => React.act(async () => { mounted.update(element()); });
     const assertLoading = (message: string) => {
       if (screenCase.name === 'Home' || screenCase.name === 'Wear Log') {
-        assert.ok(mounted.root.findAllByType('ActivityIndicator').length > 0, message);
+        assert.ok(mounted.root.findAllByType('ActivityIndicator').length > 0 ||
+          mounted.root.findAllByType('Pressable').some(node => node.props.accessibilityState?.busy === true), message);
       } else {
         assert.ok(text('loading your') || text('loading your full wardrobe'), message);
       }

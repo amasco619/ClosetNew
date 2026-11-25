@@ -4,6 +4,7 @@ import path from 'node:path';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
 import { CONCIERGE_OCCASIONS } from '../lib/concierge';
+import { appButtonBoundary } from './helpers/appButtonBoundary';
 import { traditionalGroups, traditionalProfile, traditionalWardrobe } from './fixtures/traditionalWardrobe';
 import { generateOutfitPool, applyDailyRotation, INITIAL_ROTATION_STATE } from '../constants/outfitRotation';
 import { EMPTY_AFFINITY } from '../constants/affinity';
@@ -78,6 +79,7 @@ const fixture = {
 };
 Object.assign(globalThis, { __conciergeUi: fixture, __lookExportEvents: exportEvents, IS_REACT_ACT_ENVIRONMENT: true });
 const mocks: Record<string, string> = {
+  '@/components/AppButton': appButtonBoundary,
   '../../hooks/useCheckLookReview': `const noop=()=>{};export const useCheckLookReview=()=>({checking:false,result:null,error:null,run:async()=>{},clear:noop,cancel:noop});`,
   '../../lib/checkLookClient': `export class CheckLookClientError extends Error {}`,
   '../../components/TravelPlanner': `export default ()=>null;`,
