@@ -33,6 +33,7 @@ const fixture = {
   setIdentity: async (_userId: string) => {},
   refreshPremium: async () => false,
   signedInUserId: 'user-1' as string | null,
+  platformOS: 'ios',
   routes: [] as string[],
   announcements: [] as string[],
   calls: [] as string[],
@@ -42,11 +43,15 @@ Object.assign(globalThis, { __premiumUi: fixture, __DEV__: true, IS_REACT_ACT_EN
 const modules: Record<string, string> = {
   'react-native': `
     import React from 'react'
+    const fixture = globalThis.__premiumUi
     const host = name => ({ children, ...props }) => React.createElement(name, props, children)
     export const AccessibilityInfo = { announceForAccessibility: value => globalThis.__premiumUi.announcements.push(value) }
     export const StyleSheet = { create: styles => styles }
     export const Text = host('Text'), View = host('View'), ScrollView = host('ScrollView'), Pressable = host('Pressable')
-    export const Platform = { OS: 'ios' }
+    export const Platform = { get OS() { return fixture.platformOS } }
+    export const Linking = {
+      openURL: url => { fixture.calls.push('open-url:' + url); return Promise.resolve() },
+    }
   `,
   'expo-status-bar': `export const StatusBar = () => null`,
   '@/components/SwipeToDismiss': `
@@ -54,7 +59,10 @@ const modules: Record<string, string> = {
     export default ({ children, ...props }) => React.createElement('SwipeToDismiss', props, children)
   `,
   'react-native-safe-area-context': `export const useSafeAreaInsets = () => ({ top: 24, bottom: 20 })`,
-  '@expo/vector-icons': `export const Ionicons = () => null`,
+  '@expo/vector-icons': `
+    import React from 'react'
+    export const Ionicons = props => React.createElement('Ionicons', props)
+  `,
   'expo-router': `
     const fixture = globalThis.__premiumUi
     export const router = {
@@ -149,14 +157,14 @@ async function loadPremiumModule(previewEnabled: boolean) {
   const previewOverride: Plugin = {
     name: `premium-preview-${previewEnabled}`,
     setup(build) {
-      if (!previewEnabled) return;
       build.onLoad({ filter: /[/\\]app[/\\]premium\.tsx$/ }, args => {
         const original = readFileSync(args.path, 'utf8');
         const contents = original.replace(
-          'const PREMIUM_PREVIEW_ENABLED = false;',
-          'const PREMIUM_PREVIEW_ENABLED = true;',
+          /const PREMIUM_PREVIEW_ENABLED = (?:true|false);/,
+          `const PREMIUM_PREVIEW_ENABLED = ${previewEnabled};`,
         );
-        assert.notEqual(contents, original, 'test build can enable only the local preview constant');
+        assert.match(original, /const PREMIUM_PREVIEW_ENABLED = (?:true|false);/,
+          'test build finds the local preview constant');
         return { contents, loader: 'tsx' };
       });
     },
@@ -228,6 +236,7 @@ async function main() {
     fixture.setIdentity = async () => {};
     fixture.refreshPremium = async () => false;
     fixture.signedInUserId = 'user-1';
+    fixture.platformOS = 'ios';
     fixture.routes.length = 0;
     fixture.announcements.length = 0;
     fixture.calls.length = 0;
@@ -297,7 +306,30 @@ async function main() {
   assert.equal(loadingCta.props.disabled, true);
   await React.act(async () => { releaseReadiness({ ready: true }); await flush(); });
   assert.ok(allText(loadingTree).includes('£10.00'));
-  assert.ok(allText(loadingTree).includes('Save 10 percent'));
+  assert.ok(allText(loadingTree).includes('Save 10%'));
+  assert.ok(textNodes(loadingTree).some(node => words(node) === 'Save 10%' &&
+    node.props.accessibilityLabel === 'Save 10 percent'));
+  assert.ok(allText(loadingTree).includes('Monthly · £10.00 per month'));
+  const screenContainer = loadingTree.root.findAllByType('View')
+    .find(node => node.props.testID === 'premium-screen-container');
+  const planScroll = loadingTree.root.findAllByType('ScrollView')
+    .find(node => node.props.testID === 'premium-plan-scroll');
+  const stickyFooter = loadingTree.root.findAllByType('View')
+    .find(node => node.props.testID === 'premium-sticky-footer');
+  assert.ok(screenContainer && planScroll && stickyFooter);
+  const directChildIds = screenContainer.children
+    .filter((child): child is Node => typeof child !== 'string')
+    .map(child => child.props.testID);
+  assert.ok(directChildIds.indexOf('premium-plan-scroll') >= 0 &&
+    directChildIds.indexOf('premium-plan-scroll') < directChildIds.indexOf('premium-sticky-footer'),
+  'the Ready-state purchase footer remains outside the scrollable plans');
+  const footerTextOrder = stickyFooter.findAllByType('Text').map(words);
+  assert.ok(footerTextOrder.indexOf('Monthly · £10.00 per month') <
+    footerTextOrder.indexOf('Continue with monthly Premium'));
+  assert.ok(footerTextOrder.indexOf('Continue with monthly Premium') <
+    footerTextOrder.indexOf('Privacy Policy'), 'the pinned purchase button stays above the legal links');
+  assert.equal(planScroll.findAllByType('View').some(node =>
+    node.props.testID === 'premium-sticky-footer'), false);
   assert.ok(!allText(loadingTree).includes('Mood Styling'));
   assert.ok(!allText(loadingTree).includes('Weather-aware styling'));
   assert.ok(!allText(loadingTree).includes('Jewellery pairing'));
@@ -308,17 +340,29 @@ async function main() {
     'renewal terms appear beneath the purchase button');
   const radios = loadingTree.root.findAllByType('Pressable').filter(node => node.props.accessibilityRole === 'radio');
   assert.equal(radios.length, 2);
-  assert.equal(radios.find(node => node.props.accessibilityLabel.startsWith('Monthly'))?.props.accessibilityState.checked, true);
-  await React.act(async () => { radios.find(node => node.props.accessibilityLabel.startsWith('Annual'))!.props.onPress(); await flush(); });
-  assert.ok(allText(loadingTree).includes('Continue with annual Premium'));
-  const close = loadingTree.root.findAllByType('Pressable')
-    .find(node => node.props.accessibilityLabel === 'Close Premium');
-  assert.equal(close?.props.style.width, 48);
-  assert.equal(close?.props.style.height, 48);
+  const monthlyRadio = radios.find(node => node.props.accessibilityLabel.startsWith('Monthly'))!;
+  assert.equal(monthlyRadio.props.accessibilityState.checked, true);
+  assert.equal(monthlyRadio.findAllByType('Ionicons').length, 0,
+    'the selected monthly plan shows its radio, without a duplicate check marker');
   const comparisonRows = loadingTree.root.findAllByType('View').filter(node => node.props.accessible === true);
   assert.equal(comparisonRows.length, 8);
   assert.ok(comparisonRows.every(node => String(node.props.accessibilityLabel).includes('Free') &&
     String(node.props.accessibilityLabel).includes('Premium')));
+  const deepDiagnostics = comparisonRows.find(node =>
+    node.props.accessibilityLabel.startsWith('Deep Diagnostics'))!;
+  const deepDiagnosticsCells = deepDiagnostics.findAllByType('Text');
+  assert.equal(words(deepDiagnosticsCells[1]), '—');
+  assert.equal(deepDiagnosticsCells[1].props.accessibilityLabel, 'Not included');
+  assert.ok(String(deepDiagnostics.props.accessibilityLabel).includes('Free Not included'));
+  assert.ok(allText(loadingTree).includes('Adds more'), 'Blueprint keeps the current concise value');
+  assert.ok(allText(loadingTree).includes('Adds 6 more'), 'Occasions keeps the current concise value');
+  await React.act(async () => { radios.find(node => node.props.accessibilityLabel.startsWith('Annual'))!.props.onPress(); await flush(); });
+  assert.ok(allText(loadingTree).includes('Continue with annual Premium'));
+  assert.ok(allText(loadingTree).includes('Annual · £108.00 per year'));
+  const close = loadingTree.root.findAllByType('Pressable')
+    .find(node => node.props.accessibilityLabel === 'Close Premium');
+  assert.equal(close?.props.style.width, 48);
+  assert.equal(close?.props.style.height, 48);
   const details = [
     'Adds Interview, Wedding, Traditional, Travel, Resort and Night Out.',
     'Wardrobe health score, colour palette analysis, scenario coverage and priority gaps.',
@@ -454,9 +498,34 @@ async function main() {
   await purchaseProgress.update({ isPremium: true });
   assert.ok(allText(purchaseProgress.tree).includes('Premium is active'));
   assert.ok(!allText(purchaseProgress.tree).includes('£10.00'));
+  assert.ok(allText(purchaseProgress.tree).includes('Manage or cancel in your App Store settings.'));
+  const refreshesBeforeManage = fixture.calls.filter(value => value === 'refresh-entitlement').length;
   await press(purchaseProgress.tree, 'Manage subscription');
   assert.ok(fixture.calls.includes('customer-center:user-1'), 'Manage calls the existing Customer Center handler');
+  assert.ok(fixture.calls.filter(value => value === 'refresh-entitlement').length > refreshesBeforeManage,
+    'the entitlement is rechecked after the Customer Center closes');
   await purchaseProgress.unmount();
+
+  for (const [category, platformOS, expectedStore, expectedUrl] of [
+    ['unavailable', 'ios', 'App Store', 'https://apps.apple.com/account/subscriptions'],
+    ['failed', 'android', 'Google Play', 'https://play.google.com/store/account/subscriptions'],
+  ] as const) {
+    const managementFallback = await createTree({ isPremium: true }, () => {
+      fixture.platformOS = platformOS;
+      fixture.customerCenter = async () => {
+        throw Object.assign(new Error('Customer Center unavailable'), { category });
+      };
+    });
+    assert.ok(allText(managementFallback.tree).includes(`Manage or cancel in your ${expectedStore} settings.`));
+    await press(managementFallback.tree, 'Manage subscription');
+    assert.ok(allText(managementFallback.tree).includes(
+      'Subscription management is temporarily unavailable. Please try again later.',
+    ));
+    assert.ok(buttonByTestId(managementFallback.tree, 'premium-open-store-subscriptions'));
+    await press(managementFallback.tree, 'Open store subscriptions');
+    assert.ok(fixture.calls.includes(`open-url:${expectedUrl}`));
+    await managementFallback.unmount();
+  }
 
   const cancelled = await createTree();
   fixture.purchase = async () => { throw Object.assign(new Error('cancel'), { category: 'cancelled' }); };
@@ -571,7 +640,9 @@ async function main() {
     assert.equal(selected.props.accessibilityState.selected, true);
     if (state === 'Ready') {
       assert.ok(allText(preview.tree).includes('$0.00'));
-      assert.ok(allText(preview.tree).includes('Save 33 percent'));
+      assert.ok(allText(preview.tree).includes('Save 33%'));
+      assert.ok(textNodes(preview.tree).some(node => words(node) === 'Save 33%' &&
+        node.props.accessibilityLabel === 'Save 33 percent'));
       assert.ok(allText(preview.tree).includes('Preview purchase — no charge'));
     } else if (state === 'Loading') {
       assert.ok(preview.tree.root.findAllByType('View').some(node =>
@@ -579,6 +650,10 @@ async function main() {
     } else if (state === 'Premium active') {
       assert.ok(allText(preview.tree).includes('Premium is active'));
       await press(preview.tree, 'Manage subscription');
+    } else if (state === 'Not signed in') {
+      const signInCopy = 'Sign in to your Amodka account to subscribe or restore purchases.';
+      assert.equal(allText(preview.tree).split(signInCopy).length - 1, 1,
+        'the signed-out explanation appears only once');
     } else if (state === 'Entitlement unavailable' || state === 'Fallback') {
       await press(preview.tree, 'Check again');
     }

@@ -1,4 +1,4 @@
-import { AccessibilityInfo, StyleSheet, Text, View, ScrollView, Pressable, Platform } from 'react-native';
+import { AccessibilityInfo, Linking, StyleSheet, Text, View, ScrollView, Pressable, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import SwipeToDismiss from '@/components/SwipeToDismiss';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -124,6 +124,7 @@ export default function PremiumScreen() {
   const [working, setWorking] = React.useState(false);
   const [billingMessage, setBillingMessage] = React.useState<string | null>(null);
   const [billingMessageIsError, setBillingMessageIsError] = React.useState(false);
+  const [showStoreSubscriptionsLink, setShowStoreSubscriptionsLink] = React.useState(false);
   const [previewState, setPreviewState] = React.useState<PremiumPreviewState>('Loading');
   const [previewOutcome, setPreviewOutcome] = React.useState<'Verified' | 'Pending' | 'Cancelled' | 'Failed'>('Verified');
   const previewPlans = __DEV__ && PREMIUM_PREVIEW_ENABLED ? [
@@ -406,6 +407,7 @@ export default function PremiumScreen() {
   const handleCustomerCenter = async () => {
     if (!billingUserId || !isAuthenticated || billingUserId !== authenticatedUserId) return;
     const identityGeneration = currentIdentityRef.current.generation;
+    setShowStoreSubscriptionsLink(false);
     setWorking(true);
     try {
       await presentRevenueCatCustomerCenter(billingUserId);
@@ -414,12 +416,23 @@ export default function PremiumScreen() {
     } catch (error) {
       if (getBillingErrorCategory(error) === 'identity_changed') return;
       const category = getBillingErrorCategory(error);
+      setShowStoreSubscriptionsLink(category === 'unavailable' || category === 'failed');
       setBillingMessage(category === 'wrong_account'
         ? 'This store purchase is associated with another Amodka account. Contact support for help.'
         : 'Subscription management is temporarily unavailable. Please try again later.');
       setBillingMessageIsError(true);
     } finally {
       setWorking(false);
+    }
+  };
+
+  const openStoreSubscriptions = async () => {
+    if (!storeSubscriptionsUrl) return;
+    try {
+      await Linking.openURL(storeSubscriptionsUrl);
+    } catch {
+      setBillingMessage('The store subscription page could not be opened. Please try again.');
+      setBillingMessageIsError(false);
     }
   };
 
@@ -438,6 +451,12 @@ export default function PremiumScreen() {
   const showAnnualSavings = annualSavingsPercent !== null && annualSavingsPercent >= 5;
   const purchaseWorking = working && billingMessage === 'Your purchase is being processed securely.';
   const restoreWorking = working && billingMessage === 'Checking store purchases for this Amodka account…';
+  const storeName = Platform.OS === 'ios' ? 'App Store' : Platform.OS === 'android' ? 'Google Play' : null;
+  const storeSubscriptionsUrl = Platform.OS === 'ios'
+    ? 'https://apps.apple.com/account/subscriptions'
+    : Platform.OS === 'android' ? 'https://play.google.com/store/account/subscriptions' : null;
+  const canManageSubscription = (__DEV__ && PREMIUM_PREVIEW_ENABLED) ||
+    (availability.available && isAuthenticated);
   const fallbackMessage = isAuthenticated && !loadingPlans && availability.reason !== 'expo_go' &&
     ((!serverBillingReady && billingMessage?.includes('billing is not currently ready')) ||
       billingMessage?.includes('couldn’t load store pricing') ||
@@ -465,7 +484,6 @@ export default function PremiumScreen() {
     'Restore busy': 'Checking restore status in preview…',
     'Restore not verified': 'The preview restore completed, but access is not verified.',
     Fallback: 'Premium can’t be reached right now. Preview only.',
-    'Not signed in': 'Sign in to your Amodka account to subscribe or restore purchases.',
     'Entitlement unavailable': 'We couldn’t verify your current access with Amodka. Preview only.',
   } : {};
   const billingPresentation = billingMessage?.startsWith('Purchase cancelled.')
@@ -491,7 +509,10 @@ export default function PremiumScreen() {
       shadowColor={PREMIUM_THEME.shadow}
     >
       <StatusBar style={PREMIUM_THEME.statusBar} />
-      <View style={[styles.container, { paddingTop: (Platform.OS === 'android' ? 0 : insets.top) + webTopInset }]}>
+      <View
+        testID="premium-screen-container"
+        style={[styles.container, { paddingTop: (Platform.OS === 'android' ? 0 : insets.top) + webTopInset }]}
+      >
         <View style={styles.topBar}>
           <Pressable
             onPress={() => router.back()}
@@ -539,6 +560,7 @@ export default function PremiumScreen() {
         )}
 
         <ScrollView
+          testID="premium-plan-scroll"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
           scrollEventThrottle={16}
@@ -593,7 +615,12 @@ export default function PremiumScreen() {
                 >
                   <View style={styles.tableValueRow}>
                     <Text style={[styles.featureName, styles.featureColumn]}>{row.feature}</Text>
-                    <Text style={[styles.comparisonValue, styles.freeColumn]}>{row.free}</Text>
+                    <Text
+                      accessibilityLabel={row.free === 'Not included' ? 'Not included' : undefined}
+                      style={[styles.comparisonValue, styles.freeColumn]}
+                    >
+                      {row.free === 'Not included' ? '—' : row.free}
+                    </Text>
                     <View style={[styles.premiumValueWrap, styles.premiumColumn]}>
                       {row.premium === 'Included' && <Ionicons name="checkmark" size={15} color={PREMIUM_THEME.accent} />}
                       <Text style={styles.premiumValue}>
@@ -641,6 +668,22 @@ export default function PremiumScreen() {
                   labelStyle={{ color: PREMIUM_THEME.secondaryButtonText }}
                 />
               ) : null}
+              {canManageSubscription && storeName && (
+                <Text style={styles.subscriptionManagementNote}>
+                  Manage or cancel in your {storeName} settings.
+                </Text>
+              )}
+              {showStoreSubscriptionsLink && storeSubscriptionsUrl && (
+                <AppButton
+                  label="Open store subscriptions"
+                  testID="premium-open-store-subscriptions"
+                  onPress={() => { void openStoreSubscriptions(); return false; }}
+                  variant="text"
+                  size="compact"
+                  buttonStyle={styles.storeSubscriptionsButton}
+                  labelStyle={styles.storeSubscriptionsLink}
+                />
+              )}
             </Animated.View>
           ) : (
             <>
@@ -674,7 +717,6 @@ export default function PremiumScreen() {
                         </View>
                         <View style={styles.planCopy}>
                           <View style={styles.planNameRow}>
-                            {selected && <Ionicons name="checkmark-circle" size={16} color={PREMIUM_THEME.text} />}
                             <Text style={styles.planName}>{option.plan === 'monthly' ? 'Monthly' : 'Annual'}</Text>
                           </View>
                           {option.trialDescription ? (
@@ -683,7 +725,12 @@ export default function PremiumScreen() {
                         </View>
                         <View style={styles.priceCopy}>
                           {option.plan === 'annual' && showAnnualSavings && (
-                            <Text style={styles.savingsText}>Save {Math.round(annualSavingsPercent ?? 0)} percent</Text>
+                            <Text
+                              accessibilityLabel={`Save ${Math.round(annualSavingsPercent ?? 0)} percent`}
+                              style={styles.savingsText}
+                            >
+                              Save {Math.round(annualSavingsPercent ?? 0)}%
+                            </Text>
                           )}
                           <Text style={styles.localizedPrice}>{option.localizedPrice}</Text>
                           <Text style={styles.pricePeriod}>per {period}</Text>
@@ -792,7 +839,10 @@ export default function PremiumScreen() {
           <View style={styles.scrollEndSpace} />
         </ScrollView>
 
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}>
+        <View
+          testID="premium-sticky-footer"
+          style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}
+        >
           {!displayPremium && (
             <>
               {((__DEV__ && PREMIUM_PREVIEW_ENABLED &&
@@ -800,6 +850,20 @@ export default function PremiumScreen() {
                 (!(__DEV__ && PREMIUM_PREVIEW_ENABLED) && isAuthenticated &&
                   !fallbackMessage && (loadingPlans || plans.length > 0))) && (
                 <>
+                  {(() => {
+                    const selectedOption = visiblePlans.find(option => option.plan === selectedPlan);
+                    if (!selectedOption) return null;
+                    const planName = selectedPlan === 'monthly' ? 'Monthly' : 'Annual';
+                    const period = selectedPlan === 'monthly' ? 'month' : 'year';
+                    return (
+                      <Text
+                        accessibilityLabel={`${planName}, ${selectedOption.localizedPrice} per ${period}`}
+                        style={styles.selectedPlanPrice}
+                      >
+                        {planName} · {selectedOption.localizedPrice} per {period}
+                      </Text>
+                    );
+                  })()}
                   <AppButton
                     label={__DEV__ && PREMIUM_PREVIEW_ENABLED
                       ? 'Preview purchase — no charge'
@@ -1176,6 +1240,20 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   manageButton: { marginTop: 16, borderColor: PREMIUM_THEME.secondaryButtonBorder },
+  subscriptionManagementNote: {
+    color: PREMIUM_THEME.muted,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 8,
+  },
+  storeSubscriptionsButton: { alignSelf: 'flex-start', minHeight: 44, marginTop: 8, paddingHorizontal: 0 },
+  storeSubscriptionsLink: {
+    color: PREMIUM_THEME.accent,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 13,
+    textDecorationLine: 'underline',
+  },
   scrollEndSpace: { height: 32 },
   footer: {
     paddingHorizontal: 20,
@@ -1191,6 +1269,13 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     textAlign: 'center',
     marginBottom: 9,
+  },
+  selectedPlanPrice: {
+    color: PREMIUM_THEME.text,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 8,
   },
   purchaseButton: { minHeight: 56 },
   footerLinks: {
