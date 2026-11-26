@@ -106,7 +106,7 @@ function testPromptAndFocusLifecycleWiring() {
   assert.match(outfits, /onePieceSlots\.layer/);
   assert.match(outfits, /visibleLookAccessories\(outfit\.components\)/);
   assert.match(outfits, /lookAccessoryOverflow\(outfit\.components\)/);
-  assert.match(outfits, /testID="look-title" style=\{styles\.lookName\} numberOfLines=\{1\}/);
+  assert.match(outfits, /testID="look-title" style=\{\[styles\.lookName, \{ fontFamily: lookHeadingFontFamily\(rs\(25\)\) \}\]\} numberOfLines=\{1\}/);
   assert.match(outfits, /testID="look-rationale" style=\{styles\.lookRationale\}/);
   assert.doesNotMatch(outfits, /testID="look-rationale"[^>]*numberOfLines/);
   assert.doesNotMatch(outfits.slice(outfits.indexOf('function OutfitCard'), outfits.indexOf('export default function OutfitsScreen')), /isPremium/,

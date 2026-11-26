@@ -352,6 +352,8 @@ function testTierIndependentTextAndSourceLayout() {
   assert.deepEqual(acrossTiers, Array(3).fill('A quiet monochrome, built around your wrap dress.'));
 
   const screen = readFileSync('app/(tabs)/outfits.tsx', 'utf8');
+  const context = readFileSync('contexts/AppContext.tsx', 'utf8');
+  const checkMyLook = readFileSync('components/CheckMyLookSheet.tsx', 'utf8');
   const card = screen.slice(screen.indexOf('function OutfitCard'), screen.indexOf('export default function OutfitsScreen'));
   assert.match(card, /scenario\?\.mood \|\| scenario\?\.label/);
   assert.match(card, /getLookRationale\(outfit\)/);
@@ -359,7 +361,23 @@ function testTierIndependentTextAndSourceLayout() {
   assert.match(card, /testID="look-rationale" style=\{styles\.lookRationale\}/);
   assert.doesNotMatch(card, /testID="look-rationale"[^>]*numberOfLines/);
   assert.match(screen, /lookRationale: \{[^}]*fontSize: rs\(13\)[^}]*lineHeight/);
-  assert.match(screen, /lookName:\s*\{[\s\S]*?fontStyle: 'italic'/);
+  assert.match(screen, /fontFamily: lookHeadingFontFamily\(rs\(38\)\)/, 'the 38pt Looks title uses the display-font selector');
+  assert.match(screen, /fontFamily: lookHeadingFontFamily\(rs\(25\)\)/, 'the 25pt look name uses the small-heading selector');
+  assert.match(screen, /fontFamily: lookHeadingFontFamily\(rs\(27\)\)/, 'the locked-look title uses the small-heading selector');
+  assert.match(screen, /fontFamily: lookHeadingFontFamily\(rs\(23\)\)/, 'the empty-state title uses the small-heading selector');
+  assert.doesNotMatch(screen, /Georgia|default: 'serif'/, 'screen headings do not hardcode a platform serif');
+  assert.doesNotMatch(screen, /lookName:\s*\{[^}]*fontStyle:\s*'italic'/);
+  assert.doesNotMatch(screen, /lockedLookTitle:\s*\{[^}]*fontStyle:\s*'italic'/);
+  assert.match(checkMyLook, /fontFamily: lookHeadingFontFamily\(27\)/, 'Check My Look title uses the small-heading selector');
+  assert.match(checkMyLook, /fontFamily: lookHeadingFontFamily\(29\)/, 'the verdict uses the display-font selector');
+  assert.doesNotMatch(checkMyLook, /Georgia|serif/);
+  assert.match(screen, /LOOK_WEAR_NAVY = '#101522'/);
+  assert.match(screen, /lookWearUndoButton: \{ backgroundColor: 'transparent', borderWidth: 1, borderColor: LOOK_WEAR_NAVY \}/);
+  assert.match(screen, /lookWearUndoPressed: \{ backgroundColor: `\$\{LOOK_WEAR_NAVY\}0F` \}/);
+  assert.match(screen, /FadeIn\.duration\(150\)/);
+  assert.match(screen, /FadeOut\.duration\(150\)/);
+  assert.match(screen, /useReducedMotion\(\)/);
+  assert.match(context, /runWearLogUndo\([\s\S]*?Haptics\.impactAsync\(Haptics\.ImpactFeedbackStyle\.Light\)/);
   assert.match(card, /size=\{100\}/, 'the grid image and label fit within a 152px half-row');
   assert.match(screen, /lookSlot: \{ width: '50%', height: '50%'/);
   const cellHeight = (340 - 2 * 18) / 2;

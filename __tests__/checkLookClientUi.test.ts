@@ -29,7 +29,9 @@ const mocks: Record<string, string> = {
       ScrollView=host('ScrollView'),Modal=host('Modal'),TextInput=host('TextInput');
     export const Keyboard={dismiss(){}};
     export const AppState={currentState:'active',addEventListener(){return {remove(){}}}};
+    export const Platform={OS:'web',select:options=>options.default};
     export const StyleSheet={create:value=>value,absoluteFill:{}};`,
+  'expo-font': `export const isLoaded=()=>true;`,
   'react-native-safe-area-context': `export const useSafeAreaInsets=()=>({top:0,bottom:0,left:0,right:0});`,
   '@/lib/lookCardPresentation': `export const isHeadwearSubtype=value=>['gele','hijab'].includes(value);`,
   './query-client': `export class ApiRequestError extends Error {

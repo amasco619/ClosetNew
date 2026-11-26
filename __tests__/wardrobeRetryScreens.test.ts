@@ -121,9 +121,11 @@ const hostMocks: Record<string, string> = {
   'react-native-reanimated': `
     import React from 'react';
     const animation={delay:()=>animation,duration:()=>animation};
-    export const FadeInDown=animation,FadeInUp=animation,FadeOutUp=animation;
+    export const FadeIn=animation,FadeOut=animation,FadeInDown=animation,FadeInUp=animation,FadeOutUp=animation;
+    export const useReducedMotion=()=>false;
     export default {View:({children,...props})=>React.createElement('View',props,children)};
   `,
+  'expo-font': `export const isLoaded=()=>true;`,
   'react-native-view-shot': `export const captureRef=async()=>'';`,
   'expo-sharing': `export const isAvailableAsync=async()=>false,shareAsync=async()=>{};`,
   '@/contexts/AppContext': `export const useApp=()=>globalThis.__wardrobeRetryUi.state();`,

@@ -60,9 +60,10 @@ const modules: Record<string, string> = {
   `,
   'react-native-reanimated': `
     import React from 'react';const chain={delay:()=>chain,duration:()=>chain};
-    export const FadeInDown=chain,FadeInUp=chain;
+    export const FadeIn=chain,FadeOut=chain,FadeInDown=chain,FadeInUp=chain,useReducedMotion=()=>false;
     export default {View:({children,...p})=>React.createElement('View',p,children)};
   `,
+  'expo-font': `export const isLoaded=()=>true;`,
   'react-native-safe-area-context': `export const useSafeAreaInsets=()=>({top:0,bottom:0});`,
   'expo-router': `import React from 'react';export const router={push:globalThis.__traditionalUi.push};export const useFocusEffect=cb=>React.useEffect(cb,[cb]);`,
   '@expo/vector-icons': `export const Ionicons=()=>null;`,

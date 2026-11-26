@@ -57,7 +57,7 @@ assert.match(wearInsert, /\.from\('wear_logs'\)\.insert\(entry\)/);
 const wearDeleteStart = context.indexOf('const undoWear =');
 const wearDeleteEnd = context.indexOf('const todaysWear =', wearDeleteStart);
 const wearDelete = context.slice(wearDeleteStart, wearDeleteEnd);
-assert.match(wearDelete, /deleteWearLog\(currentUserIdRef\.current, entryId\)/);
+assert.match(wearDelete, /runWearLogUndo\(\s*entryId,[\s\S]*?id => setWearHistory[\s\S]*?deleteWearLog\(currentUserIdRef\.current, id\)/);
 const wearLogStart = context.indexOf('const logWear =');
 const wearLogEnd = context.indexOf('const undoWear =', wearLogStart);
 const wearLog = context.slice(wearLogStart, wearLogEnd);

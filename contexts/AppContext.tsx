@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useMemo, ReactNode, useCallback, useRef } from 'react';
 import { AppState } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -62,6 +63,7 @@ import {
 import { deleteWardrobeImage, recoverWardrobeImageUrl, isStoragePath, resolveWardrobeImageUrl, getSignedWardrobeUrl, clearSignedWardrobeUrlCache } from '../lib/storage';
 import { hydrateWardrobePhoto } from '../lib/wardrobePhotoHydration';
 import { reportError } from '@/shared/observability';
+import { runWearLogUndo } from '@/lib/wearLogUndo';
 import {
   canCommitStartupHydration,
   isCurrentStartupGeneration,
@@ -1682,14 +1684,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const undoWear = useCallback((entryId: string) => {
-    setWearHistory(prev => {
-      const updated = prev.filter(e => e.id !== entryId);
-      AsyncStorage.setItem(STORAGE_KEYS.wearHistory, JSON.stringify(updated));
-      if (currentUserIdRef.current) {
-        deleteWearLog(currentUserIdRef.current, entryId).catch(console.error);
-      }
-      return updated;
-    });
+    runWearLogUndo(
+      entryId,
+      () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
+      id => setWearHistory(prev => {
+        const updated = prev.filter(e => e.id !== id);
+        AsyncStorage.setItem(STORAGE_KEYS.wearHistory, JSON.stringify(updated));
+        if (currentUserIdRef.current) {
+          deleteWearLog(currentUserIdRef.current, id).catch(console.error);
+        }
+        return updated;
+      }),
+    );
   }, []);
 
   const todaysWear = useMemo(() => {

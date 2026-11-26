@@ -57,7 +57,7 @@ export const UI_TOKENS = {
   },
 } as const;
 
-/** Display styles are deliberately not adopted by any screen in U-2. */
+/** Provides token typography with platform-native fallbacks before fonts load. */
 export function getUiTypeStyles(fontsLoaded = true, platform = 'ios') {
   const sans = fontsLoaded ? UI_TOKENS.type.ui.regular : platform === 'ios' ? 'System' : 'sans-serif';
   return {

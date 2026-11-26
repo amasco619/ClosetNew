@@ -9,7 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useApp, OutfitSet, OutfitComponent } from '@/contexts/AppContext';
 import Colors from '@/constants/colors';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, FadeInUp, useReducedMotion } from 'react-native-reanimated';
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { GarmentGroup, OccasionTag, ReactionType, WardrobeItem } from '@/constants/types';
 import * as Haptics from 'expo-haptics';
@@ -41,6 +41,7 @@ import { loadCheckLookMembershipsOnOpen } from '../../lib/checkLookMembership';
 import { guardCheckLook } from '../../lib/checkLookGuard';
 import type { CheckLookRequest } from '../../lib/checkLookGuard';
 import { CheckMyLookSheet } from '@/components/CheckMyLookSheet';
+import { lookHeadingFontFamily } from '@/lib/lookHeadingTypography';
 import {
   accessoryDisplayLabel,
   getLookRationale,
@@ -57,6 +58,7 @@ import {
 const FREE_SCENARIOS: OccasionTag[] = ['work', 'casual', 'date-casual', 'date-dressy', 'event', 'brunch', 'active'];
 const PREMIUM_SCENARIOS: OccasionTag[] = ['interview', 'wedding', 'traditional-event', 'travel', 'resort', 'night-out'];
 const IOS_TAB_BAR_HEIGHT = 49;
+const LOOK_WEAR_NAVY = '#101522';
 
 // Scenario accents remain in use for the just-added look banner and Traditional context.
 const SCENARIO_ACCENT: Record<OccasionTag, string> = {
@@ -169,6 +171,9 @@ function OutfitCard({
   onReact: (outfit: OutfitSet, type: ReactionType) => void;
 }) {
   const toast = useToast();
+  const reduceMotion = useReducedMotion();
+  const [wearTransitionRequested, setWearTransitionRequested] = useState(false);
+  const animateWearTransition = !reduceMotion && wearTransitionRequested;
   const scenario = scenarioLabels[outfit.scenario];
   const hasOwnedItems = outfit.components.some(c => c.owned && c.matchedItemId);
 
@@ -268,7 +273,7 @@ function OutfitCard({
             ))}
         </View>
         <View style={styles.lookCaption}>
-          <Text testID="look-title" style={styles.lookName} numberOfLines={1}>
+          <Text testID="look-title" style={[styles.lookName, { fontFamily: lookHeadingFontFamily(rs(25)) }]} numberOfLines={1}>
             {scenario?.mood || scenario?.label}
           </Text>
           <Text testID="look-rationale" style={styles.lookRationale}>
@@ -320,17 +325,46 @@ function OutfitCard({
       {hasOwnedItems && (
         <View style={styles.lookActions}>
           {wornToday ? (
-            <Pressable testID={`look-wear-${outfit.id}`} accessibilityRole="button" accessibilityLabel="Undo wearing this look today"
-              style={styles.lookWearButton} onPress={() => wornTodayEntryId && onUndoWear(wornTodayEntryId)}>
-              <Ionicons name="return-up-back-outline" size={18} color={Colors.white} />
-              <Text style={styles.lookWearText}>Undo</Text>
-            </Pressable>
+            <Animated.View
+              key="undo"
+              testID={`wear-state-${outfit.id}`}
+              style={styles.lookWearTransition}
+              entering={animateWearTransition ? FadeIn.duration(150) : undefined}
+              exiting={reduceMotion ? undefined : FadeOut.duration(150)}
+            >
+              <Pressable testID={`look-wear-${outfit.id}`} accessibilityRole="button" accessibilityLabel="Undo wearing this look today"
+                style={({ pressed }) => [
+                  styles.lookWearButton,
+                  styles.lookWearUndoButton,
+                  pressed && styles.lookWearUndoPressed,
+                ]}
+                onPress={() => {
+                  if (!wornTodayEntryId) return;
+                  setWearTransitionRequested(true);
+                  onUndoWear(wornTodayEntryId);
+                }}>
+                <Ionicons name="return-up-back-outline" size={18} color={LOOK_WEAR_NAVY} />
+                <Text style={[styles.lookWearText, styles.lookWearUndoText]}>Undo</Text>
+              </Pressable>
+            </Animated.View>
           ) : (
-            <Pressable testID={`look-wear-${outfit.id}`} accessibilityRole="button" accessibilityLabel="Wear today"
-              style={styles.lookWearButton} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onLogWear(outfit); }}>
-              <Ionicons name="calendar-outline" size={18} color={Colors.white} />
-              <Text style={styles.lookWearText}>Wear today</Text>
-            </Pressable>
+            <Animated.View
+              key="wear"
+              testID={`wear-state-${outfit.id}`}
+              style={styles.lookWearTransition}
+              entering={animateWearTransition ? FadeIn.duration(150) : undefined}
+              exiting={reduceMotion ? undefined : FadeOut.duration(150)}
+            >
+              <Pressable testID={`look-wear-${outfit.id}`} accessibilityRole="button" accessibilityLabel="Wear today"
+                style={styles.lookWearButton} onPress={() => {
+                  setWearTransitionRequested(true);
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  onLogWear(outfit);
+                }}>
+                <Ionicons name="calendar-outline" size={18} color={Colors.white} />
+                <Text style={styles.lookWearText}>Wear today</Text>
+              </Pressable>
+            </Animated.View>
           )}
           <Pressable testID={`look-love-${outfit.id}`} accessibilityRole="button" accessibilityLabel={reaction === 'love' ? 'Remove Love reaction' : 'Love this look'}
             accessibilityState={{ selected: reaction === 'love' }} style={styles.lookIconButton}
@@ -1028,7 +1062,7 @@ export default function OutfitsScreen() {
         <View style={styles.header}>
           <View>
             <Text style={styles.headerLabel}>STYLED FOR YOU</Text>
-            <Text style={styles.title}>Your Looks</Text>
+            <Text style={[styles.title, { fontFamily: lookHeadingFontFamily(rs(38)) }]}>Your Looks</Text>
           </View>
         </View>
         {conciergeSummary}
@@ -1060,7 +1094,7 @@ export default function OutfitsScreen() {
       <View style={styles.header}>
         <View>
           <Text style={styles.headerLabel}>STYLED FOR YOU</Text>
-          <Text style={styles.title}>Your Looks</Text>
+          <Text style={[styles.title, { fontFamily: lookHeadingFontFamily(rs(38)) }]}>Your Looks</Text>
         </View>
       </View>
 
@@ -1319,7 +1353,7 @@ export default function OutfitsScreen() {
                 color={Colors.secondary}
               />
             </View>
-            <Text style={styles.emptyTitle}>
+            <Text style={[styles.emptyTitle, { fontFamily: lookHeadingFontFamily(rs(23)) }]}>
               {hasWardrobe
                 ? `No ${scenarioLabels[selectedScenario]?.label} looks yet`
                 : 'Your wardrobe is empty'}
@@ -1384,7 +1418,7 @@ export default function OutfitsScreen() {
                           <LockedLookSilhouettes />
                           <View style={styles.lockMedallion}><Ionicons name="lock-closed" size={20} color={Colors.secondary} /></View>
                         </View>
-                        <Text style={styles.lockedLookTitle}>{lockedLookTitle(lockedPages, scenarioLabels[selectedScenario].label)}</Text>
+                        <Text style={[styles.lockedLookTitle, { fontFamily: lookHeadingFontFamily(rs(27)) }]}>{lockedLookTitle(lockedPages, scenarioLabels[selectedScenario].label)}</Text>
                         <Text style={styles.lockedLookBody}>Premium shows four looks for every occasion, built from the pieces you already own.</Text>
                         <Pressable testID="locked-look-upgrade" accessibilityRole="button" accessibilityLabel="Unlock with Premium"
                           style={({ pressed }) => [styles.lockedLookButton, pressed && { opacity: 0.82 }]}
@@ -1444,7 +1478,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9, textTransform: 'uppercase', marginBottom: 4,
   },
   title: {
-    fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }),
     fontSize: rs(38), color: Colors.primary, letterSpacing: -1.1, lineHeight: rs(44),
   },
   // ── Scenario chips ────────────────────────────────────────────────────────
@@ -1494,7 +1527,7 @@ const styles = StyleSheet.create({
   onePieceEmptySlot: { width: 62, height: 76 },
   slotLabel: { marginTop: 2, fontFamily: 'Inter_500Medium', fontSize: rs(9), color: Colors.textLight, letterSpacing: 0.8, textTransform: 'uppercase' },
   lookCaption: { paddingHorizontal: 22, paddingTop: 15, paddingBottom: 18 },
-  lookName: { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }), fontSize: rs(25), lineHeight: rs(31), fontStyle: 'italic', color: Colors.primary },
+  lookName: { fontSize: rs(25), lineHeight: rs(31), color: Colors.primary },
   lookRationale: { marginTop: 5, fontFamily: 'Inter_400Regular', fontSize: rs(13), lineHeight: rs(18), color: Colors.textSecondary },
   lookMeta: { marginTop: 5, fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.textSecondary },
   accessoryRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 18, paddingBottom: 14 },
@@ -1513,10 +1546,14 @@ const styles = StyleSheet.create({
   },
   accessoryMoreText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(12), color: Colors.textSecondary },
   lookActions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+  lookWearTransition: { flex: 1 },
   lookWearButton: {
-    flex: 1, minHeight: 56, borderRadius: 28, backgroundColor: '#101522',
+    flex: 1, minHeight: 56, borderRadius: 28, backgroundColor: LOOK_WEAR_NAVY,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9,
   },
+  lookWearUndoButton: { backgroundColor: 'transparent', borderWidth: 1, borderColor: LOOK_WEAR_NAVY },
+  lookWearUndoPressed: { backgroundColor: `${LOOK_WEAR_NAVY}0F` },
+  lookWearUndoText: { color: LOOK_WEAR_NAVY },
   lookWearText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
   lookIconButton: {
     width: 56, height: 56, minWidth: 44, minHeight: 44, borderRadius: 28,
@@ -1553,7 +1590,7 @@ const styles = StyleSheet.create({
   },
   silhouetteArt: { width: 226, height: 138, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 28, marginBottom: 18 },
   lockMedallion: { position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFEFC', borderWidth: 1, borderColor: '#D8C8A8', alignItems: 'center', justifyContent: 'center' },
-  lockedLookTitle: { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }), fontStyle: 'italic', fontSize: rs(27), color: Colors.primary, textAlign: 'center' },
+  lockedLookTitle: { fontSize: rs(27), color: Colors.primary, textAlign: 'center' },
   lockedLookBody: { marginTop: 12, fontFamily: 'Inter_400Regular', fontSize: rs(13), lineHeight: 20, color: Colors.textSecondary, textAlign: 'center' },
   lockedLookButton: { minHeight: 54, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 26, marginTop: 22, borderRadius: 28, backgroundColor: '#101522' },
   lockedLookButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.secondary },
@@ -1686,7 +1723,7 @@ const styles = StyleSheet.create({
     marginBottom: 6, borderWidth: 1, borderColor: Colors.border,
   },
   emptyTitle: {
-    fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }), fontSize: rs(23), color: Colors.primary,
+    fontSize: rs(23), color: Colors.primary,
     marginTop: 16, textAlign: 'center', letterSpacing: -0.2,
   },
   emptySub: {

@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
+import type { OutfitSet, WearEntry } from '../constants/types';
+import { runWearLogUndo } from '../lib/wearLogUndo';
 import { CONCIERGE_OCCASIONS } from '../lib/concierge';
 import { appButtonBoundary } from './helpers/appButtonBoundary';
 import { traditionalGroups, traditionalProfile, traditionalWardrobe } from './fixtures/traditionalWardrobe';
@@ -21,12 +23,19 @@ const model = {
     { ...traditionalWardrobe[3], id: 'work-bottom', subType: 'custom-work-bottom', formalityLevel: 6 }],
   weather: { fetchedAt: Date.now(), lat: 51.5, lon: -0.1, currentTempC: 20, lowC: 12, highC: 24, precipProbability: 0, source: 'gps' as const },
   more: false, total: 11, dataFailure: false, groupFailure: false,
+  todaysWear: [] as WearEntry[],
 };
 let authority: 'premium' | 'denied' | 'unavailable' = 'premium';
 let entitlementPending: Promise<void> | undefined, stylingPending: Promise<void> | undefined, wardrobePending: Promise<void> | undefined;
 let checks = 0, groupReads = 0;
 const mutations: string[] = [], navigation: unknown[] = [];
 const exportEvents: string[] = [];
+const undoHapticCalls: string[] = [], undoEntryIds: string[] = [];
+const fingerprint = (outfit: OutfitSet) => outfit.components
+  .map(component => component.matchedItemId)
+  .filter(Boolean)
+  .sort()
+  .join('|');
 let blur: (() => void) | undefined;
 const generic = () => applyDailyRotation(
   generateOutfitPool(projectWardrobeForStyling(model.items).v37Items, model.profile, null, [], date, [], EMPTY_AFFINITY, model.weather, model.premium),
@@ -49,6 +58,8 @@ const getTraditional = async () => {
   return { outfits: annotateStylingRelationships(asTraditionalOutfits(daily.outfits), result.relationshipUnits ?? []), notice: result.notice };
 };
 const fixture = {
+  fontsLoaded: true,
+  reduceMotion: false,
   push: (route: unknown) => navigation.push(route),
   focus: (cleanup: () => void) => { blur = cleanup; },
   state: () => ({
@@ -70,8 +81,27 @@ const fixture = {
     wardrobeTotalCount: model.total, wardrobeHasMore: model.more,
     loadAllWardrobeItems: async () => { if (wardrobePending) await wardrobePending; },
     lastAddedSuggestions: [], clearLastAddedSuggestions: () => mutations.push('suggestions'),
-    todaysWear: [], wearHistory: [], logWear: () => mutations.push('wear'), undoWear: () => mutations.push('undo'),
-    isWornToday: () => false, todayMood: null, setTodayMood: () => mutations.push('mood'),
+    todaysWear: model.todaysWear, wearHistory: [],
+    logWear: (outfit: OutfitSet) => {
+      mutations.push('wear');
+      const now = new Date();
+      model.todaysWear = [...model.todaysWear, {
+        id: 'mounted-wear-entry',
+        date: now.toISOString().slice(0, 10),
+        occasion: outfit.scenario,
+        outfitFingerprint: fingerprint(outfit),
+        itemIds: outfit.components.map(component => component.matchedItemId).filter((id): id is string => Boolean(id)),
+        loggedAt: now.toISOString(),
+      }];
+    },
+    undoWear: (entryId: string) => runWearLogUndo(
+      entryId,
+      () => { undoHapticCalls.push('light'); return Promise.resolve(); },
+      id => undoEntryIds.push(id),
+    ),
+    isWornToday: (outfit: OutfitSet) => model.todaysWear.some(entry =>
+      entry.date === new Date().toISOString().slice(0, 10) && entry.outfitFingerprint === fingerprint(outfit)),
+    todayMood: null, setTodayMood: () => mutations.push('mood'),
     reactToOutfit: () => mutations.push('reaction'), getOutfitReaction: () => null,
     profileCompleteness: 1, shouldShowProfileNudge: false, dismissProfileNudge: () => mutations.push('profile'),
     missingDimensions: [], getItemWearCount: () => 0,
@@ -94,11 +124,14 @@ const mocks: Record<string, string> = {
     useWindowDimensions=()=>({width:400,height:800});
     export const Platform={OS:'web',select:o=>o.default},StyleSheet={create:s=>s},Alert={alert:()=>{}};`,
   'react-native-reanimated': `import React from 'react';const chain={delay:()=>chain,duration:()=>chain};
-    export const FadeInDown=chain,FadeInUp=chain;export default {View:({children,...p})=>React.createElement('View',p,children)};`,
+    const fade=name=>({duration:milliseconds=>({name,duration:milliseconds})});
+    export const FadeInDown=chain,FadeInUp=chain,FadeIn=fade('fade-in'),FadeOut=fade('fade-out');
+    export const useReducedMotion=()=>globalThis.__conciergeUi.reduceMotion;
+    export default {View:({children,...p})=>React.createElement('AnimatedView',p,children)};`,
   'react-native-safe-area-context': `export const useSafeAreaInsets=()=>({top:24,bottom:20});`,
   'expo-router': `import React from 'react';export const router={push:globalThis.__conciergeUi.push};
     export const useFocusEffect=cb=>React.useEffect(()=>{const cleanup=cb();globalThis.__conciergeUi.focus(cleanup);return cleanup;},[cb]);`,
-  '@expo/vector-icons': `export const Ionicons=()=>null;`,
+  '@expo/vector-icons': `import React from 'react';export const Ionicons=props=>React.createElement('Ionicons',props);`,
   'expo-haptics': `export const selectionAsync=async()=>{},notificationAsync=async()=>{},impactAsync=async()=>{};
     export const NotificationFeedbackType={Warning:'warning',Success:'success'},ImpactFeedbackStyle={Light:'light'};`,
   'react-native-view-shot': `export const captureRef=async()=>{globalThis.__lookExportEvents.push('capture');return 'file://look.png';};`,
@@ -107,6 +140,7 @@ const mocks: Record<string, string> = {
   '../../lib/responsive': `export const rs=x=>x;`, '@/lib/responsive': `export const rs=x=>x;`,
   '@/constants/weather': `export const defaultTempUnit=()=>'C';export {formatTemp,formatTempValue} from '${path.join(process.cwd(), 'constants/weatherPure.ts')}';`,
   '@/contexts/AppContext': `export const useApp=()=>globalThis.__conciergeUi.state();`,
+  'expo-font': `export const isLoaded=()=>globalThis.__conciergeUi.fontsLoaded;`,
   '@/lib/database': `export const getGarmentGroups=async()=>[]; export const createGarmentGroup=async()=>{throw Error('Unexpected co-ord save')};`,
 };
 const plugin: Plugin = { name: 'concierge-native-fixtures', setup(bundle) {
@@ -115,6 +149,14 @@ const plugin: Plugin = { name: 'concierge-native-fixtures', setup(bundle) {
 } };
 type Node = { children: (Node | string)[]; props: Record<string, unknown>; findAllByType(type: string): Node[] };
 const words = (node: Node | string): string => typeof node === 'string' ? node : node.children.map(words).join('');
+const styleObject = (style: unknown): Record<string, unknown> => {
+  const styles = Array.isArray(style) ? style : [style];
+  return Object.assign({}, ...styles.filter(value => value && typeof value === 'object'));
+};
+const pressableStyle = (node: Node, pressed = false) => {
+  const style = node.props.style;
+  return styleObject(typeof style === 'function' ? (style as (state: { pressed: boolean }) => unknown)({ pressed }) : style);
+};
 const requireProject = createRequire(path.join(process.cwd(), 'package.json'));
 const renderer = requireProject('react-test-renderer');
 
@@ -131,12 +173,33 @@ async function main() {
   const ids = (id: string) => screen.root.findAllByType('Pressable').filter(node => node.props.testID === id);
   const status = (name: string) => screen.root.findAllByType('View').some(node => node.props.testID === `concierge-result-${name}`);
   const text = (value: string) => screen.root.findAllByType('Text').some(node => words(node).includes(value));
+  const clickLabel = async (label: string) => React.act(async () => {
+    const node = screen.root.findAllByType('Pressable').find(item => item.props.accessibilityLabel === label);
+    assert.ok(node, `missing accessible button ${label}`);
+    (node.props.onPress as () => void)();
+  });
   const click = async (id: string) => React.act(async () => {
     const node = ids(id)[0]; assert.ok(node, `missing ${id}`);
     assert.notEqual(node.props.disabled, true, `${id} is disabled`);
     (node.props.onPress as () => void)();
   });
   const rerender = async () => React.act(async () => { screen.update(React.createElement(Screen)); });
+  const mainHeading = () => screen.root.findAllByType('Text').find(node => words(node) === 'Your Looks');
+  assert.equal(styleObject(mainHeading()?.props.style).fontFamily, 'CormorantGaramond_500Medium');
+  const lookNames = () => screen.root.findAllByType('Text').filter(node => node.props.testID === 'look-title');
+  assert.ok(lookNames().length > 0, 'mounted Looks screen renders at least one look name');
+  for (const heading of lookNames()) {
+    assert.equal(styleObject(heading.props.style).fontFamily, 'Inter_600SemiBold');
+    assert.equal(heading.props.numberOfLines, 1, 'look names retain their single-line truncation');
+    assert.equal(styleObject(heading.props.style).fontStyle, undefined, 'small look names are no longer italic');
+  }
+  fixture.fontsLoaded = false;
+  await rerender();
+  assert.equal(styleObject(mainHeading()?.props.style).fontFamily, 'serif', 'system serif is used while custom fonts are unavailable');
+  fixture.fontsLoaded = true;
+  await rerender();
+  assert.equal(styleObject(mainHeading()?.props.style).fontFamily, 'CormorantGaramond_500Medium',
+    'the display face is selected after the font loads');
   const plan = async (occasion: string) => {
     await click('concierge-entry');
     assert.equal(ids('concierge-submit')[0].props.disabled, true);
@@ -269,7 +332,69 @@ async function main() {
   await click(`look-action-export-${lookId}`);
   await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 180)); });
   assert.deepEqual(exportEvents, ['capture', 'share'], 'Export look invokes the existing capture/share path');
+
+  await clickLabel('Work');
+  model.todaysWear = [];
+  await rerender();
+  const wearButton = screen.root.findAllByType('Pressable').find(node => node.props.accessibilityLabel === 'Wear today');
+  assert.ok(wearButton, 'an available look retains its Wear today action');
+  const wearStyle = pressableStyle(wearButton);
+  assert.equal(wearStyle.backgroundColor, '#101522');
+  assert.equal(wearStyle.minHeight, 56);
+  assert.equal(wearStyle.borderRadius, 28);
+  assert.equal(wearButton.findAllByType('Ionicons')[0].props.color, '#FFFFFF');
+  const wearLabel = wearButton.findAllByType('Text').find(node => words(node) === 'Wear today');
+  assert.equal(styleObject(wearLabel?.props.style).fontSize, 14);
+  assert.equal(styleObject(wearLabel?.props.style).color, '#FFFFFF');
+  const wearAnimated = screen.root.findAllByType('AnimatedView').find(node =>
+    String(node.props.testID).startsWith('wear-state-') && words(node).includes('Wear today'),
+  );
+  assert.equal(wearAnimated?.props.entering, undefined, 'initial button render is not animated');
+  assert.equal((wearAnimated?.props.exiting as { duration?: number })?.duration, 150);
+
+  await click(String(wearButton.props.testID));
+  await rerender();
+  await rerender();
+  const undoButton = screen.root.findAllByType('Pressable').find(node =>
+    node.props.accessibilityLabel === 'Undo wearing this look today',
+  );
+  assert.ok(undoButton, 'a worn look displays the existing Undo action');
+  const undoStyle = pressableStyle(undoButton);
+  assert.equal(undoStyle.backgroundColor, 'transparent');
+  assert.equal(undoStyle.borderWidth, 1);
+  assert.equal(undoStyle.borderColor, '#101522');
+  assert.equal(pressableStyle(undoButton, true).backgroundColor, '#1015220F');
+  assert.equal(undoButton.findAllByType('Ionicons')[0].props.color, '#101522');
+  const undoLabel = undoButton.findAllByType('Text').find(node => words(node) === 'Undo');
+  assert.equal(styleObject(undoLabel?.props.style).fontSize, 14);
+  assert.equal(styleObject(undoLabel?.props.style).color, '#101522');
+  const undoAnimated = screen.root.findAllByType('AnimatedView').find(node =>
+    String(node.props.testID).startsWith('wear-state-') && words(node).includes('Undo'),
+  );
+  assert.equal((undoAnimated?.props.entering as { duration?: number })?.duration, 150);
+  assert.equal((undoAnimated?.props.exiting as { duration?: number })?.duration, 150);
+
+  fixture.reduceMotion = true;
+  await rerender();
+  const reducedMotionUndo = screen.root.findAllByType('AnimatedView').find(node =>
+    String(node.props.testID).startsWith('wear-state-') && words(node).includes('Undo'),
+  );
+  assert.equal(reducedMotionUndo?.props.entering, undefined);
+  assert.equal(reducedMotionUndo?.props.exiting, undefined);
+  fixture.reduceMotion = false;
+
+  const lookIdToUndo = String(undoButton.props.testID).slice('look-wear-'.length);
+  const outfitToUndo = generic().find(outfit => outfit.id === lookIdToUndo);
+  assert.ok(outfitToUndo);
+  const entryToUndo = model.todaysWear.find(entry => entry.outfitFingerprint === fingerprint(outfitToUndo));
+  assert.ok(entryToUndo);
+  const hapticsBeforeUndo = undoHapticCalls.length;
+  await click(String(undoButton.props.testID));
+  assert.equal(undoHapticCalls.length, hapticsBeforeUndo + 1, 'Undo requests exactly one light haptic');
+  assert.equal(undoHapticCalls.at(-1), 'light');
+  assert.equal(undoEntryIds.at(-1), entryToUndo.id, 'Undo invokes the same wear-log handler with its entry ID');
+
   await React.act(async () => screen.unmount());
-  console.log('Real mounted planner/Outfits: five exact handoffs, fresh dual gates, ownership, pending/retry/empty/insufficient/failure, same-request refresh, blur, C/F and no incidental mutations passed');
+  console.log('Mounted Looks: typography fallback, heading tokens, Undo haptic/handler, outlined states, reduced-motion transition and planner checks passed');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

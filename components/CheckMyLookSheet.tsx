@@ -23,6 +23,7 @@ import type {
 import { wardrobeItemDisplayName } from '@/constants/wardrobeLabels';
 import { isTransparentGarmentImage } from '@/lib/garmentImage';
 import { isHeadwearSubtype } from '@/lib/lookCardPresentation';
+import { lookHeadingFontFamily } from '@/lib/lookHeadingTypography';
 import type { CheckLookDisplayResult, JudgeMissingFact } from '@/lib/checkLookClient';
 import {
   type CheckLookAnnouncedColours,
@@ -962,7 +963,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
             <View style={styles.handle} />
             <View style={styles.header}>
               <View style={styles.headerCopy}>
-                <Text accessibilityRole="header" style={styles.title}>Check my look</Text>
+                <Text accessibilityRole="header" style={[styles.title, { fontFamily: lookHeadingFontFamily(27) }]}>Check my look</Text>
                 <Text style={styles.intro}>A considered combination, from your wardrobe.</Text>
               </View>
               <Pressable
@@ -1178,7 +1179,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               {props.result && (props.result.tier === 'free' || props.isPremium) && (
                 <View accessibilityLiveRegion="polite" style={styles.resultCard}>
                   <Text style={styles.resultEyebrow}>{props.result.tier === 'premium' ? 'Amodka’s review' : 'Your verdict'}</Text>
-                  <Text style={[styles.verdict, { color: verdictColor }]}>
+                  <Text style={[styles.verdict, { color: verdictColor, fontFamily: lookHeadingFontFamily(29) }]}>
                     {props.result.verdict === 'Ask' ? 'One detail to confirm' : props.result.verdict}
                   </Text>
                   {props.result.verdict === 'Not judged' ? (
@@ -1320,7 +1321,7 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: Colors.border, marginBottom: 16 },
   header: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 18 },
   headerCopy: { flex: 1 },
-  title: { color: Colors.primary, fontFamily: 'Georgia', fontSize: 27, lineHeight: 33 },
+  title: { color: Colors.primary, fontSize: 27, lineHeight: 33 },
   intro: { marginTop: 3, color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
   closeButton: { minHeight: 42, justifyContent: 'center', paddingLeft: 14 },
   closeText: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 13 },
@@ -1438,7 +1439,7 @@ const styles = StyleSheet.create({
   retryText: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
   resultCard: { padding: 16, marginTop: 3, marginBottom: 15, borderRadius: 18, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.cardBackground },
   resultEyebrow: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' },
-  verdict: { marginTop: 4, marginBottom: 8, fontFamily: 'Georgia', fontSize: 29, lineHeight: 35 },
+  verdict: { marginTop: 4, marginBottom: 8, fontSize: 29, lineHeight: 35 },
   premiumQuiet: { color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
   resultSection: { marginTop: 10 },
   resultSectionTitle: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 13, marginBottom: 4 },
