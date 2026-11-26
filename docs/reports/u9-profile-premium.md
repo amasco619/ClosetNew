@@ -22,8 +22,8 @@ solely to satisfy AppButton's success-animation contract.
 | `app/premium.tsx` | Theme, presentation, comparison, plans, purchase footer and states |
 | `app/diagnostics.tsx` | Existing AppContext entitlement gate for every route entry |
 | `components/SwipeToDismiss.tsx` | Optional theme colours; defaults and gesture behavior preserved |
-| `constants/checkLookConfig.ts` | UI quota constants: default Free 5, Premium 30; existing Free override retained; server-literal limitation below |
-| `__tests__/checkLook.test.ts` | Shared quota constant checks |
+| `constants/checkLookConfig.ts` | UI quota constants: default Free 5, Premium 30; existing client-only Free override retained |
+| `__tests__/checkLook.test.ts` | Quota constant checks and test-only guard against server/UI quota drift |
 | `__tests__/profilePremiumMounted.test.ts` | Profile card, guest prompt, Diagnostics ordering/tag/routes |
 | `__tests__/diagnosticsEntitlementMounted.test.ts` | Loading/Free/Premium route guard and data loading |
 | `__tests__/premiumScreenMounted.test.ts` | Thirteen states, callbacks, duplicate tap, savings, legal links and accessibility |
@@ -188,11 +188,16 @@ Profile and the other gates. It was not wired or otherwise changed here.
 ## Verification
 
 - Final uninterrupted full `npm test`: **168 test files passed, 0 failed**.
+  Repeated once after adding the owner-requested test-only parity guard:
+  **168 passed, 0 failed** in that uninterrupted run (not added to the prior count).
   This is one run's count, not a sum of targeted runs. An earlier full attempt
   was interrupted, and the first completed attempt exposed two old
   source-markup assertions; those were updated without dropping their
   billing-readiness or swipe assertions. The final clean run is the reported
   count.
+- In-memory mutation checks: the parity guard rejects changed Free/Premium
+  literals, a differing resolved Free override and an unrecognised enforcement
+  expression. No server file was modified for these checks.
 - `npm run typecheck`: pass.
 - `npm run lint`: pass.
 - `git diff --check`: pass.
@@ -208,20 +213,26 @@ Profile and the other gates. It was not wired or otherwise changed here.
   `a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001`.
 - Frontend restarted, Metro ready on 8081; no port-conflict prompt.
 
-## One requirement still needs scope approval
+## Quota parity guard and existing Free override
 
 The lead block reads its numbers from `constants/checkLookConfig.ts` rather
 than inline UI literals. However, production quota enforcement currently
 uses `const limit = premium ? 30 : 5` in `server/checkLookJudgeStore.ts:48`;
-it does not import those constants. Therefore the stronger requirement that
-UI and server quota enforcement share the *same* constants is **not yet met**.
+it does not import those constants. The owner chose to keep the server unchanged.
+Instead, `__tests__/checkLook.test.ts` reads those literals and asserts they
+equal the resolved UI Free and Premium constants. It also fails if the server
+expression changes shape, requiring an explicit review of the guard.
+This is a test-time parity check, not a shared production source of truth.
 
-The smallest completion is to import `CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY`
-and `DEFAULT_CHECK_LOOK_FREE_VERDICTS_PER_DAY` into that store and substitute
-them for the existing 30/5 literals, with no value or quota-behavior change.
-That would touch a judge-path server file forbidden by this UI-only spec, so
-it was not retained without explicit approval. No claim is made that the
-current server and UI have a single source of truth.
+The existing Free override is `EXPO_PUBLIC_CHECK_LOOK_FREE_VERDICTS_PER_DAY`,
+read in `constants/checkLookConfig.ts`. A non-negative integer (including zero)
+overrides the default 5; blank, missing, negative, fractional or non-numeric
+values fall back to 5. It affects the client allowance in the Looks tab and
+the Premium comparison copy. The server does **not** honour this override:
+it continues enforcing 5 Free / 30 Premium checks per UTC day. A differing
+override visible to the test process now fails the parity guard rather than
+silently passing. The guard cannot inspect a separately built client's
+environment. No environment value was read or changed for this follow-up.
 
 ## Not verified on a device
 

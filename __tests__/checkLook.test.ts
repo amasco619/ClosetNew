@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { GarmentGroup, OccasionTag, WardrobeItem } from '../constants/types';
 import {
   CHECK_LOOK_NOT_JUDGED_COPY, CHECK_LOOK_UNAVAILABLE_COPY,
@@ -10,6 +11,7 @@ import {
   type CheckLookAllowanceStore,
 } from '../lib/checkLookAllowance';
 import {
+  CHECK_LOOK_FREE_VERDICTS_PER_DAY,
   CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY,
   DEFAULT_CHECK_LOOK_FREE_VERDICTS_PER_DAY,
   resolveCheckLookFreeVerdictsPerDay,
@@ -220,6 +222,17 @@ assert.equal(resolveCheckLookFreeVerdictsPerDay('3'), 3);
 assert.equal(resolveCheckLookFreeVerdictsPerDay('-1'), 5);
 assert.equal(DEFAULT_CHECK_LOOK_FREE_VERDICTS_PER_DAY, 5);
 assert.equal(CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY, 30);
+
+// Keep server enforcement untouched, but fail if its literals drift from UI copy.
+const judgeQuotaSource = readFileSync('server/checkLookJudgeStore.ts', 'utf8');
+const judgeQuotaLimits = judgeQuotaSource.match(
+  /const\s+limit\s*=\s*premium\s*\?\s*(\d+)\s*:\s*(\d+)\s*;/,
+);
+assert.ok(judgeQuotaLimits, 'Review the quota parity guard if server enforcement changes shape');
+assert.equal(Number(judgeQuotaLimits[1]), CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY,
+  'Server Premium quota must match the UI quota constant');
+assert.equal(Number(judgeQuotaLimits[2]), CHECK_LOOK_FREE_VERDICTS_PER_DAY,
+  'Server Free quota must match the resolved UI quota constant, including any Free override');
 
 class MemoryStore implements CheckLookAllowanceStore {
   values = new Map<string, string>();

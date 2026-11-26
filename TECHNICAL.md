@@ -534,6 +534,9 @@ state before displaying data or loading the full wardrobe. The Check my look
 
 See `docs/reports/u9-profile-premium.md` for the copy inventory, all 13 mocked
 screen states, checks and physical-device limitations.
+The server's 5/30 judge quota literals remain unchanged by owner decision.
+A test-only parity guard compares them with the resolved UI quota constants;
+the existing public Free allowance override is client-only, not server policy.
 
 ---
 
