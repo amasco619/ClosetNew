@@ -14,12 +14,14 @@ const mocks = {
   routes: [] as string[],
   stack: [] as string[],
   backHandlers: [] as Array<() => boolean>,
-  keyboardListeners: [] as Array<{ event: string; callback: () => void }>,
+  keyboardListeners: [] as Array<{ event: string; callback: (payload?: any) => void }>,
   dismisses: 0,
   signInCalls: 0,
   resetCalls: 0,
   resetError: null as Error | null,
   platformOS: 'web',
+  windowWidth: 390,
+  windowHeight: 844,
   appState: {
     isAuthenticated: false,
     isGuest: false,
@@ -42,6 +44,7 @@ const mocks = {
 Object.assign(globalThis, {
   __auth2MountedMocks: mocks,
   IS_REACT_ACT_ENVIRONMENT: true,
+  __DEV__: true,
 })
 
 const modules: Record<string, string> = {
@@ -65,7 +68,7 @@ const modules: Record<string, string> = {
         return { remove: () => { m.keyboardListeners = m.keyboardListeners.filter(item => item !== listener) } }
       },
     }
-    export const Dimensions = { get: () => ({ width: 390, height: 844 }) }
+    export const Dimensions = { get: () => ({ width: m.windowWidth, height: m.windowHeight, fontScale: 1.3, scale: 1 }) }
     export const Platform = { get OS() { return m.platformOS } }
     export const BackHandler = {
       addEventListener: (_event, handler) => {
@@ -96,6 +99,10 @@ const modules: Record<string, string> = {
   'expo-linear-gradient': `import React from 'react'; export const LinearGradient = props => React.createElement('LinearGradient', props)`,
   'expo-blur': `import React from 'react'; export const BlurView = props => React.createElement('BlurView', props)`,
   'react-native-safe-area-context': `export const useSafeAreaInsets = () => ({ top: 24, bottom: 10 })`,
+  'react-native-keyboard-controller': `
+    import React from 'react'
+    export const KeyboardAvoidingView = props => React.createElement('KeyboardControllerAvoidingView', props, props.children)
+  `,
   'react-native-svg': `
     import React from 'react'
     const host = name => props => React.createElement(name, props)
@@ -326,6 +333,8 @@ function reset(params: typeof mocks.params = {}) {
   mocks.resetCalls = 0
   mocks.resetError = null
   mocks.platformOS = 'web'
+  mocks.windowWidth = 390
+  mocks.windowHeight = 844
   mocks.appState = {
     isAuthenticated: false,
     isGuest: false,
@@ -377,6 +386,16 @@ function accessibilityButton(tree: MountedTree, label: string): Node {
     .find(node => node.props.accessibilityLabel === label)
   assert.ok(found, `button with accessibility label "${label}" is rendered`)
   return found
+}
+
+function mergedStyle(value: unknown): Record<string, any> {
+  const styles = Array.isArray(value) ? value : [value]
+  return Object.assign({}, ...styles.filter(style => style && typeof style === 'object'))
+}
+
+function containsTestId(node: Node, testID: string): boolean {
+  return node.props.testID === testID || node.children.some(child =>
+    typeof child !== 'string' && containsTestId(child, testID))
 }
 
 function orderedTestIds(node: Node): string[] {
@@ -504,7 +523,7 @@ async function main() {
     mocks.stack = ['/forgot-password']
     const tree = await mount(ForgotPassword)
     await React.act(async () => {
-      accessibilityButton(tree, 'Go back').props.onPress()
+      accessibilityButton(tree, 'Back').props.onPress()
     })
     assert.deepEqual(mocks.stack, ['/sign-in'], 'forgot-password back button replaces a sole route')
     assert.equal(mocks.dismisses, 0, 'forgot-password back button skips POP_TO_TOP on a sole route')
@@ -661,6 +680,8 @@ async function main() {
 
   {
     reset()
+    mocks.platformOS = 'android'
+    mocks.windowHeight = 640
     const SignIn = await signInScreen()
     const tree = await mount(SignIn)
     const initialIds = orderedTestIds(tree.root)
@@ -673,23 +694,61 @@ async function main() {
           style?.borderBottomWidth === 2 && style?.borderBottomColor === '#CDB48E'),
       'active tab underline is a two-pixel champagne border on the tab button root',
     )
-    const backControl = tree.root.findAllByType('Pressable').find(node => node.props.testID === 'sign-in-back')
-    assert.ok(
-      Array.isArray(backControl?.props.buttonStyle) &&
-        backControl.props.buttonStyle.some((style: Record<string, unknown>) => style?.top === 34),
-      'sign-in back control clears the safe-area inset',
+    const backControls = tree.root.findAllByType('Pressable').filter(node => node.props.testID === 'sign-in-back')
+    assert.equal(backControls.length, 1, 'sign-in renders exactly one back control')
+    assert.equal(backControls[0].props.accessibilityLabel, 'Back')
+    const backStyle = mergedStyle(backControls[0].props.style)
+    assert.deepEqual(
+      { left: backStyle.left, top: backStyle.top, width: backStyle.width, height: backStyle.height, borderRadius: backStyle.borderRadius },
+      { left: 16, top: 32, width: 44, height: 44, borderRadius: 22 },
+      'sign-in back control is a 44 dp circle at safe-area top plus 8 dp',
     )
+    assert.equal(backStyle.backgroundColor, 'rgba(14,17,22,0.4)')
+    const headingViews = tree.root.findAllByType('View').filter(node => words(node).includes('Welcome back.'))
+    assert.ok(headingViews.some(node => !containsTestId(node, 'sign-in-back')), 'back control is outside the heading container')
+    await React.act(async () => accessibilityButton(tree, 'Create account tab').props.onPress())
+    assert.equal(tree.root.findAllByType('Pressable').filter(node => node.props.testID === 'sign-in-back').length, 1, 'sign-up tab still has one back control')
+    await React.act(async () => accessibilityButton(tree, 'Sign in tab').props.onPress())
+    const keyboardAvoiders = tree.root.findAllByType('KeyboardControllerAvoidingView')
+    assert.equal(keyboardAvoiders.length, 1, 'sign-in uses exactly one keyboard-controller adjustment')
+    assert.equal(keyboardAvoiders[0].props.behavior, 'padding')
+    assert.equal(keyboardAvoiders[0].props.keyboardVerticalOffset, 0)
+    assert.equal(tree.root.findAllByType('KeyboardAvoidingView').length, 0, 'native KeyboardAvoidingView is not nested')
+    const footer = tree.root.findAllByType('View').find(node => node.props.testID === 'sign-in-sticky-footer')
+    assert.ok(footer?.props.onLayout, 'sticky footer reports its measured layout')
+    footer.props.onLayout({ nativeEvent: { layout: { y: 284, height: 76 } } })
+    const scroll = tree.root.findAllByType('ScrollView')[0]
+    assert.equal(mergedStyle(scroll.props.contentContainerStyle).paddingBottom, 14)
     const [email] = tree.root.findAllByType('TextInput')
+    const originalInfo = console.info
+    const debugLogs: unknown[][] = []
+    console.info = ((...args: unknown[]) => { debugLogs.push(args) }) as typeof console.info
+    const keyboardEvent = { endCoordinates: { height: 280 } }
+    const showListeners = mocks.keyboardListeners.filter(item => item.event === 'keyboardDidShow')
+    const stateListener = showListeners.find(item => item.callback.length === 0)
+    const debugListener = showListeners.find(item => item.callback.length > 0)
+    assert.ok(stateListener && debugListener, 'keyboard show has one UI listener and one development diagnostic')
     await React.act(async () => {
       email.props.onFocus()
-      for (const listener of mocks.keyboardListeners.filter(item => item.event === 'keyboardDidShow')) listener.callback()
+      stateListener.callback(keyboardEvent)
     })
+    footer.props.onLayout({ nativeEvent: { layout: { y: 284, height: 76 } } })
+    await React.act(async () => debugListener.callback(keyboardEvent))
+    console.info = originalInfo
+    assert.equal(mergedStyle(scroll.props.contentContainerStyle).paddingBottom, 76, 'keyboard show reserves exactly the footer height for scrolling')
     assert.ok(hasText(tree, 'Sign in'), 'sign-in CTA remains visible with the email keyboard open')
     assert.ok(hasText(tree, 'name@example.com') || email.props.placeholder === 'name@example.com')
     assert.ok(!hasText(tree, 'or continue with'), 'social actions are hidden while the keyboard is open')
+    assert.equal(tree.root.findAllByType('Pressable').filter(node => node.props.testID === 'sign-in-back').length, 1, 'collapsed hero still has one back control')
+    assert.ok(!hasText(tree, 'Welcome back.'), 'collapsed hero removes the heading below the back control')
+    assert.deepEqual(debugLogs, [[
+      '[auth-keyboard]',
+      { windowHeight: 640, keyboardHeight: 280, footerOffset: 280 },
+    ]], 'development log reports window, keyboard and measured footer offsets')
     await React.act(async () => {
       for (const listener of mocks.keyboardListeners.filter(item => item.event === 'keyboardDidHide')) listener.callback()
     })
+    assert.equal(mergedStyle(scroll.props.contentContainerStyle).paddingBottom, 14, 'keyboard hide removes the temporary footer scroll space')
     await React.act(async () => email.props.onChangeText('kept@example.com'))
     await React.act(async () => button(tree, 'Create account').props.onPress())
     assert.equal(tree.root.findAllByType('TextInput')[0].props.value, 'kept@example.com', 'email survives tab changes')
@@ -716,7 +775,9 @@ async function main() {
     assert.deepEqual(mocks.stack, ['/terms-of-service', '/privacy-policy'])
     await React.act(async () => {
       password.props.onFocus()
-      for (const listener of mocks.keyboardListeners.filter(item => item.event === 'keyboardDidShow')) listener.callback()
+      for (const listener of mocks.keyboardListeners.filter(item => item.event === 'keyboardDidShow')) {
+        listener.callback({ endCoordinates: { height: 280 } })
+      }
     })
     assert.equal(tree.root.findAllByType('TextInput')[0].props.value, 'kept@example.com', 'keyboard presentation preserves the email value')
     assert.ok(hasText(tree, 'Password'))
@@ -728,10 +789,55 @@ async function main() {
     await unmount(tree)
   }
 
+  for (const width of [360, 411]) {
+    reset()
+    mocks.windowWidth = width
+    const SignIn = await signInScreen()
+    const tree = await mount(SignIn)
+    const google = button(tree, 'Google')
+    const apple = button(tree, 'Apple')
+    const googleWrap = mergedStyle(google.props.style)
+    const appleWrap = mergedStyle(apple.props.style)
+    assert.equal(googleWrap.flex, 1)
+    assert.equal(appleWrap.flex, 1)
+    assert.equal(googleWrap.flex, appleWrap.flex, `social wrappers share width at ${width} dp`)
+    for (const social of [google, apple]) {
+      const control = mergedStyle(social.props.buttonStyle)
+      assert.equal(control.width, '100%')
+      assert.equal(control.height, 52)
+      assert.ok(
+        social.findAllByType('Text').some(label => label.props.allowFontScaling !== false),
+        'social label keeps system font scaling',
+      )
+    }
+    const socialRow = tree.root.findAllByType('View').find(node => {
+      const style = mergedStyle(node.props.style)
+      return style.flexDirection === 'row' && style.gap === 12
+    })
+    assert.ok(socialRow, `social row fills its field-padded layout at ${width} dp`)
+    await unmount(tree)
+  }
+
   for (const outcome of ['failure', 'success'] as const) {
     reset()
     const ForgotPassword = await forgotPasswordScreen()
     const tree = await mount(ForgotPassword)
+    const forgotBack = tree.root.findAllByType('Pressable').filter(node => node.props.testID === 'forgot-password-back')
+    assert.equal(forgotBack.length, 1, 'forgot-password form renders exactly one back control')
+    assert.equal(forgotBack[0].props.accessibilityLabel, 'Back')
+    const forgotBackStyle = mergedStyle(forgotBack[0].props.style)
+    assert.deepEqual(
+      { left: forgotBackStyle.left, top: forgotBackStyle.top, width: forgotBackStyle.width, height: forgotBackStyle.height, borderRadius: forgotBackStyle.borderRadius },
+      { left: 16, top: 32, width: 44, height: 44, borderRadius: 22 },
+    )
+    const forgotHero = tree.root.findAllByType('View').find(node => mergedStyle(node.props.style).height === 224)
+    assert.ok(forgotHero && containsTestId(forgotHero, 'forgot-password-back'), 'forgot back control is a hero sibling of the heading')
+    const resetHeadingViews = tree.root.findAllByType('View').filter(node => words(node).includes('Reset your password'))
+    assert.ok(resetHeadingViews.some(node => !containsTestId(node, 'forgot-password-back')), 'forgot back control does not share the heading container')
+    const keyboardAvoider = tree.root.findAllByType('KeyboardControllerAvoidingView')
+    assert.equal(keyboardAvoider.length, 1)
+    assert.equal(keyboardAvoider[0].props.behavior, 'padding')
+    assert.equal(tree.root.findAllByType('KeyboardAvoidingView').length, 0)
     const email = tree.root.findAllByType('TextInput')[0]
     await React.act(async () => email.props.onChangeText('wardrobe@example.com'))
     if (outcome === 'failure') mocks.resetError = new Error('[requestPasswordReset] Reset is temporarily unavailable.')
@@ -741,19 +847,34 @@ async function main() {
       assert.ok(hasText(tree, 'Reset is temporarily unavailable.'), 'failure is shown inline')
     } else {
       assert.ok(hasText(tree, 'Check your email'), 'existing successful reset path shows the check-email state')
+      assert.ok(hasText(tree, 'If an account exists for wardrobe@example.com, we have sent a reset link. It can take a minute to arrive.'))
+      assert.ok(!hasText(tree, "We've sent a reset link to"))
       assert.ok(hasText(tree, 'wardrobe@example.com'))
       assert.ok(hasText(tree, 'Resend in 30s'), 'resend cooldown starts at thirty seconds')
+      const successBack = tree.root.findAllByType('Pressable').filter(node => node.props.testID === 'forgot-password-back')
+      assert.equal(successBack.length, 1, 'reset-success screen also renders exactly one back control')
+      assert.equal(successBack[0].props.accessibilityLabel, 'Back')
+      assert.equal(mergedStyle(successBack[0].props.style).top, 32, 'reset-success back control is also screen-relative')
+      const successHeadingViews = tree.root.findAllByType('View').filter(node => words(node).includes('Check your email'))
+      assert.ok(successHeadingViews.some(node => !containsTestId(node, 'forgot-password-back')))
     }
     await unmount(tree)
   }
 
   {
     const HomeGreeting = await homeGreetingScreen()
-    const tree = await mount(() => React.createElement(HomeGreeting, { name: '' }))
-    assert.ok(hasText(tree, 'Welcome back'))
-    assert.ok(!hasText(tree, 'You'), 'unknown profile name is not replaced with a fabricated name')
-    assert.equal(tree.root.findAllByType('Text').length, 1, 'unnamed greeting does not render a second name line')
-    await unmount(tree)
+    for (const [name, expectedName] of [['', null], [' ', null], ['Aisha', 'Aisha']] as const) {
+      const tree = await mount(() => React.createElement(HomeGreeting, { name }))
+      assert.ok(hasText(tree, 'Welcome back'))
+      if (expectedName) {
+        assert.ok(hasText(tree, expectedName), 'a real profile name remains visible')
+        assert.equal(tree.root.findAllByType('Text').length, 2)
+      } else {
+        assert.ok(!hasText(tree, 'You'), 'empty or whitespace names are not replaced with a fabricated name')
+        assert.equal(tree.root.findAllByType('Text').length, 1, 'unnamed greeting does not render a second name line')
+      }
+      await unmount(tree)
+    }
   }
 
   const { StackRouter, StackActions } = requireFromProject(

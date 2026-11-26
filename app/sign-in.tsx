@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AccessibilityInfo,
+  Dimensions,
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { StatusBar } from 'expo-status-bar'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -42,6 +43,7 @@ import { getUiTypeStyles, UI_TOKENS } from '@/constants/uiTokens'
 type Mode = 'sign-in' | 'sign-up'
 type LoadingAction = null | 'google' | 'apple' | 'email'
 type AuthSource = 'email' | 'google' | 'apple'
+const SIGN_IN_FOOTER_FIXED_HEIGHT = 66
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets()
@@ -67,10 +69,12 @@ export default function SignInScreen() {
   const oauthInProgress = useRef(false)
   const handledDeepLink = useRef<string | null>(null)
   const announcedRules = useRef(new Set<string>())
+  const footerLayout = useRef({ y: 0, height: 0 })
   const reduceMotion = useReducedMotion()
   const type = getUiTypeStyles(isLoaded('CormorantGaramond_500Medium'), Platform.OS)
   const heroHeight = useSharedValue(184)
   const compactHeroHeight = Math.max(72, insets.top + 54)
+  const keyboardFooterHeight = SIGN_IN_FOOTER_FIXED_HEIGHT + Math.max(insets.bottom, 10)
 
   // The first render guards routes reached with an already-restored session.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,7 +95,17 @@ export default function SignInScreen() {
       setKeyboardVisible(false)
       heroHeight.value = withTiming(184, { duration: reduceMotion ? 0 : 250 })
     })
-    return () => { show.remove(); hide.remove() }
+    const debugShow = __DEV__ ? Keyboard.addListener('keyboardDidShow', event => {
+      const windowHeight = Dimensions.get('window').height
+      const keyboardHeight = event.endCoordinates?.height ?? 0
+      const { y, height } = footerLayout.current
+      console.info('[auth-keyboard]', {
+        windowHeight,
+        keyboardHeight,
+        footerOffset: Math.round(windowHeight - y - height),
+      })
+    }) : null
+    return () => { show.remove(); hide.remove(); debugShow?.remove() }
   }, [compactHeroHeight, heroHeight, reduceMotion])
   const heroStyle = useAnimatedStyle(() => ({ height: heroHeight.value }))
   useEffect(() => {
@@ -222,8 +236,8 @@ export default function SignInScreen() {
       <StatusBar style="light" />
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+        behavior="padding"
+        keyboardVerticalOffset={0}
       >
         <Animated.View style={[styles.heroBand, heroStyle]}>
           <Image source={require('../assets/images/closet.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -233,16 +247,6 @@ export default function SignInScreen() {
             style={StyleSheet.absoluteFill}
           />
           <View style={[styles.heroContent, { paddingTop: insets.top + (keyboardVisible ? 6 : 12) }]}>
-            <AppButton
-              testID="sign-in-back"
-              label=""
-              accessibilityLabel="Back"
-              variant="text"
-              size="compact"
-              leadingAccessory={<Ionicons name="chevron-back" size={22} color={UI_TOKENS.color.ivory} />}
-              buttonStyle={[styles.backButton, { top: insets.top + 10 }]}
-              onPress={() => router.replace('/welcome')}
-            />
             {!keyboardVisible && (
               <>
                 <Text style={styles.eyebrow}>AMODKA ATELIER</Text>
@@ -255,12 +259,23 @@ export default function SignInScreen() {
               </>
             )}
           </View>
+          <AppButton
+            testID="sign-in-back"
+            label=""
+            accessibilityLabel="Back"
+            variant="text"
+            size="compact"
+            leadingAccessory={<Ionicons name="chevron-back" size={22} color={UI_TOKENS.color.ivory} />}
+            style={[styles.backButton, { top: insets.top + 8 }]}
+            buttonStyle={styles.backButtonControl}
+            onPress={() => router.replace('/welcome')}
+          />
         </Animated.View>
 
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
-          contentContainerStyle={[styles.scrollBody, { paddingBottom: 14 }]}
+          contentContainerStyle={[styles.scrollBody, { paddingBottom: keyboardVisible ? keyboardFooterHeight : 14 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
@@ -386,7 +401,14 @@ export default function SignInScreen() {
 
         </ScrollView>
 
-        <View style={[styles.stickyFooter, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+        <View
+          testID="sign-in-sticky-footer"
+          onLayout={event => {
+            const { y, height } = event.nativeEvent.layout
+            footerLayout.current = { y, height }
+          }}
+          style={[styles.stickyFooter, { paddingBottom: Math.max(insets.bottom, 10) }]}
+        >
           <AppButton
             testID="sign-in-submit"
             actionRef={emailButton}
@@ -429,6 +451,7 @@ export default function SignInScreen() {
                   onPress={handleGoogle}
                   disabled={loading !== null && loading !== 'google'}
                   variant="secondary"
+                  style={styles.socialButtonWrap}
                   buttonStyle={styles.socialButton}
                   labelStyle={styles.socialLabel}
                   leadingAccessory={<Ionicons name="logo-google" size={18} color={UI_TOKENS.color.ivory} />}
@@ -444,6 +467,7 @@ export default function SignInScreen() {
                   onPress={handleApple}
                   disabled={loading !== null && loading !== 'apple'}
                   variant="secondary"
+                  style={styles.socialButtonWrap}
                   buttonStyle={styles.socialButton}
                   labelStyle={styles.socialLabel}
                   leadingAccessory={<Ionicons name="logo-apple" size={19} color={UI_TOKENS.color.ivory} />}
@@ -462,7 +486,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   heroBand: { position: 'relative', overflow: 'hidden', backgroundColor: UI_TOKENS.color.ink },
   heroContent: { flex: 1, paddingHorizontal: 24, justifyContent: 'flex-end', paddingBottom: 15 },
-  backButton: { position: 'absolute', left: 18, width: 44, height: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  backButton: {
+    position: 'absolute', left: 16, width: 44, height: 44, borderRadius: 22,
+    backgroundColor: 'rgba(14,17,22,0.4)', alignItems: 'center', justifyContent: 'center',
+    overflow: 'hidden', zIndex: 2,
+  },
+  backButtonControl: { width: 44, height: 44, minHeight: 44, paddingHorizontal: 0 },
   eyebrow: { color: UI_TOKENS.color.champagne, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 12, letterSpacing: 3.6, marginBottom: 5 },
   title: { color: UI_TOKENS.color.ivory, fontSize: 34, lineHeight: 39, fontWeight: '500', marginBottom: 2 },
   subtitle: { color: 'rgba(246,242,234,0.88)', fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, lineHeight: 21 },
@@ -506,8 +535,9 @@ const styles = StyleSheet.create({
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(246,242,234,0.18)' },
   dividerLabel: { color: 'rgba(246,242,234,0.76)', fontFamily: UI_TOKENS.type.ui.regular, fontSize: 12.5 },
-  socialRow: { flexDirection: 'row', gap: 10 },
-  socialButton: { flex: 1, height: 52, minHeight: 52, borderColor: 'rgba(246,242,234,0.36)', borderRadius: 14 },
+  socialRow: { flexDirection: 'row', gap: 12 },
+  socialButtonWrap: { flex: 1 },
+  socialButton: { width: '100%', height: 52, minHeight: 52, borderColor: 'rgba(246,242,234,0.36)', borderRadius: 14 },
   socialLabel: { color: UI_TOKENS.color.ivory, fontSize: 14 },
   stickyFooter: { backgroundColor: UI_TOKENS.color.ink, paddingTop: 9, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: 'rgba(246,242,234,0.1)' },
   submitButton: { height: 56, borderRadius: 15 },

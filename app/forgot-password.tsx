@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   BackHandler,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { StatusBar } from 'expo-status-bar'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -90,16 +90,6 @@ export default function ForgotPasswordScreen() {
         <Image source={require('../assets/images/closet.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" />
         <LinearGradient colors={['rgba(14,17,22,0.42)', 'rgba(14,17,22,0.84)', UI_TOKENS.color.ink]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
         <View style={[styles.successContent, { paddingTop: insets.top + 18, paddingBottom: Math.max(insets.bottom + 24, 34) }]}>
-          <AppButton
-            testID="forgot-password-back"
-            label=""
-            accessibilityLabel="Back to sign in"
-            variant="text"
-            size="compact"
-            leadingAccessory={<Ionicons name="chevron-back" size={22} color={UI_TOKENS.color.ivory} />}
-            buttonStyle={[styles.backButton, { top: insets.top + 10 }]}
-            onPress={goToSignIn}
-          />
           <View style={styles.successBody}>
             <Svg width={64} height={56} viewBox="0 0 64 56" accessibilityLabel="Envelope">
               <Rect x="5" y="8" width="54" height="40" rx="5" fill="none" stroke={UI_TOKENS.color.champagne} strokeWidth="1.5" />
@@ -107,7 +97,7 @@ export default function ForgotPasswordScreen() {
             </Svg>
             <Text style={[styles.heading, styles.successHeading, { fontFamily: type.display.fontFamily }]}>Check your email</Text>
             <Text style={styles.successText}>
-              We&apos;ve sent a reset link to {email.trim().toLowerCase()}. It can take a minute to arrive.
+              If an account exists for {email.trim().toLowerCase()}, we have sent a reset link. It can take a minute to arrive.
             </Text>
             <AppButton
               testID="forgot-password-back-to-sign-in"
@@ -135,6 +125,17 @@ export default function ForgotPasswordScreen() {
           </View>
           <View style={styles.bottomBrand}><Text style={styles.eyebrow}>AMODKA ATELIER</Text></View>
         </View>
+        <AppButton
+          testID="forgot-password-back"
+          label=""
+          accessibilityLabel="Back"
+          variant="text"
+          size="compact"
+          leadingAccessory={<Ionicons name="chevron-back" size={22} color={UI_TOKENS.color.ivory} />}
+          style={[styles.backButton, { top: insets.top + 8 }]}
+          buttonStyle={styles.backButtonControl}
+          onPress={goToSignIn}
+        />
       </View>
     )
   }
@@ -142,25 +143,26 @@ export default function ForgotPasswordScreen() {
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={0}>
         <View style={styles.heroBand}>
           <Image source={require('../assets/images/closet.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" />
           <LinearGradient colors={['rgba(14,17,22,0.35)', 'rgba(14,17,22,0.78)', UI_TOKENS.color.ink]} locations={[0, 0.58, 1]} style={StyleSheet.absoluteFill} />
           <View style={[styles.heroContent, { paddingTop: insets.top + 10 }]}>
-            <AppButton
-              testID="forgot-password-back"
-              label=""
-              accessibilityLabel="Go back"
-              variant="text"
-              size="compact"
-              leadingAccessory={<Ionicons name="chevron-back" size={22} color={UI_TOKENS.color.ivory} />}
-              buttonStyle={[styles.backButton, { top: insets.top + 10 }]}
-              onPress={goToSignIn}
-            />
             <Text style={styles.eyebrow}>AMODKA ATELIER</Text>
             <Text style={[styles.heading, { fontFamily: type.display.fontFamily }]}>Reset your password</Text>
             <Text style={styles.subtitle}>Enter your email and we&apos;ll send you a link to reset it.</Text>
           </View>
+          <AppButton
+            testID="forgot-password-back"
+            label=""
+            accessibilityLabel="Back"
+            variant="text"
+            size="compact"
+            leadingAccessory={<Ionicons name="chevron-back" size={22} color={UI_TOKENS.color.ivory} />}
+            style={[styles.backButton, { top: insets.top + 8 }]}
+            buttonStyle={styles.backButtonControl}
+            onPress={goToSignIn}
+          />
         </View>
         <ScrollView
           contentContainerStyle={[styles.formContent, { paddingBottom: Math.max(insets.bottom + 24, 34) }]}
@@ -215,7 +217,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   heroBand: { height: 224, position: 'relative', overflow: 'hidden' },
   heroContent: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 17 },
-  backButton: { position: 'absolute', left: 18, width: 44, height: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  backButton: {
+    position: 'absolute', left: 16, width: 44, height: 44, borderRadius: 22,
+    backgroundColor: 'rgba(14,17,22,0.4)', alignItems: 'center', justifyContent: 'center',
+    overflow: 'hidden', zIndex: 2,
+  },
+  backButtonControl: { width: 44, height: 44, minHeight: 44, paddingHorizontal: 0 },
   eyebrow: { color: UI_TOKENS.color.champagne, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 12, letterSpacing: 3.6, marginBottom: 7 },
   heading: { color: UI_TOKENS.color.ivory, fontSize: 34, lineHeight: 39, fontWeight: '500', marginBottom: 4 },
   subtitle: { color: 'rgba(246,242,234,0.88)', fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, lineHeight: 22 },
