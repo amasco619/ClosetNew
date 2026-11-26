@@ -23,12 +23,12 @@ assert.match(source, /onPanResponderRelease:[\s\S]*shouldDismissSwipe\(scrollTop
 
 for (const route of ['app/add-item.tsx', 'app/premium.tsx', 'app/item-detail.tsx']) {
   const screen = readFileSync(route, 'utf8');
-  assert.match(screen, /<SwipeToDismiss scrollTopRef=\{sheetScrollTopRef\}(?: onDismiss=\{handleDismiss\})?>/, `${route} passes the live scroll ref`);
+  assert.match(screen, /<SwipeToDismiss\s+scrollTopRef=\{sheetScrollTopRef\}[^>]*>/, `${route} passes the live scroll ref`);
   assert.match(screen, /sheetScrollTopRef\.current = Math\.max\(0, event\.nativeEvent\.contentOffset\.y\)/, `${route} tracks its vertical scroll position`);
   assert.match(screen, /accessibilityLabel="Close/, `${route} has an accessible close control`);
 }
 
 const premium = readFileSync('app/premium.tsx', 'utf8');
-assert.ok((premium.match(/\{ icon: '/g) ?? []).length >= 8, 'Premium supplies a long feature-card list for scroll testing');
+assert.ok((premium.match(/feature: '/g) ?? []).length >= 8, 'Premium supplies a long comparison list for scroll testing');
 
 console.log('Swipe dismissal scroll gating and 120 px threshold checks passed.');

@@ -37,17 +37,18 @@ assert.match(premiumScreen, /refreshPremiumEntitlement\(\)/);
 assert.match(premiumScreen, /authenticatedApiRequest\('GET', '\/api\/user\/billing\/readiness'\)/);
 assert.match(premiumScreen, /readiness\.ready === true/);
 assert.match(premiumScreen, /const serverReady = await isServerBillingReady\(\)/);
-assert.match(premiumScreen, /disabled=\{working \|\| loadingPlans \|\| !serverBillingReady \|\| !plans\.length \|\| !isAuthenticated \|\| billingUserId !== authenticatedUserId\}/);
+assert.match(premiumScreen, /isAuthenticated && !fallbackMessage && \(loadingPlans \|\| plans\.length > 0\)/);
+assert.match(premiumScreen, /disabled=\{working \|\| loadingPlans \|\| !serverBillingReady \|\| billingUserId !== authenticatedUserId \|\| !plans\.length\}/);
 assert.match(premiumScreen, /No purchase was started/);
 assert.match(premiumScreen, /Amodka billing is not currently ready/);
 assert.match(profileScreen, /does not cancel your App Store or Google Play subscription/);
 const purchaseHandler = premiumScreen.match(
-  /const handlePurchase = async \(\) => \{([\s\S]*?)\n  \};/,
+  /const handlePurchase = async \(\): Promise<boolean> => \{([\s\S]*?)\n  \};/,
 );
 assert.ok(purchaseHandler, 'purchase action must have a server readiness guard');
 assert.match(
   purchaseHandler[1],
-  /const serverReady = await isServerBillingReady\(\);[\s\S]*?if \(!serverReady\)[\s\S]*?return;[\s\S]*?purchaseBillingPlan/,
+  /const serverReady = await isServerBillingReady\(\);[\s\S]*?if \(!serverReady\)[\s\S]*?return false;[\s\S]*?purchaseBillingPlan/,
 );
 assert.match(premiumScreen, /option\.localizedPrice/);
 assert.match(premiumScreen, /option\.trialDescription/);

@@ -31,6 +31,7 @@ import {
 const PREMIUM_THEME_VARIANT: 'dark' | 'ivory' = 'dark';
 const PREMIUM_THEMES = {
   dark: {
+    statusBar: 'light' as const,
     background: UI_TOKENS.color.ink,
     text: UI_TOKENS.color.ivory,
     textSoft: '#D7D1C6',
@@ -49,6 +50,7 @@ const PREMIUM_THEMES = {
     secondaryButtonBorder: UI_TOKENS.color.champagne,
   },
   ivory: {
+    statusBar: 'dark' as const,
     background: UI_TOKENS.color.ivory,
     text: UI_TOKENS.color.ink,
     textSoft: '#33363D',
@@ -433,7 +435,7 @@ export default function PremiumScreen() {
       handleColor={PREMIUM_THEME.handle}
       shadowColor={PREMIUM_THEME.shadow}
     >
-      <StatusBar style="light" />
+      <StatusBar style={PREMIUM_THEME.statusBar} />
       <View style={[styles.container, { paddingTop: (Platform.OS === 'android' ? 0 : insets.top) + webTopInset }]}>
         <View style={styles.topBar}>
           <Pressable
@@ -476,7 +478,7 @@ export default function PremiumScreen() {
                 <View style={styles.leadDivider} />
                 <View style={styles.leadColumn}>
                   <Text style={styles.columnLabel}>PREMIUM</Text>
-                    <Text style={styles.leadValue}>{CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} checks a day</Text>
+                  <Text style={styles.leadValue}>{CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} checks a day</Text>
                   <Text style={styles.leadDetail}>
                     The reason and a safe swap from your own wardrobe, and the stylist’s question when it is unsure.
                   </Text>
@@ -693,15 +695,15 @@ export default function PremiumScreen() {
               {!isAuthenticated && (
                 <>
                   <Text style={styles.signInNote}>Sign in to your Amodka account to subscribe or restore purchases.</Text>
-                    <AppButton
-                      label="Sign in"
+                  <AppButton
+                    label="Sign in"
                     testID="premium-sign-in"
-                      onPress={() => router.push('/sign-in')}
-                      variant="secondary"
-                      size="compact"
-                      buttonStyle={styles.signInButton}
-                      labelStyle={{ color: PREMIUM_THEME.secondaryButtonText }}
-                    />
+                    onPress={() => router.push('/sign-in')}
+                    variant="secondary"
+                    size="compact"
+                    buttonStyle={styles.signInButton}
+                    labelStyle={{ color: PREMIUM_THEME.secondaryButtonText }}
+                  />
                 </>
               )}
             </>

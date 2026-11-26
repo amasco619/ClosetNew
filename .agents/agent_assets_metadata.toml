@@ -1653,3 +1653,17 @@ mtime_ms = 1795643288241
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/bb84630f-df6d-452e-ad89-11f01d4edcca/4d97acf9-2c00-42ec-aab6-04df183f409c"
 storage_version_token = "1795643295034732"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "35LJrhxS6tGZ8m8muyhqP"
+uri = "file://docs/reports/u9-profile-premium.md"
+type = "text"
+title = "U-9 implementation and verification report"
+description = "Changed files and copy, all 13 mocked states, verification results, device limitations and the remaining shared-quota scope decision."
+logical_id = "7f27b40a-5297-488b-9713-198e879c81d8"
+content_hash = "sha256:16865c7fd868aa497c24e656c2bbfde620822057c1d93e895d200ffe70b11eb1"
+size = 16691
+mtime_ms = 1795684452468
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/7f27b40a-5297-488b-9713-198e879c81d8/46fe8823-d9c6-471f-b5a3-bd3b8274dbcc"
+storage_version_token = "1795684464421669"
+content_type = "text/markdown"

@@ -19,6 +19,7 @@
 - [Wardrobe gap diagnosis](wardrobe-gap-diagnosis.md) — diagnoseWeatherGap() gates on engineFound===false first; uses item metadata (warmthBand/weight/fabric), never category alone
 - [Phase 5B storage + compliance](phase5b-hardening.md) — signed URLs for wardrobe-images; storagePath threaded through all upload paths; RLS migration; account deletion fixed; 7 compliance docs in docs/compliance/
 - [Premium entitlement boundary](premium-entitlement-boundary.md) — premium is expiry-aware server state; local cache, JWT claims, and client routes can never grant it
+- [Premium feature policy](premium-feature-policy.md) — weather-aware styling, mood styling and jewellery pairing are free for everyone, not Premium benefits.
 - [Benchmark gold-label independence](benchmark-gold-label-independence.md) — reviewer package must carry zero author-assigned evaluative metadata; two-tier fixtures + validator enforce it
 - [Track C v3.7 baseline interpretation](track-c-baseline-interpretation.md) — keep fixed-candidate scoring and full-generator support separate; baseline recommends material remediation before launch
 - [Persistent rate-limiter tests](persistent-rate-limiter-tests.md) — inject memory/fake stores; missing test fixtures must fail before live access or fallback.

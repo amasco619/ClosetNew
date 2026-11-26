@@ -514,6 +514,29 @@ build. No Expo SDK or existing dependency was upgraded.
 
 ---
 
+### Profile Premium card and Premium screen (U-9)
+
+Profile's Free Premium card and the full-height Premium modal use Cormorant
+Garamond/Inter and the quiet-luxury tokens. The Premium screen's
+`PREMIUM_THEME_VARIANT` in `app/premium.tsx` selects dark or ivory, including
+sheet chrome and status bar. The screen presents the existing purchase,
+restore, readiness and management actions with real localized offerings,
+same-currency annual savings, renewal terms and nearby legal links. Billing
+access remains server-authoritative; only a verified purchase returns success
+to the shared AppButton animation.
+
+Deep Diagnostics appears once in Profile Activity for all plans. Free taps
+open Premium, guests receive the sign-in prompt, and Premium taps open
+Diagnostics. The Diagnostics route also checks the existing AppContext access
+state before displaying data or loading the full wardrobe. The Check my look
+`onUpgrade` hook remains unwired in the sheet; its parent still targets
+`/premium`. No other Premium gate or Looks-tab behavior was changed.
+
+See `docs/reports/u9-profile-premium.md` for the copy inventory, all 13 mocked
+screen states, checks and physical-device limitations.
+
+---
+
 ### Onboarding — Couture SVG Body Shape Illustrations
 The six body-type cards in onboarding step 1 (Body Shape) now display inline vector silhouettes instead of raster PNGs.
 
