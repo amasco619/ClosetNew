@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Linking from "expo-linking";
@@ -23,6 +23,7 @@ import { StatusBar } from "expo-status-bar";
 import { migrateStorage } from "@/lib/database";
 import { migrateWeatherStorage } from "@/constants/weather";
 import { reportError } from "@/shared/observability";
+import { useStartupFontDeadline } from "@/shared/startup-fonts";
 import { bulkStagingDirectoryUri, sweepOldStagedPhotos } from "@/lib/bulkPhotoStaging";
 import { dismissAllIfPossible } from "@/lib/navigation";
 import { AddedLooksSheetHost } from "@/components/AddedLooksSheet";
@@ -119,26 +120,18 @@ export default function RootLayout() {
     Inter_700Bold,
     CormorantGaramond_500Medium,
   });
-  const [fontDeadlineReached, setFontDeadlineReached] = useState(false);
+  const fontDeadlineReached = useStartupFontDeadline(fontsLoaded, fontError);
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    if (fontsLoaded || fontError || fontDeadlineReached) {
       SplashScreen.hideAsync().catch(error =>
-        reportError(error, "splash_font_ready", { dependency: "expo_splash" }),
+        reportError(error, fontDeadlineReached ? "splash_global_deadline" : "splash_font_ready", {
+          dependency: "expo_splash",
+        }),
       );
       return;
     }
-    const timer = setTimeout(() => {
-      setFontDeadlineReached(true);
-      reportError(new Error("font loading deadline exceeded"), "startup_fonts", {
-        dependency: "expo_fonts",
-      });
-      SplashScreen.hideAsync().catch(error =>
-        reportError(error, "splash_global_deadline", { dependency: "expo_splash" }),
-      );
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [fontsLoaded, fontError]);
+  }, [fontsLoaded, fontError, fontDeadlineReached]);
 
   // One-shot storage key migration (Phase 5A.1 — AuraCloset → Amodka rebrand).
   // Must run before any component reads the renamed keys.

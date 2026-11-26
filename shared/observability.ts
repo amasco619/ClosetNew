@@ -12,6 +12,14 @@ export type ErrorReport = {
   requestId?: string;
   durationMs?: number;
   errorType?: string;
+  errorMessage?: string;
+};
+
+export type InfoReport = {
+  operation: string;
+  reason: string;
+  elapsedMs: number;
+  fontsLoaded: boolean;
 };
 
 function safeReport(report: ErrorReport): ErrorReport {
@@ -29,7 +37,30 @@ function safeReport(report: ErrorReport): ErrorReport {
     ...(report.requestId ? { requestId: report.requestId.slice(0, 100) } : {}),
     ...(typeof report.durationMs === "number" ? { durationMs: Math.max(0, Math.round(report.durationMs)) } : {}),
     ...(report.errorType ? { errorType: report.errorType.slice(0, 40) } : {}),
+    ...(report.errorMessage
+      ? {
+          errorMessage: report.errorMessage
+            .replace(/\b(Bearer|Basic)\s+\S+/gi, "$1 [redacted]")
+            .replace(/([?&](?:access_token|refresh_token|token|key|secret|code|password)=)[^&\s]*/gi, "$1[redacted]")
+            .replace(/\b(access[_-]?token|refresh[_-]?token|api[_-]?key|password|secret|token)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
+            .slice(0, 240),
+        }
+      : {}),
   };
+}
+
+export function reportInfo(report: InfoReport): void {
+  const safe = {
+    operation: report.operation.slice(0, 80),
+    reason: report.reason.slice(0, 40),
+    elapsedMs: Number.isFinite(report.elapsedMs) ? Math.max(0, Math.round(report.elapsedMs)) : 0,
+    fontsLoaded: report.fontsLoaded,
+  };
+  try {
+    console.info(JSON.stringify({ type: "event", severity: report.reason === "deadline" ? "warning" : "info", ...safe }));
+  } catch {
+    // Observability must never interrupt startup.
+  }
 }
 
 export function reportError(error: unknown, operation: string, context: Partial<ErrorReport> = {}): void {
@@ -46,6 +77,7 @@ export function reportError(error: unknown, operation: string, context: Partial<
     requestId: context.requestId,
     durationMs: context.durationMs,
     errorType: error instanceof Error ? error.name : typeof error,
+    errorMessage: context.errorMessage,
   });
   try {
     console.error(JSON.stringify({ type: "error", ...report }));
