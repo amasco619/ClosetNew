@@ -28,7 +28,7 @@ import {
   setRevenueCatIdentity,
 } from '@/lib/revenuecat';
 
-const PREMIUM_PREVIEW_ENABLED = true;
+const PREMIUM_PREVIEW_ENABLED = false;
 const PREMIUM_PREVIEW_STATES = [
   'Loading', 'Ready', 'Purchasing', 'Verified', 'Pending', 'Cancelled', 'Failed',
   'Restore busy', 'Restore not verified', 'Premium active', 'Fallback',

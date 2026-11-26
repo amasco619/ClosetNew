@@ -540,11 +540,10 @@ the existing public Free allowance override is client-only, not server policy.
 
 U-9b selects the existing ivory Premium theme, shortens comparison cells into
 48/20/32 percent columns with full-width descriptions, and keeps the Profile
-card dark. `PREMIUM_PREVIEW_ENABLED` is currently `true` to expose the 13
-isolated mock UI states in development, only together with `__DEV__`; preview
-bypasses billing/readiness/entitlement actions without changing the real
-account. Set it back to `false` before any test build. If it is set back to
-`false` before a test build, update this note to remove the reminder.
+card dark. `PREMIUM_PREVIEW_ENABLED` is currently `false`. Setting it to `true`
+exposes 13 isolated mock UI states in development only when `__DEV__` is also
+true; preview bypasses billing/readiness/entitlement actions without changing
+the real account.
 See `docs/reports/u9b-premium-ivory-and-preview.md` for contrast, tests,
 activation instructions and the unverified device/layout limits.
 
