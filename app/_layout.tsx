@@ -69,7 +69,12 @@ function RootLayoutNav() {
         <Stack.Screen name="item-detail" options={{ headerShown: false, ...MODAL_OPTIONS }} />
         <Stack.Screen name="choose-30" options={{ headerShown: false, ...MODAL_OPTIONS }} />
         <Stack.Screen name="outfit-ideas" options={{ headerShown: false, ...FADE_OPTIONS }} />
-        <Stack.Screen name="sign-in" options={{ headerShown: false, ...FADE_OPTIONS }} />
+        <Stack.Screen name="sign-in" options={{
+          headerShown: false,
+          presentation: 'fullScreenModal',
+          animation: 'fade',
+          animationDuration: 300,
+        }} />
         <Stack.Screen name="privacy-policy" options={{ headerShown: false, ...FADE_OPTIONS }} />
         <Stack.Screen name="terms-of-service" options={{ headerShown: false, ...FADE_OPTIONS }} />
         <Stack.Screen name="forgot-password" options={{ headerShown: false, ...FADE_OPTIONS }} />

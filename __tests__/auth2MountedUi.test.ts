@@ -14,8 +14,11 @@ const mocks = {
   routes: [] as string[],
   stack: [] as string[],
   backHandlers: [] as Array<() => boolean>,
+  keyboardListeners: [] as Array<{ event: string; callback: () => void }>,
   dismisses: 0,
   signInCalls: 0,
+  resetCalls: 0,
+  resetError: null as Error | null,
   platformOS: 'web',
   appState: {
     isAuthenticated: false,
@@ -53,8 +56,16 @@ const modules: Record<string, string> = {
     export const ActivityIndicator = host('ActivityIndicator')
     export const KeyboardAvoidingView = host('KeyboardAvoidingView')
     export const ScrollView = host('ScrollView')
-    export const Dimensions = { get: () => ({ width: 390, height: 844 }) }
+    export const AccessibilityInfo = { announceForAccessibility: () => {} }
     const m = globalThis.__auth2MountedMocks
+    export const Keyboard = {
+      addListener: (event, callback) => {
+        const listener = { event, callback }
+        m.keyboardListeners.push(listener)
+        return { remove: () => { m.keyboardListeners = m.keyboardListeners.filter(item => item !== listener) } }
+      },
+    }
+    export const Dimensions = { get: () => ({ width: 390, height: 844 }) }
     export const Platform = { get OS() { return m.platformOS } }
     export const BackHandler = {
       addEventListener: (_event, handler) => {
@@ -80,10 +91,11 @@ const modules: Record<string, string> = {
     export const useLocalSearchParams = () => m.params
   `,
   'expo-status-bar': `export const StatusBar = () => null`,
+  'expo-font': `export const isLoaded = () => false`,
   'expo-image': `import React from 'react'; export const Image = props => React.createElement('Image', props)`,
   'expo-linear-gradient': `import React from 'react'; export const LinearGradient = props => React.createElement('LinearGradient', props)`,
   'expo-blur': `import React from 'react'; export const BlurView = props => React.createElement('BlurView', props)`,
-  'react-native-safe-area-context': `export const useSafeAreaInsets = () => ({ top: 0, bottom: 0 })`,
+  'react-native-safe-area-context': `export const useSafeAreaInsets = () => ({ top: 24, bottom: 10 })`,
   'react-native-svg': `
     import React from 'react'
     const host = name => props => React.createElement(name, props)
@@ -105,10 +117,12 @@ const modules: Record<string, string> = {
     const Animated = { View, Text }
     export default Animated
     export const FadeInDown = { delay: () => ({ duration: () => null }) }
+    export const FadeIn = { duration: () => null }
     export const FadeInRight = { duration: () => null }
     export const FadeInUp = { delay: () => ({ duration: () => null }) }
     export const useSharedValue = value => ({ value })
     export const useAnimatedStyle = callback => callback()
+    export const useReducedMotion = () => false
     export const withRepeat = value => value
     export const withTiming = (value, _config, callback) => {
       if (callback) callback(true)
@@ -134,7 +148,10 @@ const modules: Record<string, string> = {
     export const signUpWithEmail = (email, password) => m.signUp(email, password)
     export const signInWithGoogle = () => m.signInWithGoogle()
     export const signInWithApple = () => m.signInWithApple()
-    export const requestPasswordReset = _email => Promise.resolve()
+    export const requestPasswordReset = _email => {
+      m.resetCalls++
+      return m.resetError ? Promise.reject(m.resetError) : Promise.resolve()
+    }
     export const createSessionFromUrl = async () => {}
     export const isValidEmail = email => email.includes('@')
     export const validatePassword = password => password.length >= 8 ? null : 'Password too short.'
@@ -147,6 +164,7 @@ const modules: Record<string, string> = {
   '@/shared/observability': `export const reportError = () => {}`,
   '@/lib/authErrors': `export const normalizeAuthError = error => ({ code: 'unknown', message: String(error) })`,
   '../assets/images/closet.jpg': `export default { uri: 'closet' }`,
+  '../../assets/images/closet.jpg': `export default { uri: 'closet' }`,
   '../../lib/supabase': `
     const m = globalThis.__auth2MountedMocks
     export const supabase = { auth: { getClaims: () => m.getClaims() } }
@@ -272,6 +290,24 @@ async function forgotPasswordScreen() {
   return mod.exports.default
 }
 
+async function homeGreetingScreen() {
+  const built = await build({
+    entryPoints: [path.join(process.cwd(), 'components/HomeGreeting.tsx')],
+    bundle: true,
+    write: false,
+    format: 'cjs',
+    platform: 'node',
+    jsx: 'automatic',
+    packages: 'external',
+    plugins: [boundaryMocks],
+  })
+  const mod: { exports: { HomeGreeting?: React.ComponentType<{ name?: string | null }> } } = { exports: {} }
+  new Function('require', 'module', 'exports', built.outputFiles[0].text)(
+    requireFromProject, mod, mod.exports)
+  assert.ok(mod.exports.HomeGreeting, 'loaded Home greeting')
+  return mod.exports.HomeGreeting
+}
+
 function deferred<T>() {
   let resolve!: (value: T) => void
   let reject!: (reason: Error) => void
@@ -284,8 +320,11 @@ function reset(params: typeof mocks.params = {}) {
   mocks.routes = []
   mocks.stack = []
   mocks.backHandlers = []
+  mocks.keyboardListeners = []
   mocks.dismisses = 0
   mocks.signInCalls = 0
+  mocks.resetCalls = 0
+  mocks.resetError = null
   mocks.platformOS = 'web'
   mocks.appState = {
     isAuthenticated: false,
@@ -338,6 +377,13 @@ function accessibilityButton(tree: MountedTree, label: string): Node {
     .find(node => node.props.accessibilityLabel === label)
   assert.ok(found, `button with accessibility label "${label}" is rendered`)
   return found
+}
+
+function orderedTestIds(node: Node): string[] {
+  const id = typeof node.props.testID === 'string' ? [node.props.testID] : []
+  return id.concat(...node.children
+    .filter((child): child is Node => typeof child !== 'string')
+    .map(orderedTestIds))
 }
 
 async function main() {
@@ -497,6 +543,9 @@ async function main() {
       password.props.onChangeText('ValidPass1')
       confirmation.props.onChangeText('ValidPass1')
     })
+    assert.ok(hasText(tree, 'At least 8 characters'), 'update-password screen shows live password rules')
+    assert.ok(hasText(tree, 'One uppercase letter'))
+    assert.ok(hasText(tree, 'One number'))
     const pending = deferred<void>()
     let submittedPassword = ''
     mocks.update = value => { submittedPassword = value; return pending.promise }
@@ -537,7 +586,7 @@ async function main() {
       assert.equal(mocks.signInCalls, 1, 'submits credentials before profile hydration')
     } else {
       const provider = method === 'google' ? 'Google' : 'Apple'
-      await React.act(async () => button(tree, `Continue with ${provider}`).props.onPress())
+      await React.act(async () => button(tree, provider).props.onPress())
     }
 
     assert.deepEqual(mocks.routes, [], `${method} sign-in waits for profile hydration`)
@@ -589,7 +638,7 @@ async function main() {
     const SignIn = await signInScreen()
     const signInTree = await mount(SignIn)
     const provider = method === 'google' ? 'Google' : 'Apple'
-    await React.act(async () => button(signInTree, `Continue with ${provider}`).props.onPress())
+    await React.act(async () => button(signInTree, provider).props.onPress())
     await React.act(async () => {
       mocks.appState = {
         ...mocks.appState,
@@ -608,6 +657,103 @@ async function main() {
     await unmount(onboardingTree)
     await unmount(indexTree)
     await unmount(signInTree)
+  }
+
+  {
+    reset()
+    const SignIn = await signInScreen()
+    const tree = await mount(SignIn)
+    const initialIds = orderedTestIds(tree.root)
+    assert.ok(initialIds.indexOf('sign-in-submit') < initialIds.indexOf('sign-in-google'))
+    assert.ok(initialIds.indexOf('sign-in-google') < initialIds.indexOf('sign-in-apple'), 'social actions follow the sticky submit CTA')
+    const activeTab = tree.root.findAllByType('Pressable').find(node => node.props.testID === 'sign-in-tab-sign-in')
+    assert.ok(
+      Array.isArray(activeTab?.props.buttonStyle) &&
+        activeTab.props.buttonStyle.some((style: Record<string, unknown>) =>
+          style?.borderBottomWidth === 2 && style?.borderBottomColor === '#CDB48E'),
+      'active tab underline is a two-pixel champagne border on the tab button root',
+    )
+    const backControl = tree.root.findAllByType('Pressable').find(node => node.props.testID === 'sign-in-back')
+    assert.ok(
+      Array.isArray(backControl?.props.buttonStyle) &&
+        backControl.props.buttonStyle.some((style: Record<string, unknown>) => style?.top === 34),
+      'sign-in back control clears the safe-area inset',
+    )
+    const [email] = tree.root.findAllByType('TextInput')
+    await React.act(async () => {
+      email.props.onFocus()
+      for (const listener of mocks.keyboardListeners.filter(item => item.event === 'keyboardDidShow')) listener.callback()
+    })
+    assert.ok(hasText(tree, 'Sign in'), 'sign-in CTA remains visible with the email keyboard open')
+    assert.ok(hasText(tree, 'name@example.com') || email.props.placeholder === 'name@example.com')
+    assert.ok(!hasText(tree, 'or continue with'), 'social actions are hidden while the keyboard is open')
+    await React.act(async () => {
+      for (const listener of mocks.keyboardListeners.filter(item => item.event === 'keyboardDidHide')) listener.callback()
+    })
+    await React.act(async () => email.props.onChangeText('kept@example.com'))
+    await React.act(async () => button(tree, 'Create account').props.onPress())
+    assert.equal(tree.root.findAllByType('TextInput')[0].props.value, 'kept@example.com', 'email survives tab changes')
+    const [, password] = tree.root.findAllByType('TextInput')
+    await React.act(async () => {
+      password.props.onFocus()
+      password.props.onChangeText('Wardrobe1')
+    })
+    assert.ok(hasText(tree, 'At least 8 characters'))
+    assert.ok(hasText(tree, 'One uppercase letter'))
+    assert.ok(hasText(tree, 'One number'))
+    const metTicks = tree.root.findAllByType('View').filter(node =>
+      Array.isArray(node.props.style)
+        ? node.props.style.some((style: Record<string, unknown>) => style?.backgroundColor === '#CDB48E')
+        : node.props.style?.backgroundColor === '#CDB48E')
+    assert.ok(metTicks.length >= 3, 'all password rule rings fill when their live requirements are met')
+    const terms = tree.root.findAllByType('Text').find(node => words(node).trim() === 'Terms of Service')
+    const privacy = tree.root.findAllByType('Text').find(node => words(node).trim() === 'Privacy Policy')
+    assert.ok(terms?.props.onPress && privacy?.props.onPress, 'both agreement links are interactive')
+    await React.act(async () => {
+      terms?.props.onPress()
+      privacy?.props.onPress()
+    })
+    assert.deepEqual(mocks.stack, ['/terms-of-service', '/privacy-policy'])
+    await React.act(async () => {
+      password.props.onFocus()
+      for (const listener of mocks.keyboardListeners.filter(item => item.event === 'keyboardDidShow')) listener.callback()
+    })
+    assert.equal(tree.root.findAllByType('TextInput')[0].props.value, 'kept@example.com', 'keyboard presentation preserves the email value')
+    assert.ok(hasText(tree, 'Password'))
+    assert.ok(hasText(tree, 'At least 8 characters'))
+    assert.ok(hasText(tree, 'Create account'), 'sticky create-account CTA remains visible with the keyboard')
+    assert.ok(!hasText(tree, 'or continue with'), 'social actions stay out of the keyboard viewport')
+    assert.ok(!hasText(tree, 'Terms of Service'), 'legal copy stays out of the keyboard viewport')
+    assert.ok(!tree.root.findAllByType('Pressable').some(node => node.props.testID === 'sign-in-tab-sign-in'), 'tabs collapse out of the keyboard viewport')
+    await unmount(tree)
+  }
+
+  for (const outcome of ['failure', 'success'] as const) {
+    reset()
+    const ForgotPassword = await forgotPasswordScreen()
+    const tree = await mount(ForgotPassword)
+    const email = tree.root.findAllByType('TextInput')[0]
+    await React.act(async () => email.props.onChangeText('wardrobe@example.com'))
+    if (outcome === 'failure') mocks.resetError = new Error('[requestPasswordReset] Reset is temporarily unavailable.')
+    await React.act(async () => button(tree, 'Send reset link').props.onPress())
+    assert.equal(mocks.resetCalls, 1, 'forgot screen invokes the existing reset handler')
+    if (outcome === 'failure') {
+      assert.ok(hasText(tree, 'Reset is temporarily unavailable.'), 'failure is shown inline')
+    } else {
+      assert.ok(hasText(tree, 'Check your email'), 'existing successful reset path shows the check-email state')
+      assert.ok(hasText(tree, 'wardrobe@example.com'))
+      assert.ok(hasText(tree, 'Resend in 30s'), 'resend cooldown starts at thirty seconds')
+    }
+    await unmount(tree)
+  }
+
+  {
+    const HomeGreeting = await homeGreetingScreen()
+    const tree = await mount(() => React.createElement(HomeGreeting, { name: '' }))
+    assert.ok(hasText(tree, 'Welcome back'))
+    assert.ok(!hasText(tree, 'You'), 'unknown profile name is not replaced with a fabricated name')
+    assert.equal(tree.root.findAllByType('Text').length, 1, 'unnamed greeting does not render a second name line')
+    await unmount(tree)
   }
 
   const { StackRouter, StackActions } = requireFromProject(
@@ -804,7 +950,7 @@ async function main() {
       mocks.stack = ['/welcome', '/sign-in']
       const SignIn = await signInScreen()
       const signInTree = await mount(SignIn)
-      await React.act(async () => button(signInTree, `Continue with ${provider}`).props.onPress())
+      await React.act(async () => button(signInTree, provider).props.onPress())
       await React.act(async () => {
         mocks.appState = {
           ...mocks.appState,
@@ -867,7 +1013,7 @@ async function main() {
     const SignIn = await signInScreen()
     const signInTree = await mount(SignIn)
     const provider = method === 'google' ? 'Google' : 'Apple'
-    await React.act(async () => button(signInTree, `Continue with ${provider}`).props.onPress())
+    await React.act(async () => button(signInTree, provider).props.onPress())
     await React.act(async () => {
       mocks.appState = {
         ...mocks.appState,

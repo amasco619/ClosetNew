@@ -17,6 +17,7 @@ import { WardrobeGapCard } from '@/components/WardrobeGapCard';
 import { diagnoseWeatherGap } from '@/lib/wardrobeGapDiagnosis';
 import { GarmentTile } from '@/components/GarmentTile';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { HomeGreeting } from '@/components/HomeGreeting';
 
 const styleGoalLabels: Record<string, string> = {
   youthful: 'Youthful', elevated: 'Elevated', minimal: 'Minimal',
@@ -188,10 +189,7 @@ export default function HomeScreen() {
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <Animated.View entering={FadeInDown.delay(60).duration(280)} style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>{profile.name ? 'Welcome back,' : 'Welcome back'}</Text>
-            <Text style={styles.appName}>{profile.name || 'Amodka'}</Text>
-          </View>
+          <HomeGreeting name={profile.name} />
           {isPremium && (
             <View style={styles.premiumBadge}>
               <Ionicons name="star" size={14} color={Colors.secondary} />
@@ -707,8 +705,6 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 20 },
 
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 20 },
-  greeting: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textLight, letterSpacing: 0.8, textTransform: 'uppercase' },
-  appName: { fontFamily: 'Inter_700Bold', fontSize: rs(30), color: Colors.primary, letterSpacing: -0.8, marginTop: 2 },
   premiumBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: Colors.secondary + '18', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,

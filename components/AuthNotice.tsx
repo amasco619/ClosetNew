@@ -7,6 +7,7 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import Colors from '@/constants/colors'
 import { authErrorCopy, type AuthError, type AuthErrorAction } from '@/lib/authErrors'
 import { AppButton } from '@/components/AppButton'
+import { UI_TOKENS } from '@/constants/uiTokens'
 
 export function AuthNotice({
   error,
@@ -49,7 +50,7 @@ export function AuthNotice({
       </View>
       <View style={styles.copy}>
         <Text style={styles.title}>{copy.title}</Text>
-        <Text style={styles.message}>{copy.message}</Text>
+        <Text style={[styles.message, !isInfo && styles.errorMessage]}>{copy.message}</Text>
         {copy.action && (
           <AppButton
             onPress={() => onAction(copy.action!)}
@@ -127,6 +128,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     color: 'rgba(245,243,240,0.78)',
+  },
+  errorMessage: {
+    color: UI_TOKENS.color.errorOnDark,
+    fontSize: 13.5,
   },
   actionWrap: { alignSelf: 'flex-start' },
   action: {

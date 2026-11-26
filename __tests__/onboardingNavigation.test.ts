@@ -57,6 +57,7 @@ const modules: Record<string, string> = {
     export const ScrollView = host('ScrollView')
     export const Dimensions = { get: () => ({ width: 390, height: 844 }) }
     export const Platform = { OS: 'ios' }
+    export const AccessibilityInfo = { announceForAccessibility: () => {} }
     export const StyleSheet = { create: styles => styles, absoluteFill: {} }
   `,
   'expo-router': `
@@ -80,7 +81,11 @@ const modules: Record<string, string> = {
   `,
   'react-native-safe-area-context': `export const useSafeAreaInsets = () => ({ top: 10, bottom: 10, left: 0, right: 0 })`,
   '@/components/AppButton': appButtonBoundary,
-  '@/constants/uiTokens': `export const UI_TOKENS={color:{ivory:'#F6F2EA',muted:'#5E5A52'},radius:{button:16}}`,
+  '@/constants/uiTokens': `
+    export const UI_TOKENS={color:{ink:'#0E1116',ivory:'#F6F2EA',champagne:'#CDB48E',muted:'#5E5A52'},type:{ui:{regular:'Inter_400Regular',medium:'Inter_500Medium',semibold:'Inter_600SemiBold'}},radius:{button:16}}
+    export const getUiTypeStyles=()=>({display:{fontFamily:'Georgia'}})
+  `,
+  'expo-font': `export const isLoaded = () => false`,
   '@expo/vector-icons': `export const Ionicons = () => null`,
   '@/contexts/AppContext': `
     const m = globalThis.__onboardingNavigationMocks
@@ -100,6 +105,7 @@ const modules: Record<string, string> = {
     export const FadeInDown = chain
     export const FadeInRight = chain
     export const FadeInUp = chain
+    export const useReducedMotion = () => false
     export const useSharedValue = value => ({ value })
     export const useAnimatedStyle = create => create()
     export const withRepeat = value => value
@@ -237,7 +243,10 @@ async function main() {
 
   reset();
   const welcome = await mount(Welcome);
-  await React.act(async () => pressableWithText(welcome, 'Get started').props.onPress());
+  assert.ok(welcome.root.findAllByType('Text').some(node => words(node).includes('Your wardrobe,')));
+  assert.ok(welcome.root.findAllByType('Text').some(node => words(node).includes('considered.')));
+  assert.ok(!welcome.root.findAllByType('Text').some(node => words(node).includes('Takes about 2 minutes')));
+  await React.act(async () => pressableWithText(welcome, 'Start your style profile').props.onPress());
   assert.deepEqual(mocks.routes, ['/onboarding?guest=true'], 'Get started replaces Welcome with onboarding');
   await unmount(welcome);
 
@@ -252,7 +261,10 @@ async function main() {
 
   reset();
   const signInWelcome = await mount(Welcome);
-  await React.act(async () => pressableWithText(signInWelcome, 'I already have an account').props.onPress());
+  const signInLink = signInWelcome.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'welcome-sign-in');
+  assert.equal(signInLink?.props.accessibilityLabel, 'Already have an account? Sign in');
+  await React.act(async () => signInLink?.props.onPress());
   assert.deepEqual(mocks.routes, ['/sign-in'], 'Welcome still routes existing users to sign-in');
   await unmount(signInWelcome);
 

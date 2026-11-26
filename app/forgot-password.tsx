@@ -1,17 +1,29 @@
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, ScrollView, Platform,
   BackHandler,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
+import { Image } from 'expo-image'
+import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
+import { isLoaded } from 'expo-font'
+import Svg, { Path, Rect } from 'react-native-svg'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { requestPasswordReset, isValidEmail } from '../lib/auth'
-import { dismissAllIfPossible } from '../lib/navigation'
+import { dismissAllIfPossible } from '@/lib/navigation'
 import { AppButton, type AppButtonHandle } from '@/components/AppButton'
+import { getUiTypeStyles, UI_TOKENS } from '@/constants/uiTokens'
 
 export default function ForgotPasswordScreen() {
+  const insets = useSafeAreaInsets()
   const submitButton = useRef<AppButtonHandle>(null)
   const [email, setEmail] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
@@ -19,12 +31,13 @@ export default function ForgotPasswordScreen() {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [focused, setFocused] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
+  const type = getUiTypeStyles(isLoaded('CormorantGaramond_500Medium'), Platform.OS)
 
   const goToSignIn = () => {
     dismissAllIfPossible(router)
     router.replace('/sign-in')
   }
-
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       dismissAllIfPossible(router)
@@ -33,6 +46,11 @@ export default function ForgotPasswordScreen() {
     })
     return () => sub.remove()
   }, [])
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = setTimeout(() => setCooldown(value => Math.max(0, value - 1)), 1000)
+    return () => clearTimeout(timer)
+  }, [cooldown])
 
   const validateEmail = () => {
     if (!email.trim()) {
@@ -46,7 +64,6 @@ export default function ForgotPasswordScreen() {
     setEmailError(null)
     return true
   }
-
   const handleSubmit = async () => {
     if (!validateEmail()) return false
     setAuthError(null)
@@ -61,205 +78,164 @@ export default function ForgotPasswordScreen() {
     }
     return true
   }
+  const handleSuccess = () => {
+    setSuccess(true)
+    setCooldown(30)
+  }
 
   if (success) {
     return (
-      <View style={styles.successContainer}>
-        <StatusBar style="dark" />
-        <TouchableOpacity
-          onPress={goToSignIn}
-          style={styles.backBtn}
-          activeOpacity={0.82}
-          accessibilityLabel="Back to sign in"
-          accessibilityRole="button"
-        >
-          <Ionicons name="arrow-back" size={22} color="#101826" />
-        </TouchableOpacity>
-        <Text style={styles.heading}>Reset your password</Text>
-        <Text style={styles.successText}>
-          If this address can receive a reset link, check the inbox for {email.trim().toLowerCase()}.
-          {'\n\n'}
-          Follow the link to set a new password if it arrives.
-        </Text>
-        <AppButton label="Back to sign in" onPress={goToSignIn} variant="text"
-          size="compact" buttonStyle={styles.backLink} labelStyle={styles.backLinkText} />
+      <View style={styles.container}>
+        <StatusBar style="light" />
+        <Image source={require('../assets/images/closet.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <LinearGradient colors={['rgba(14,17,22,0.42)', 'rgba(14,17,22,0.84)', UI_TOKENS.color.ink]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+        <View style={[styles.successContent, { paddingTop: insets.top + 18, paddingBottom: Math.max(insets.bottom + 24, 34) }]}>
+          <AppButton
+            testID="forgot-password-back"
+            label=""
+            accessibilityLabel="Back to sign in"
+            variant="text"
+            size="compact"
+            leadingAccessory={<Ionicons name="chevron-back" size={22} color={UI_TOKENS.color.ivory} />}
+            buttonStyle={[styles.backButton, { top: insets.top + 10 }]}
+            onPress={goToSignIn}
+          />
+          <View style={styles.successBody}>
+            <Svg width={64} height={56} viewBox="0 0 64 56" accessibilityLabel="Envelope">
+              <Rect x="5" y="8" width="54" height="40" rx="5" fill="none" stroke={UI_TOKENS.color.champagne} strokeWidth="1.5" />
+              <Path d="M7 12L32 31L57 12" fill="none" stroke={UI_TOKENS.color.champagne} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
+            <Text style={[styles.heading, styles.successHeading, { fontFamily: type.display.fontFamily }]}>Check your email</Text>
+            <Text style={styles.successText}>
+              We&apos;ve sent a reset link to {email.trim().toLowerCase()}. It can take a minute to arrive.
+            </Text>
+            <AppButton
+              testID="forgot-password-back-to-sign-in"
+              label="Back to sign in"
+              variant="secondary"
+              buttonStyle={styles.secondaryButton}
+              labelStyle={styles.secondaryLabel}
+              onPress={goToSignIn}
+            />
+            <AppButton
+              testID="forgot-password-resend"
+              actionRef={submitButton}
+              label={cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend link'}
+              loadingLabel="Sending…"
+              successLabel="Link sent"
+              onPress={handleSubmit}
+              onDone={handleSuccess}
+              successHoldMs={650}
+              variant="text"
+              disabled={cooldown > 0 || loading}
+              labelStyle={styles.resendLabel}
+              buttonStyle={styles.resendButton}
+            />
+            {authError && <View style={styles.errorRow} accessibilityRole="alert"><Ionicons name="alert-circle-outline" size={16} color={UI_TOKENS.color.errorOnDark} /><Text style={styles.errorText}>{authError}</Text></View>}
+          </View>
+          <View style={styles.bottomBrand}><Text style={styles.eyebrow}>AMODKA ATELIER</Text></View>
+        </View>
       </View>
     )
   }
 
   return (
-    <>
-      <StatusBar style="dark" />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <TouchableOpacity
-          onPress={goToSignIn}
-          style={styles.backBtn}
-          activeOpacity={0.82}
-          accessibilityLabel="Go back"
-          accessibilityRole="button"
-        >
-          <Ionicons name="arrow-back" size={22} color="#101826" />
-        </TouchableOpacity>
-
-        <Text style={styles.heading}>Reset your password</Text>
-        <Text style={styles.subheading}>
-          Enter your email and we will send you a link to reset your password.
-        </Text>
-
-        <View style={styles.fieldBlock}>
-          <Text style={styles.label}>
-            Email address <Text style={styles.asterisk}>*</Text>
-          </Text>
-          <TextInput
-            style={[
-              styles.input,
-              focused && styles.inputFocused,
-              emailError && styles.inputError,
-            ]}
-            value={email}
-            onChangeText={setEmail}
-            onBlur={() => { setFocused(false); validateEmail() }}
-            onFocus={() => setFocused(true)}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="email"
-            returnKeyType="send"
-            onSubmitEditing={() => submitButton.current?.press()}
-            placeholderTextColor="#8AA39B"
-          />
-          {emailError && (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{emailError}</Text>
-            </View>
-          )}
-        </View>
-
-        <AppButton
-          testID="forgot-password-submit"
-          actionRef={submitButton}
-          label="Send reset link"
-          loadingLabel="Sending…"
-          successLabel="Link sent"
-          onPress={handleSubmit}
-          onDone={() => setSuccess(true)}
-          successHoldMs={650}
-          variant="primary"
-          buttonStyle={styles.submitBtn}
-          disabled={loading}
-          accessibilityLabel="Send reset link"
-          errorLabel="Could not send the reset link"
-        />
-
-        {authError && (
-          <View style={[styles.errorBox, styles.authErrorBox]}>
-            <Text style={styles.errorText}>{authError}</Text>
+    <View style={styles.container}>
+      <StatusBar style="light" />
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <View style={styles.heroBand}>
+          <Image source={require('../assets/images/closet.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <LinearGradient colors={['rgba(14,17,22,0.35)', 'rgba(14,17,22,0.78)', UI_TOKENS.color.ink]} locations={[0, 0.58, 1]} style={StyleSheet.absoluteFill} />
+          <View style={[styles.heroContent, { paddingTop: insets.top + 10 }]}>
+            <AppButton
+              testID="forgot-password-back"
+              label=""
+              accessibilityLabel="Go back"
+              variant="text"
+              size="compact"
+              leadingAccessory={<Ionicons name="chevron-back" size={22} color={UI_TOKENS.color.ivory} />}
+              buttonStyle={[styles.backButton, { top: insets.top + 10 }]}
+              onPress={goToSignIn}
+            />
+            <Text style={styles.eyebrow}>AMODKA ATELIER</Text>
+            <Text style={[styles.heading, { fontFamily: type.display.fontFamily }]}>Reset your password</Text>
+            <Text style={styles.subtitle}>Enter your email and we&apos;ll send you a link to reset it.</Text>
           </View>
-        )}
-      </ScrollView>
+        </View>
+        <ScrollView
+          contentContainerStyle={[styles.formContent, { paddingBottom: Math.max(insets.bottom + 24, 34) }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.fieldBlock}>
+            <Text style={styles.label}>Email address</Text>
+            <TextInput
+              testID="forgot-password-email"
+              style={[styles.input, focused && styles.inputFocused, emailError && styles.inputError]}
+              value={email}
+              onChangeText={value => { setEmail(value); setAuthError(null) }}
+              onBlur={() => { setFocused(false); validateEmail() }}
+              onFocus={() => setFocused(true)}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+              textContentType="emailAddress"
+              autoCorrect={false}
+              returnKeyType="send"
+              onSubmitEditing={() => submitButton.current?.press()}
+              placeholder="name@example.com"
+              placeholderTextColor="rgba(246,242,234,0.58)"
+            />
+            {emailError && <View style={styles.errorRow}><Ionicons name="alert-circle-outline" size={16} color={UI_TOKENS.color.errorOnDark} /><Text style={styles.errorText}>{emailError}</Text></View>}
+          </View>
+          <AppButton
+            testID="forgot-password-submit"
+            actionRef={submitButton}
+            label="Send reset link"
+            loadingLabel="Sending…"
+            successLabel="Link sent"
+            onPress={handleSubmit}
+            onDone={handleSuccess}
+            successHoldMs={650}
+            variant="primaryOnDark"
+            buttonStyle={styles.submitButton}
+            disabled={loading}
+            accessibilityLabel="Send reset link"
+            errorLabel="Could not send the reset link"
+          />
+          {authError && <View style={[styles.errorRow, styles.authError]} accessibilityRole="alert"><Ionicons name="alert-circle-outline" size={16} color={UI_TOKENS.color.errorOnDark} /><Text style={styles.errorText}>{authError}</Text></View>}
+        </ScrollView>
       </KeyboardAvoidingView>
-    </>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#F5F3F0' },
-  successContainer: {
-    flex: 1,
-    backgroundColor: '#F5F3F0',
-    paddingHorizontal: 24,
-    paddingTop: 60,
-  },
-  scroll: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 60,
-    paddingBottom: 48,
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 24,
-    marginLeft: -8,
-  },
-  heading: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 24,
-    fontWeight: '600',
-    color: '#101826',
-    marginBottom: 12,
-  },
-  subheading: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    fontWeight: '400',
-    color: '#8AA39B',
-    lineHeight: 24,
-    marginBottom: 32,
-  },
-  successText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: '#8AA39B',
-    lineHeight: 24,
-    marginBottom: 32,
-  },
-  backLink: {
-    paddingVertical: 12,
-    alignSelf: 'flex-start',
-    minHeight: 48,
-    justifyContent: 'center',
-  },
-  backLinkText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#8AA39B',
-  },
-  fieldBlock: { marginBottom: 24 },
-  label: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 14,
-    color: '#101826',
-    marginBottom: 8,
-  },
-  asterisk: { color: '#101826' },
-  input: {
-    height: 52,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#D0B892',
-    paddingHorizontal: 16,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: '#101826',
-    backgroundColor: '#FFFFFF',
-  },
-  inputFocused: { borderColor: '#101826', borderWidth: 1.5 },
-  inputError: { borderColor: '#EACFD3', borderWidth: 1.5 },
-  errorBox: {
-    backgroundColor: '#EACFD3',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginTop: 6,
-  },
-  authErrorBox: { marginTop: 12 },
-  errorText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#101826',
-  },
-  submitBtn: {
-    height: 52,
-    marginBottom: 16,
-  },
+  container: { flex: 1, backgroundColor: UI_TOKENS.color.ink },
+  flex: { flex: 1 },
+  heroBand: { height: 224, position: 'relative', overflow: 'hidden' },
+  heroContent: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 17 },
+  backButton: { position: 'absolute', left: 18, width: 44, height: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  eyebrow: { color: UI_TOKENS.color.champagne, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 12, letterSpacing: 3.6, marginBottom: 7 },
+  heading: { color: UI_TOKENS.color.ivory, fontSize: 34, lineHeight: 39, fontWeight: '500', marginBottom: 4 },
+  subtitle: { color: 'rgba(246,242,234,0.88)', fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, lineHeight: 22 },
+  formContent: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 24 },
+  fieldBlock: { gap: 8, marginBottom: 20 },
+  label: { color: 'rgba(246,242,234,0.92)', fontFamily: UI_TOKENS.type.ui.medium, fontSize: 13 },
+  input: { height: 56, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(246,242,234,0.22)', backgroundColor: UI_TOKENS.color.inkRaised, paddingHorizontal: 15, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 16, color: UI_TOKENS.color.ivory },
+  inputFocused: { borderColor: UI_TOKENS.color.champagne, borderWidth: 1.5 },
+  inputError: { borderColor: UI_TOKENS.color.errorOnDark },
+  submitButton: { width: '100%', height: 56 },
+  errorRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7, marginTop: 8 },
+  errorText: { flex: 1, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13.5, lineHeight: 19, color: UI_TOKENS.color.errorOnDark },
+  authError: { padding: 12, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(242,184,191,0.35)', backgroundColor: 'rgba(242,184,191,0.08)' },
+  successContent: { flex: 1, paddingHorizontal: 24, justifyContent: 'space-between' },
+  successBody: { alignItems: 'flex-start', marginTop: 'auto', marginBottom: 'auto' },
+  successHeading: { marginTop: 23, marginBottom: 10 },
+  successText: { color: 'rgba(246,242,234,0.9)', fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, lineHeight: 23, marginBottom: 24, maxWidth: 340 },
+  secondaryButton: { width: '100%', height: 54, borderColor: 'rgba(246,242,234,0.46)', marginBottom: 6 },
+  secondaryLabel: { color: UI_TOKENS.color.ivory },
+  resendButton: { minHeight: 48, alignSelf: 'center' },
+  resendLabel: { color: UI_TOKENS.color.ivory, textDecorationLine: 'underline', textDecorationColor: UI_TOKENS.color.champagne },
+  bottomBrand: { alignItems: 'center', paddingVertical: 8 },
 })

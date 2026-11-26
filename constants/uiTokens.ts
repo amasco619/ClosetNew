@@ -1,6 +1,7 @@
 export const UI_TOKENS = {
   color: {
     ink: '#0E1116',
+    inkRaised: '#151A22',
     navy: '#101A2B',
     ivory: '#F6F2EA',
     sand: '#EDE6D9',
@@ -8,6 +9,7 @@ export const UI_TOKENS = {
     gold: '#B8935A',
     bronze: '#7A5C2E',
     bordeaux: '#6E2433',
+    errorOnDark: '#F2B8BF',
     text: '#14161B',
     body: '#2E3138',
     muted: '#5E5A52',
