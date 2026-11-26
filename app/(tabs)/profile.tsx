@@ -30,6 +30,7 @@ import { useDialog } from '@/contexts/LuxuryFeedbackContext';
 import { AiProcessingConsent } from '@/components/AiProcessingConsent';
 import { AppButton } from '@/components/AppButton';
 import { LegalLinks } from '@/components/LegalLinks';
+import { UI_TOKENS } from '@/constants/uiTokens';
 import { useAiProcessingPreference } from '@/lib/useAiProcessingPreference';
 import {
   getAiProcessingDisplay,
@@ -366,33 +367,33 @@ export default function ProfileScreen() {
 
         {!isPremium && (
           <Animated.View entering={entering(40)} style={styles.membershipCard}>
-            <View style={styles.membershipHeading}>
-              <Ionicons name="star" size={18} color={Colors.secondary} />
-              <View style={styles.membershipCopy}>
-                <Text style={styles.rowTitle}>Unlock Amodka Premium</Text>
-                <Text style={styles.rowSubtitle}>Everything you need for a complete wardrobe</Text>
-              </View>
+            <Text style={styles.membershipEyebrow}>AMODKA PREMIUM</Text>
+            <Text numberOfLines={1} style={styles.membershipTitle}>Your full atelier.</Text>
+            <Text style={styles.membershipDescription}>
+              A verdict with reasons, more looks, your whole wardrobe.
+            </Text>
+            <View style={styles.membershipAction}>
+              <AppButton
+                label="Upgrade to Premium"
+                onPress={() => {
+                  if (isGuest) {
+                    dialog.alert(
+                      'Sign in to access Premium',
+                      'Create a free account or sign in to unlock Premium features and save your wardrobe.',
+                      [
+                        { text: 'Cancel', style: 'cancel' },
+                        { text: 'Sign in', onPress: () => router.replace('/sign-in') },
+                      ],
+                    );
+                    return;
+                  }
+                  router.push('/premium');
+                }}
+                variant="primaryOnDark"
+                size="compact"
+                buttonStyle={styles.membershipButton}
+              />
             </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                if (isGuest) {
-                  dialog.alert(
-                    'Sign in to access Premium',
-                    'Create a free account or sign in to unlock Premium features and save your wardrobe.',
-                    [
-                      { text: 'Cancel', style: 'cancel' },
-                      { text: 'Sign in', onPress: () => router.replace('/sign-in') },
-                    ],
-                  );
-                  return;
-                }
-                router.push('/premium');
-              }}
-              style={({ pressed }) => [styles.membershipButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.membershipButtonText}>Upgrade to Premium</Text>
-            </Pressable>
           </Animated.View>
         )}
 
@@ -560,6 +561,42 @@ export default function ProfileScreen() {
               icon="sparkles-outline"
               onPress={() => router.push('/personal-intelligence')}
             />
+            <View style={styles.insetDivider} />
+            <ProfileRow
+              title="Deep Diagnostics"
+              subtitle="Wardrobe health, palette and gaps"
+              icon="analytics-outline"
+              accessibilityLabel={isPremium
+                ? 'Deep Diagnostics'
+                : 'Deep Diagnostics, Premium feature'}
+              onPress={() => {
+                if (isGuest) {
+                  dialog.alert(
+                    'Sign in to access Premium',
+                    'Create a free account or sign in to unlock Premium features and save your wardrobe.',
+                    [
+                      { text: 'Cancel', style: 'cancel' },
+                      { text: 'Sign in', onPress: () => router.replace('/sign-in') },
+                    ],
+                  );
+                } else if (isPremium) {
+                  router.push('/diagnostics');
+                } else {
+                  router.push('/premium');
+                }
+              }}
+              trailing={(
+                <View style={styles.diagnosticsTrailing}>
+                  {!isPremium && (
+                    <View style={styles.diagnosticsTag}>
+                      <Ionicons name="lock-closed-outline" size={12} color={UI_TOKENS.color.bronze} />
+                      <Text style={styles.diagnosticsTagText}>PREMIUM</Text>
+                    </View>
+                  )}
+                  <Ionicons name="chevron-forward" size={16} color={Colors.textSecondary} />
+                </View>
+              )}
+            />
           </View>
         </Animated.View>
 
@@ -635,13 +672,6 @@ export default function ProfileScreen() {
                   icon="person-outline"
                   onPress={() => router.push('/premium')}
                   trailing={<Text style={styles.manageText}>Manage</Text>}
-                />
-                <View style={styles.insetDivider} />
-                <ProfileRow
-                  title="Deep Diagnostics"
-                  subtitle="Wardrobe health score & gap analysis"
-                  icon="analytics-outline"
-                  onPress={() => router.push('/diagnostics')}
                 />
                 <View style={styles.insetDivider} />
                 <ProfileRow
@@ -781,24 +811,36 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   membershipCard: {
-    backgroundColor: Colors.white,
-    borderRadius: 20,
+    backgroundColor: UI_TOKENS.color.ink,
+    borderRadius: UI_TOKENS.radius.cardLarge,
     borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 20,
-    gap: 16,
+    borderColor: UI_TOKENS.color.champagne,
+    padding: UI_TOKENS.spacing.x6,
+    gap: 10,
   },
-  membershipHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  membershipCopy: { flex: 1, gap: 3 },
-  membershipButton: {
-    minHeight: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    backgroundColor: Colors.primary,
+  membershipEyebrow: {
+    color: UI_TOKENS.color.champagne,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 12,
+    letterSpacing: 1.8,
   },
-  membershipButtonText: { color: Colors.textOnDark, fontFamily: 'Inter_600SemiBold', fontSize: 15 },
+  membershipTitle: {
+    color: UI_TOKENS.color.ivory,
+    fontFamily: UI_TOKENS.type.display.fontFamily,
+    fontSize: 30,
+    fontWeight: '500',
+    lineHeight: 36,
+    includeFontPadding: false,
+  },
+  membershipDescription: {
+    color: 'rgba(246, 242, 234, 0.82)',
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 15,
+    lineHeight: 22,
+    marginBottom: 6,
+  },
+  membershipAction: { alignItems: 'flex-start' },
+  membershipButton: { minWidth: 188 },
   statsCard: {
     minHeight: 72,
     flexDirection: 'row',
@@ -867,9 +909,22 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   navCopy: { flex: 1, minWidth: 0, gap: 3 },
+  diagnosticsTrailing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  diagnosticsTag: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  diagnosticsTagText: {
+    color: UI_TOKENS.color.bronze,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 12,
+    letterSpacing: 0.4,
+  },
   rowTitle: { color: Colors.primary, fontFamily: 'Inter_500Medium', fontSize: 16, flexShrink: 1 },
   rowSubtitle: { color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
-  manageText: { color: Colors.primary, fontFamily: 'Inter_500Medium', fontSize: 14 },
+  manageText: {
+    color: Colors.primary,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 14,
+    letterSpacing: 0.1,
+  },
   preferenceRow: {
     minHeight: 72,
     flexDirection: 'row',

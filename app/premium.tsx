@@ -1,16 +1,19 @@
-import { StyleSheet, Text, View, ScrollView, Pressable, Platform, ActivityIndicator } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View, ScrollView, Pressable, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import SwipeToDismiss from '@/components/SwipeToDismiss';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useApp } from '@/contexts/AppContext';
-import Colors from '@/constants/colors';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
-import { rs } from '../lib/responsive';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { ApiRequestError, authenticatedApiRequest } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
+import { AppButton } from '@/components/AppButton';
+import { UI_TOKENS } from '@/constants/uiTokens';
+import {
+  CHECK_LOOK_FREE_VERDICTS_PER_DAY,
+  CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY,
+} from '@/constants/checkLookConfig';
 import * as React from 'react';
 import {
   type BillingPlan,
@@ -25,15 +28,75 @@ import {
   setRevenueCatIdentity,
 } from '@/lib/revenuecat';
 
-const FEATURES = [
-  { icon: 'infinite-outline', title: 'Full Wardrobe', desc: 'Add up to 2,000 wardrobe pieces.' },
-  { icon: 'map-outline', title: 'Wardrobe Blueprint', desc: 'See exactly what pieces you need to build a complete wardrobe.' },
-  { icon: 'sparkles-outline', title: 'Mood Styling', desc: 'Set your mood each day — Confident, Soft, Powerful — and get outfits that match how you want to feel.' },
-  { icon: 'calendar-outline', title: 'Wear Log', desc: 'Track every outfit you wear, review your full history, and discover your cost-per-wear.' },
-  { icon: 'partly-sunny-outline', title: 'Season-Smart Styling', desc: 'Weather-aware outfit recommendations for your location.' },
-  { icon: 'layers-outline', title: 'Advanced Scenarios', desc: 'Job interviews, weddings, travel days, and more.' },
-  { icon: 'analytics-outline', title: 'Deep Diagnostics', desc: 'Wardrobe health score, colour palette analysis, scenario coverage, and priority gap recommendations.' },
-  { icon: 'diamond-outline', title: 'Jewellery Intelligence', desc: 'Smart jewellery pairing based on neckline, occasion, and metals.' },
+const PREMIUM_THEME_VARIANT: 'dark' | 'ivory' = 'dark';
+const PREMIUM_THEMES = {
+  dark: {
+    background: UI_TOKENS.color.ink,
+    text: UI_TOKENS.color.ivory,
+    textSoft: '#D7D1C6',
+    muted: '#C5C0B7',
+    accent: UI_TOKENS.color.champagne,
+    hairline: 'rgba(205, 180, 142, 0.32)',
+    subtleLine: 'rgba(246, 242, 234, 0.16)',
+    selection: 'rgba(205, 180, 142, 0.10)',
+    errorLine: 'rgba(110, 36, 51, 0.92)',
+    errorText: '#E8DDD5',
+    skeleton: '#252A31',
+    handle: UI_TOKENS.color.champagne,
+    shadow: UI_TOKENS.color.ink,
+    primaryButtonVariant: 'primaryOnDark' as const,
+    secondaryButtonText: UI_TOKENS.color.ivory,
+    secondaryButtonBorder: UI_TOKENS.color.champagne,
+  },
+  ivory: {
+    background: UI_TOKENS.color.ivory,
+    text: UI_TOKENS.color.ink,
+    textSoft: '#33363D',
+    muted: UI_TOKENS.color.muted,
+    accent: UI_TOKENS.color.bronze,
+    hairline: UI_TOKENS.color.border,
+    subtleLine: 'rgba(14, 17, 22, 0.12)',
+    selection: 'rgba(122, 92, 46, 0.08)',
+    errorLine: 'rgba(110, 36, 51, 0.42)',
+    errorText: '#5F2630',
+    skeleton: '#E7E0D5',
+    handle: UI_TOKENS.color.bronze,
+    shadow: UI_TOKENS.color.ink,
+    primaryButtonVariant: 'primary' as const,
+    secondaryButtonText: UI_TOKENS.color.navy,
+    secondaryButtonBorder: UI_TOKENS.color.border,
+  },
+} as const;
+const PREMIUM_THEME = PREMIUM_THEMES[PREMIUM_THEME_VARIANT];
+
+const COMPARISON_GROUPS = [
+  {
+    title: 'Your looks',
+    rows: [
+      { feature: 'Looks per occasion', free: '2', premium: '4' },
+      { feature: 'Occasions', free: 'The core set', premium: 'Adds Interview, Wedding, Traditional, Travel, Resort, Night Out' },
+    ],
+  },
+  {
+    title: 'Your wardrobe',
+    rows: [
+      { feature: 'Pieces styled', free: '30', premium: '2,000' },
+      { feature: 'Photo clean-up', free: '20 in total', premium: 'Unlimited' },
+    ],
+  },
+  {
+    title: 'Your insights',
+    rows: [
+      {
+        feature: 'Deep Diagnostics',
+        free: 'Not included',
+        premium: 'Included: wardrobe health score, colour palette analysis, scenario coverage, priority gaps',
+      },
+      { feature: 'Wear Log', free: 'Last 7 days', premium: 'Full history and cost per wear' },
+      { feature: 'Blueprint', free: 'Basic', premium: 'Adds close matches and shopping guidance' },
+      { feature: 'Pair learning', free: 'Not included', premium: 'Included — learns which pieces you love together' },
+    ],
+  },
 ];
 
 export default function PremiumScreen() {
@@ -193,16 +256,16 @@ export default function PremiumScreen() {
     return false;
   };
 
-  const handlePurchase = async () => {
+  const handlePurchase = async (): Promise<boolean> => {
     if (!billingUserId || !isAuthenticated || billingUserId !== authenticatedUserId) {
       setBillingMessage('Sign in to your Amodka account before subscribing.');
       setBillingMessageIsError(true);
-      return;
+      return false;
     }
     if (!serverBillingReady) {
       setBillingMessage('Amodka billing is not currently ready. Purchases are disabled until billing setup is complete. Please try again later.');
       setBillingMessageIsError(true);
-      return;
+      return false;
     }
     const identityGeneration = currentIdentityRef.current.generation;
     setWorking(true);
@@ -217,24 +280,26 @@ export default function PremiumScreen() {
         setPlans([]);
         setBillingMessage('Amodka billing is not currently ready. No purchase was started. Please try again later.');
         setBillingMessageIsError(true);
-        return;
+        return false;
       }
       await assertAuthenticatedBillingIdentity(billingUserId, identityGeneration);
       const result = await purchaseBillingPlan(billingUserId, selectedPlan, plans);
-      if (!isCurrentBillingIdentity(billingUserId, identityGeneration)) return;
+      if (!isCurrentBillingIdentity(billingUserId, identityGeneration)) return false;
       const serverPremium = await reconcileThenCheckServerAccess(billingUserId, identityGeneration);
-      if (!isCurrentBillingIdentity(billingUserId, identityGeneration)) return;
+      if (!isCurrentBillingIdentity(billingUserId, identityGeneration)) return false;
       if (serverPremium) {
         setBillingMessage('Premium is active on your Amodka account.');
+        return true;
       } else if (result === 'pending') {
         setBillingMessage('The store is still processing this purchase. Premium will appear after account verification completes.');
       } else {
         setBillingMessage('Purchase received. Premium access is being verified by Amodka and may take a moment to appear.');
       }
+      return false;
     } catch (error) {
       const category = getBillingErrorCategory(error);
       if (category === 'identity_changed') {
-        return;
+        return false;
       } else if (category === 'cancelled') {
         setBillingMessage('Purchase cancelled. No changes were made.');
         setBillingMessageIsError(false);
@@ -251,6 +316,7 @@ export default function PremiumScreen() {
         setBillingMessage('The purchase could not be completed. Please try again or restore an existing subscription.');
         setBillingMessageIsError(true);
       }
+      return false;
     } finally {
       setWorking(false);
     }
@@ -321,218 +387,639 @@ export default function PremiumScreen() {
     }
   };
 
+  const reduceMotion = useReducedMotion();
+  const entering = (delay: number) => reduceMotion ? undefined : FadeInDown.delay(delay).duration(350);
+  const monthlyOption = plans.find(option => option.plan === 'monthly');
+  const annualOption = plans.find(option => option.plan === 'annual');
+  const monthlyProduct = monthlyOption?.package.product;
+  const annualProduct = annualOption?.package.product;
+  const annualSavingsPercent = monthlyProduct && annualProduct &&
+    Number.isFinite(monthlyProduct.price) && monthlyProduct.price > 0 &&
+    Number.isFinite(annualProduct.price) && annualProduct.price > 0 &&
+    monthlyProduct.currencyCode === annualProduct.currencyCode
+    ? (1 - annualProduct.price / (monthlyProduct.price * 12)) * 100
+    : null;
+  const showAnnualSavings = annualSavingsPercent !== null && annualSavingsPercent >= 5;
+  const purchaseWorking = working && billingMessage === 'Your purchase is being processed securely.';
+  const restoreWorking = working && billingMessage === 'Checking store purchases for this Amodka account…';
+  const fallbackMessage = isAuthenticated && !loadingPlans && availability.reason !== 'expo_go' &&
+    ((!serverBillingReady && billingMessage?.includes('billing is not currently ready')) ||
+      billingMessage?.includes('couldn’t load store pricing') ||
+      billingMessage?.includes('Purchases are temporarily unavailable') ||
+      billingMessage?.includes('Store subscriptions are not configured') ||
+      billingMessage?.includes('Subscription plans are not configured') ||
+      billingMessage?.includes('Subscription plans could not be loaded') ||
+      billingMessage?.includes('Subscription configuration is incomplete'));
+  const showExpoGoNote = __DEV__ && availability.reason === 'expo_go';
+  const billingPresentation = billingMessage?.startsWith('Purchase cancelled.')
+    ? 'No charge was made.'
+    : billingMessage;
+  const visibleBillingPresentation = !__DEV__ && billingPresentation?.includes('not Expo Go')
+    ? null
+    : billingPresentation;
+  React.useEffect(() => {
+    if (!billingMessage) return;
+    if (billingMessageIsError ||
+        billingMessage.startsWith('Premium is active') ||
+        billingMessage.includes('restored and verified')) {
+      AccessibilityInfo.announceForAccessibility(billingPresentation ?? billingMessage);
+    }
+  }, [billingMessage, billingMessageIsError, billingPresentation]);
+
   return (
-    <SwipeToDismiss scrollTopRef={sheetScrollTopRef}>
-    <StatusBar style="dark" />
-    <View style={[styles.container, { paddingTop: (Platform.OS === 'android' ? 0 : insets.top) + webTopInset }]}>
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.closeBtn}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Close Premium"
-        >
-          <Ionicons name="close" size={24} color={Colors.primary} />
-        </Pressable>
-      </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        scrollEventThrottle={16}
-        onScroll={event => {
-          sheetScrollTopRef.current = Math.max(0, event.nativeEvent.contentOffset.y);
-        }}
-      >
-        <Animated.View entering={FadeInDown.delay(100).duration(500)} style={styles.header}>
-          <LinearGradient
-            colors={[Colors.secondary + '20', Colors.blush + '30', Colors.background]}
-            style={styles.headerGradient}
+    <SwipeToDismiss
+      scrollTopRef={sheetScrollTopRef}
+      backgroundColor={PREMIUM_THEME.background}
+      handleColor={PREMIUM_THEME.handle}
+      shadowColor={PREMIUM_THEME.shadow}
+    >
+      <StatusBar style="light" />
+      <View style={[styles.container, { paddingTop: (Platform.OS === 'android' ? 0 : insets.top) + webTopInset }]}>
+        <View style={styles.topBar}>
+          <Pressable
+            onPress={() => router.back()}
+            style={styles.closeBtn}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Close Premium"
           >
-            <View style={styles.crownIcon}>
-              <Ionicons name="star" size={36} color={Colors.secondary} />
-            </View>
-            <Text style={styles.headerTitle}>Amodka Premium</Text>
-            <Text style={styles.headerSubtitle}>Unlock the full power of your personal stylist</Text>
-          </LinearGradient>
-        </Animated.View>
+            <Ionicons name="close" size={24} color={PREMIUM_THEME.text} />
+          </Pressable>
+        </View>
 
-        {FEATURES.map((feat, i) => {
-          const isBlueprintAndPremium = feat.title === 'Wardrobe Blueprint' && isPremium;
-          const isDiagnosticsAndPremium = feat.title === 'Deep Diagnostics' && isPremium;
-          const isTappable = isBlueprintAndPremium || isDiagnosticsAndPremium;
-          return (
-            <Animated.View key={feat.title} entering={FadeInDown.delay(200 + i * 80).duration(400)}>
-              <Pressable
-                style={({ pressed }) => [styles.featureCard, isTappable && pressed && { opacity: 0.75 }]}
-                onPress={
-                  isBlueprintAndPremium ? () => router.replace('/blueprint')
-                  : isDiagnosticsAndPremium ? () => router.push('/diagnostics')
-                  : undefined
-                }
-              >
-                <View style={styles.featureIconWrap}>
-                  <Ionicons name={feat.icon as any} size={24} color={Colors.secondary} />
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+          scrollEventThrottle={16}
+          onScroll={event => {
+            sheetScrollTopRef.current = Math.max(0, event.nativeEvent.contentOffset.y);
+          }}
+        >
+          <Animated.View entering={entering(40)} style={styles.header}>
+            <Text style={styles.eyebrow}>AMODKA PREMIUM</Text>
+            <Text accessibilityRole="header" style={styles.headerTitle}>Your full atelier.</Text>
+            <Text style={styles.headerSubtitle}>
+              More looks, a verdict that tells you why, and your whole wardrobe.
+            </Text>
+          </Animated.View>
+
+          {!isPremium && (
+            <Animated.View entering={entering(100)} style={styles.leadBlock}>
+              <View style={styles.leadRule} />
+              <Text accessibilityRole="header" style={styles.leadTitle}>Check my look</Text>
+              <View style={styles.leadComparison}>
+                <View style={styles.leadColumn}>
+                  <Text style={styles.columnLabel}>FREE</Text>
+                  <Text style={styles.leadValue}>{CHECK_LOOK_FREE_VERDICTS_PER_DAY} checks a day</Text>
+                  <Text style={styles.leadDetail}>A verdict only.</Text>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.featureTitle}>{feat.title}</Text>
-                  <Text style={styles.featureDesc}>{feat.desc}</Text>
+                <View style={styles.leadDivider} />
+                <View style={styles.leadColumn}>
+                  <Text style={styles.columnLabel}>PREMIUM</Text>
+                    <Text style={styles.leadValue}>{CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} checks a day</Text>
+                  <Text style={styles.leadDetail}>
+                    The reason and a safe swap from your own wardrobe, and the stylist’s question when it is unsure.
+                  </Text>
                 </View>
-                {isTappable && (
-                  <Ionicons name="chevron-forward" size={16} color={Colors.textLight} />
-                )}
-              </Pressable>
+              </View>
             </Animated.View>
-          );
-        })}
+          )}
 
-        <Animated.View entering={FadeInDown.delay(700).duration(400)} style={styles.pricingCard}>
-          <View style={styles.pricingHeader}>
-            <Text style={styles.pricingTitle}>Premium subscriptions</Text>
-            <Text style={styles.savingsText}>Monthly or annual</Text>
-          </View>
-          <View style={styles.pricingDivider} />
-          {loadingPlans ? (
-            <View style={styles.inlineLoading}>
-              <ActivityIndicator color={Colors.secondary} />
-              <Text style={styles.planHint}>Loading localized store pricing…</Text>
-            </View>
-          ) : plans.length > 0 ? (
-            <>
-              {plans.map(option => (
-                <Pressable
-                  key={option.productId}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selectedPlan === option.plan }}
-                  disabled={working}
-                  onPress={() => {
-                    selectedPlanRef.current = option.plan;
-                    setSelectedPlan(option.plan);
-                  }}
-                  style={[styles.planOption, selectedPlan === option.plan && styles.selectedPlanOption]}
+          {!isPremium && COMPARISON_GROUPS.map((group, groupIndex) => (
+            <Animated.View
+              key={group.title}
+              entering={entering(150 + groupIndex * 70)}
+              style={styles.comparisonGroup}
+            >
+              <Text style={styles.groupTitle}>{group.title}</Text>
+              <View style={styles.tableHeader} accessible={false}>
+                <Text style={[styles.tableColumnLabel, styles.featureColumn]}>FEATURE</Text>
+                <Text style={[styles.tableColumnLabel, styles.freeColumn]}>FREE</Text>
+                <Text style={[styles.tableColumnLabel, styles.premiumColumn]}>PREMIUM</Text>
+              </View>
+              {group.rows.map(row => (
+                <View
+                  key={row.feature}
+                  accessible
+                  accessibilityLabel={`${row.feature}, Free ${row.free}, Premium ${row.premium}`}
+                  style={styles.comparisonRow}
                 >
-                  <View style={[styles.radio, selectedPlan === option.plan && styles.radioSelected]}>
-                    {selectedPlan === option.plan && <View style={styles.radioDot} />}
+                  <Text style={[styles.featureName, styles.featureColumn]}>{row.feature}</Text>
+                  <Text style={[styles.comparisonValue, styles.freeColumn]}>{row.free}</Text>
+                  <View style={[styles.premiumValueWrap, styles.premiumColumn]}>
+                    <Ionicons name="checkmark" size={13} color={PREMIUM_THEME.accent} />
+                    <Text style={styles.premiumValue}>{row.premium}</Text>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.pricingTitle}>{option.plan === 'monthly' ? 'Monthly' : 'Annual'}</Text>
-                    {option.trialDescription ? (
-                      <Text style={styles.trialText}>{option.trialDescription} with subscription</Text>
-                    ) : null}
-                  </View>
-                  <Text style={styles.localizedPrice}>{option.localizedPrice}</Text>
-                </Pressable>
+                </View>
               ))}
-              <Text style={styles.planHint}>Auto-renews at the store price shown until cancelled. Manage or cancel through your app store.</Text>
-            </>
+            </Animated.View>
+          ))}
+
+          {isPremium ? (
+            <Animated.View entering={entering(100)} style={styles.activePanel}>
+              <Text accessibilityRole="header" style={styles.activeTitle}>Premium is active</Text>
+              {visibleBillingPresentation && !working && (
+                <View style={[styles.stateMessage, billingMessageIsError && styles.errorState]}>
+                  <Text style={billingMessageIsError ? styles.errorMessage : styles.planHint}>
+                    {visibleBillingPresentation}
+                  </Text>
+                </View>
+              )}
+              {availability.available && isAuthenticated && (
+                <AppButton
+                  label="Manage subscription"
+                  loadingLabel="Opening subscription management..."
+                  onPress={() => { void handleCustomerCenter(); return false; }}
+                  variant="secondary"
+                  size="compact"
+                  testID="premium-manage"
+                  busy={working}
+                  disabled={!billingUserId || billingUserId !== authenticatedUserId}
+                  buttonStyle={styles.manageButton}
+                  labelStyle={{ color: PREMIUM_THEME.secondaryButtonText }}
+                />
+              )}
+            </Animated.View>
           ) : (
             <>
-              <Text style={billingMessageIsError ? styles.errorMessage : styles.planHint}>
-                {billingMessage ?? (
-                  availability.reason === 'expo_go'
-                    ? 'Purchases are available in a native development or store build, not Expo Go.'
-                    : availability.reason === 'missing_configuration'
-                      ? 'Store subscriptions are not configured in this app build yet.'
-                      : 'Subscription plans are currently unavailable.'
-                )}
-              </Text>
-              {!serverBillingReady && isAuthenticated && !loadingPlans &&
-                billingMessage?.includes('billing is not currently ready') && (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setBillingReadinessRetry(value => value + 1)}
-                  >
-                    <Text style={styles.actionText}>Check billing availability again</Text>
-                  </Pressable>
-                )}
+              {loadingPlans ? (
+                <View style={styles.planSection} accessibilityLabel="Loading subscription plans">
+                  <View style={styles.planSkeleton} />
+                  <View style={styles.planSkeleton} />
+                </View>
+              ) : plans.length > 0 ? (
+                <View style={styles.planSection}>
+                  {plans.map(option => {
+                    const selected = selectedPlan === option.plan;
+                    const period = option.plan === 'monthly' ? 'month' : 'year';
+                    return (
+                      <Pressable
+                        key={option.productId}
+                        accessibilityRole="radio"
+                        accessibilityLabel={`${option.plan === 'monthly' ? 'Monthly' : 'Annual'}, ${option.localizedPrice} per ${period}${option.trialDescription ? `, ${option.trialDescription}` : ''}`}
+                        accessibilityState={{ checked: selected, selected, disabled: working }}
+                        disabled={working}
+                        onPress={() => {
+                          selectedPlanRef.current = option.plan;
+                          setSelectedPlan(option.plan);
+                        }}
+                        style={[styles.planOption, selected && styles.selectedPlanOption]}
+                      >
+                        <View style={[styles.radio, selected && styles.radioSelected]}>
+                          {selected && <View style={styles.radioDot} />}
+                        </View>
+                        <View style={styles.planCopy}>
+                          <Text style={styles.planName}>{option.plan === 'monthly' ? 'Monthly' : 'Annual'}</Text>
+                          {option.trialDescription ? (
+                            <Text style={styles.trialText}>{option.trialDescription}</Text>
+                          ) : null}
+                        </View>
+                        <View style={styles.priceCopy}>
+                          {option.plan === 'annual' && showAnnualSavings && (
+                            <Text style={styles.savingsText}>Save {Math.round(annualSavingsPercent ?? 0)} percent</Text>
+                          )}
+                          <Text style={styles.localizedPrice}>{option.localizedPrice}</Text>
+                          <Text style={styles.pricePeriod}>per {period}</Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : fallbackMessage ? (
+                <View style={styles.fallbackPanel}>
+                  <Text accessibilityRole="header" style={styles.fallbackTitle}>Premium can’t be reached right now.</Text>
+                  <Text style={styles.fallbackDetail}>Please check again in a moment.</Text>
+                  <AppButton
+                    label="Check again"
+                    testID="premium-check-again"
+                    onPress={() => { setBillingReadinessRetry(value => value + 1); }}
+                    variant="text"
+                    size="compact"
+                    buttonStyle={styles.inlineButton}
+                    labelStyle={styles.inlineButtonLabel}
+                  />
+                </View>
+              ) : availability.reason === 'expo_go' || !isAuthenticated ? null : (
+                <View style={[styles.stateMessage, billingMessageIsError && styles.errorState]}>
+                  <Text style={billingMessageIsError ? styles.errorMessage : styles.planHint}>
+                    {visibleBillingPresentation ?? (
+                      availability.reason === 'missing_configuration'
+                        ? 'Store subscriptions are not configured in this app build yet.'
+                        : 'Subscription plans are currently unavailable.'
+                    )}
+                  </Text>
+                  {!serverBillingReady && isAuthenticated && !loadingPlans &&
+                    billingMessage?.includes('billing is not currently ready') && (
+                      <AppButton
+                        label="Check billing availability again"
+                        onPress={() => setBillingReadinessRetry(value => value + 1)}
+                        variant="text"
+                        size="compact"
+                        buttonStyle={styles.inlineButton}
+                        labelStyle={styles.inlineButtonLabel}
+                      />
+                    )}
+                </View>
+              )}
+
+              {visibleBillingPresentation && plans.length > 0 && (
+                <View style={[styles.stateMessage, billingMessageIsError && styles.errorState]}>
+                  <Text style={billingMessageIsError ? styles.errorMessage : styles.planHint}>
+                    {visibleBillingPresentation}
+                  </Text>
+                </View>
+              )}
+              {showExpoGoNote && (
+                <Text style={styles.expoNote}>
+                  Purchases are available in a native development or store build, not Expo Go.
+                </Text>
+              )}
             </>
           )}
-          {billingMessage && plans.length > 0 && (
-            <Text style={billingMessageIsError ? styles.errorMessage : styles.planHint}>{billingMessage}</Text>
+
+          {entitlementUnavailable && (
+            <View style={styles.stateMessage}>
+              <Text style={styles.planHint}>
+                We couldn’t verify your current access with Amodka. Premium access is unavailable until verification succeeds.
+              </Text>
+              <AppButton
+                label="Check again"
+                testID="premium-check-again"
+                onPress={() => { void refreshPremiumEntitlement(); }}
+                variant="text"
+                size="compact"
+                disabled={working}
+                buttonStyle={styles.inlineButton}
+                labelStyle={styles.inlineButtonLabel}
+              />
+            </View>
           )}
-        </Animated.View>
+          <View style={styles.scrollEndSpace} />
+        </ScrollView>
 
-        <View style={{ height: 120 }} />
-      </ScrollView>
-
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}>
-        {isPremium ? (
-          <View style={[styles.upgradeButton, styles.downgradeButton]}>
-            <Text style={[styles.upgradeText, { color: Colors.textSecondary }]}>Premium membership active</Text>
-          </View>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: working || loadingPlans || !serverBillingReady || !plans.length || !isAuthenticated || billingUserId !== authenticatedUserId }}
-            disabled={working || loadingPlans || !serverBillingReady || !plans.length || !isAuthenticated || billingUserId !== authenticatedUserId}
-            onPress={handlePurchase}
-            style={[styles.upgradeButton, (working || loadingPlans || !serverBillingReady || !plans.length || !isAuthenticated || billingUserId !== authenticatedUserId) && styles.disabledButton]}
-          >
-            {working ? <ActivityIndicator color={Colors.white} /> : <Ionicons name="star" size={20} color={Colors.white} />}
-            <Text style={styles.upgradeText}>Continue with {selectedPlan === 'monthly' ? 'monthly' : 'annual'} Premium</Text>
-          </Pressable>
-        )}
-        <View style={styles.secondaryActions}>
-          <Pressable accessibilityRole="button" onPress={handleRestore} disabled={working}>
-            <Text style={styles.actionText}>Restore purchases</Text>
-          </Pressable>
-          {availability.available && isAuthenticated && (
-            <Pressable accessibilityRole="button" onPress={handleCustomerCenter} disabled={working}>
-              <Text style={styles.actionText}>Manage subscription</Text>
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}>
+          {!isPremium && (
+            <>
+              {isAuthenticated && !fallbackMessage && (loadingPlans || plans.length > 0) && (
+                <>
+                  <AppButton
+                    label={`Continue with ${selectedPlan} Premium`}
+                    testID="premium-purchase"
+                    loadingLabel={loadingPlans ? 'Loading plans…' : 'Processing...'}
+                    successLabel="Premium is active"
+                    successHoldMs={650}
+                    onPress={handlePurchase}
+                    variant={PREMIUM_THEME.primaryButtonVariant}
+                    size="regular"
+                    busy={purchaseWorking || loadingPlans}
+                    disabled={working || loadingPlans || !serverBillingReady || billingUserId !== authenticatedUserId || !plans.length}
+                    buttonStyle={styles.purchaseButton}
+                  />
+                  {(() => {
+                    const selectedOption = plans.find(option => option.plan === selectedPlan);
+                    const period = selectedPlan === 'monthly' ? 'month' : 'year';
+                    const price = selectedOption?.localizedPrice;
+                    const store = Platform.OS === 'ios'
+                      ? 'App Store'
+                      : Platform.OS === 'android' ? 'Google Play' : 'store';
+                    return price ? (
+                      <Text style={styles.renewalTerms}>
+                        Auto-renews at {price} per {period} until cancelled. Manage or cancel in your {store} settings.
+                      </Text>
+                    ) : null;
+                  })()}
+                </>
+              )}
+              {!isAuthenticated && (
+                <>
+                  <Text style={styles.signInNote}>Sign in to your Amodka account to subscribe or restore purchases.</Text>
+                    <AppButton
+                      label="Sign in"
+                    testID="premium-sign-in"
+                      onPress={() => router.push('/sign-in')}
+                      variant="secondary"
+                      size="compact"
+                      buttonStyle={styles.signInButton}
+                      labelStyle={{ color: PREMIUM_THEME.secondaryButtonText }}
+                    />
+                </>
+              )}
+            </>
+          )}
+          <View style={styles.footerLinks}>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="Privacy Policy"
+              disabled={working}
+              onPress={() => router.push('/privacy-policy')}
+              style={styles.footerLinkTarget}
+            >
+              <Text style={styles.footerLink}>Privacy Policy</Text>
             </Pressable>
-          )}
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="Terms of Service"
+              disabled={working}
+              onPress={() => router.push('/terms-of-service')}
+              style={styles.footerLinkTarget}
+            >
+              <Text style={styles.footerLink}>Terms of Service</Text>
+            </Pressable>
+            {availability.available && isAuthenticated && !isPremium && (
+              <AppButton
+                label="Manage subscription"
+                testID="premium-manage"
+                onPress={() => { void handleCustomerCenter(); return false; }}
+                variant="text"
+                size="compact"
+                busy={working && !purchaseWorking && !restoreWorking}
+                disabled={working}
+                buttonStyle={styles.restoreButton}
+                labelStyle={styles.footerLink}
+              />
+            )}
+            <AppButton
+              label="Restore purchases"
+              testID="premium-restore"
+              onPress={() => { void handleRestore(); return false; }}
+              loadingLabel="Restoring..."
+              variant="text"
+              size="compact"
+              busy={restoreWorking}
+              disabled={!isAuthenticated || (working && !restoreWorking)}
+              buttonStyle={styles.restoreButton}
+              labelStyle={styles.footerLink}
+            />
+          </View>
         </View>
-        {entitlementUnavailable && (
-          <Text style={styles.errorMessage}>We couldn’t verify your current access with Amodka. Premium access is unavailable until verification succeeds.</Text>
-        )}
-        {!isAuthenticated && (
-          <Text style={styles.disclaimer}>Sign in to subscribe or restore purchases to your Amodka account.</Text>
-        )}
       </View>
-    </View>
     </SwipeToDismiss>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  topBar: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 8 },
-  closeBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  scrollContent: { paddingHorizontal: 20 },
-  header: { marginBottom: 20, borderRadius: 20, overflow: 'hidden' },
-  headerGradient: { paddingVertical: 36, paddingHorizontal: 24, alignItems: 'center' },
-  crownIcon: { width: 72, height: 72, borderRadius: 22, backgroundColor: Colors.secondary + '20', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  headerTitle: { fontFamily: 'Inter_700Bold', fontSize: rs(26), color: Colors.primary, textAlign: 'center', letterSpacing: -0.5 },
-  headerSubtitle: { fontFamily: 'Inter_400Regular', fontSize: rs(15), color: Colors.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 22 },
-  featureCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: Colors.white, borderRadius: 14, padding: 16, marginBottom: 8 },
-  featureIconWrap: { width: 44, height: 44, borderRadius: 12, backgroundColor: Colors.secondary + '12', alignItems: 'center', justifyContent: 'center' },
-  featureTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(15), color: Colors.primary },
-  featureDesc: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary, marginTop: 2, lineHeight: 17 },
-  pricingCard: { backgroundColor: Colors.white, borderRadius: 16, padding: 20, marginTop: 12 },
-  pricingHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
-  pricingTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(16), color: Colors.primary },
-  savingsText: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.success, marginTop: 2 },
-  priceBadge: { flexDirection: 'row', alignItems: 'baseline', gap: 2 },
-  priceText: { fontFamily: 'Inter_700Bold', fontSize: rs(22), color: Colors.primary },
-  priceUnit: { fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary },
-  pricingDivider: { height: 1, backgroundColor: Colors.border, marginVertical: 8 },
-  footer: { paddingHorizontal: 20, paddingTop: 12, backgroundColor: Colors.background },
-  upgradeButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: Colors.secondary, borderRadius: 14, paddingVertical: 16 },
-  downgradeButton: { backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.border },
-  upgradeText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(16), color: Colors.white },
-  disclaimer: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textLight, textAlign: 'center', marginTop: 10 },
-  planOption: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: Colors.border, borderRadius: 12, padding: 14, marginVertical: 5 },
-  selectedPlanOption: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '08' },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: Colors.textLight, alignItems: 'center', justifyContent: 'center' },
-  radioSelected: { borderColor: Colors.secondary },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.secondary },
-  localizedPrice: { fontFamily: 'Inter_600SemiBold', fontSize: rs(15), color: Colors.primary },
-  trialText: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.success, marginTop: 3 },
-  planHint: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary, marginTop: 10, lineHeight: 18 },
-  errorMessage: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.error, marginTop: 10, lineHeight: 18 },
-  inlineLoading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
-  secondaryActions: { flexDirection: 'row', justifyContent: 'center', gap: 28, paddingVertical: 13 },
-  actionText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(13), color: Colors.primary, textDecorationLine: 'underline' },
-  disabledButton: { opacity: 0.55 },
+  container: { flex: 1, backgroundColor: PREMIUM_THEME.background },
+  topBar: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 4 },
+  closeBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  scrollContent: { paddingHorizontal: 24 },
+  header: { paddingTop: 14, paddingBottom: 28 },
+  eyebrow: {
+    color: PREMIUM_THEME.accent,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 12,
+    letterSpacing: 2,
+    marginBottom: 12,
+  },
+  headerTitle: {
+    color: PREMIUM_THEME.text,
+    fontFamily: UI_TOKENS.type.display.fontFamily,
+    fontSize: 38,
+    fontWeight: '500',
+    lineHeight: 44,
+    includeFontPadding: false,
+  },
+  headerSubtitle: {
+    color: PREMIUM_THEME.textSoft,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    marginTop: 10,
+    maxWidth: 340,
+  },
+  leadBlock: {
+    borderTopWidth: 1,
+    borderTopColor: PREMIUM_THEME.accent,
+    paddingTop: 20,
+    paddingBottom: 28,
+  },
+  leadRule: { width: 28, height: 2, backgroundColor: PREMIUM_THEME.accent, marginBottom: 18 },
+  leadTitle: {
+    color: PREMIUM_THEME.text,
+    fontFamily: UI_TOKENS.type.display.fontFamily,
+    fontSize: 30,
+    fontWeight: '500',
+    lineHeight: 36,
+    includeFontPadding: false,
+    marginBottom: 18,
+  },
+  leadComparison: { flexDirection: 'row', gap: 16 },
+  leadColumn: { flex: 1, minWidth: 0 },
+  leadDivider: { width: 1, backgroundColor: PREMIUM_THEME.hairline, marginVertical: 4 },
+  columnLabel: {
+    color: PREMIUM_THEME.accent,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 11,
+    letterSpacing: 1.4,
+    marginBottom: 7,
+  },
+  leadValue: {
+    color: PREMIUM_THEME.text,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  leadDetail: {
+    color: PREMIUM_THEME.textSoft,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 4,
+  },
+  comparisonGroup: { marginBottom: 28 },
+  groupTitle: {
+    color: PREMIUM_THEME.text,
+    fontFamily: UI_TOKENS.type.display.fontFamily,
+    fontSize: 24,
+    fontWeight: '500',
+    lineHeight: 30,
+    includeFontPadding: false,
+    marginBottom: 14,
+  },
+  tableHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingBottom: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: PREMIUM_THEME.accent,
+  },
+  tableColumnLabel: {
+    color: PREMIUM_THEME.muted,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 10,
+    letterSpacing: 1,
+  },
+  featureColumn: { width: '44%', paddingRight: 8 },
+  freeColumn: { width: '19%', paddingRight: 5 },
+  premiumColumn: { width: '37%' },
+  comparisonRow: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: PREMIUM_THEME.subtleLine,
+  },
+  featureName: {
+    color: PREMIUM_THEME.text,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  comparisonValue: {
+    color: PREMIUM_THEME.textSoft,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  premiumValueWrap: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
+  premiumValue: {
+    flex: 1,
+    color: PREMIUM_THEME.text,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  planSection: { marginTop: 2, marginBottom: 20 },
+  planOption: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: PREMIUM_THEME.hairline,
+    borderRadius: UI_TOKENS.radius.card,
+  },
+  selectedPlanOption: {
+    borderColor: PREMIUM_THEME.accent,
+    backgroundColor: PREMIUM_THEME.selection,
+  },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: PREMIUM_THEME.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioSelected: { borderColor: PREMIUM_THEME.accent },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: PREMIUM_THEME.accent },
+  planCopy: { flex: 1, minWidth: 0 },
+  planName: { color: PREMIUM_THEME.text, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 15 },
+  priceCopy: { alignItems: 'flex-end', maxWidth: '42%' },
+  localizedPrice: { color: PREMIUM_THEME.text, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 15 },
+  pricePeriod: { color: PREMIUM_THEME.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 12, marginTop: 2 },
+  trialText: { color: PREMIUM_THEME.accent, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 12, marginTop: 4 },
+  savingsText: { color: PREMIUM_THEME.accent, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 11, marginBottom: 3 },
+  planSkeleton: {
+    height: 72,
+    borderRadius: UI_TOKENS.radius.card,
+    borderWidth: 1,
+    borderColor: PREMIUM_THEME.hairline,
+    backgroundColor: PREMIUM_THEME.skeleton,
+    marginBottom: 8,
+  },
+  stateMessage: {
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  errorState: { borderLeftWidth: 2, borderLeftColor: PREMIUM_THEME.errorLine, paddingLeft: 12 },
+  planHint: {
+    color: PREMIUM_THEME.muted,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  errorMessage: {
+    color: PREMIUM_THEME.errorText,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  inlineButton: { alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 0 },
+  inlineButtonLabel: { color: PREMIUM_THEME.accent },
+  fallbackPanel: {
+    paddingVertical: 22,
+    borderTopWidth: 1,
+    borderTopColor: PREMIUM_THEME.hairline,
+    borderBottomWidth: 1,
+    borderBottomColor: PREMIUM_THEME.hairline,
+    marginVertical: 12,
+  },
+  fallbackTitle: {
+    color: PREMIUM_THEME.text,
+    fontFamily: UI_TOKENS.type.display.fontFamily,
+    fontSize: 24,
+    fontWeight: '500',
+    lineHeight: 31,
+    includeFontPadding: false,
+  },
+  fallbackDetail: {
+    color: PREMIUM_THEME.textSoft,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 5,
+  },
+  expoNote: {
+    color: PREMIUM_THEME.muted,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 8,
+  },
+  activePanel: { paddingVertical: 20, borderTopWidth: 1, borderTopColor: PREMIUM_THEME.hairline },
+  activeTitle: {
+    color: PREMIUM_THEME.text,
+    fontFamily: UI_TOKENS.type.display.fontFamily,
+    fontSize: 30,
+    fontWeight: '500',
+    lineHeight: 36,
+    includeFontPadding: false,
+  },
+  manageButton: { marginTop: 16, borderColor: PREMIUM_THEME.secondaryButtonBorder },
+  scrollEndSpace: { height: 32 },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    backgroundColor: PREMIUM_THEME.background,
+    borderTopWidth: 1,
+    borderTopColor: PREMIUM_THEME.hairline,
+  },
+  renewalTerms: {
+    color: PREMIUM_THEME.muted,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: 'center',
+    marginBottom: 9,
+  },
+  purchaseButton: { minHeight: 56 },
+  footerLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  footerLinkTarget: { minHeight: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  footerLink: {
+    color: PREMIUM_THEME.textSoft,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 12,
+    textDecorationLine: 'underline',
+  },
+  restoreButton: { minHeight: 48, paddingHorizontal: 8 },
+  signInNote: {
+    color: PREMIUM_THEME.muted,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: 'center',
+    marginTop: 7,
+  },
+  signInButton: { marginTop: 4, borderColor: PREMIUM_THEME.secondaryButtonBorder },
 });

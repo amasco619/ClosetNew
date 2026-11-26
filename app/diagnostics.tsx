@@ -149,15 +149,24 @@ function GapRow({ gap }: { gap: GapItem }) {
 
 export default function DiagnosticsScreen() {
   const insets = useSafeAreaInsets();
-  const { wardrobeItems, loadAllWardrobeItems, profile, recommendationSlots } = useApp();
+  const {
+    wardrobeItems, loadAllWardrobeItems, profile, recommendationSlots,
+    appReady, isLoading, isPremium,
+  } = useApp();
   const loadStarted = useRef(false);
+  const redirected = useRef(false);
   const [loadError, setLoadError] = useState(false);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   useEffect(() => {
-    if (loadStarted.current) return;
+    if (!appReady || isLoading || !isPremium || loadStarted.current) return;
     loadStarted.current = true;
     loadAllWardrobeItems().catch(() => setLoadError(true));
-  }, [loadAllWardrobeItems]);
+  }, [appReady, isLoading, isPremium, loadAllWardrobeItems]);
+  useEffect(() => {
+    if (!appReady || isLoading || isPremium || redirected.current) return;
+    redirected.current = true;
+    router.replace('/premium');
+  }, [appReady, isLoading, isPremium]);
   const retryLoad = () => {
     setLoadError(false);
     loadAllWardrobeItems().catch(() => setLoadError(true));
@@ -167,6 +176,8 @@ export default function DiagnosticsScreen() {
     () => computeDiagnostics(wardrobeItems, profile, recommendationSlots),
     [wardrobeItems, profile, recommendationSlots],
   );
+
+  if (!appReady || isLoading || !isPremium) return null;
 
   const gradeColor = GRADE_COLORS[diag.grade] || Colors.secondary;
   const maxCategoryCount = Math.max(...diag.categoryStats.map(s => s.count), 1);

@@ -9,7 +9,11 @@ import {
   consumeCheckLookAllowance, readCheckLookAllowance,
   type CheckLookAllowanceStore,
 } from '../lib/checkLookAllowance';
-import { resolveCheckLookFreeVerdictsPerDay } from '../constants/checkLookConfig';
+import {
+  CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY,
+  DEFAULT_CHECK_LOOK_FREE_VERDICTS_PER_DAY,
+  resolveCheckLookFreeVerdictsPerDay,
+} from '../constants/checkLookConfig';
 import {
   CHECK_LOOK_GROUP_READ_TIMEOUT_MS, loadCheckLookMembershipsOnOpen, withCheckLookGroupTimeout,
 } from '../lib/checkLookMembership';
@@ -214,6 +218,8 @@ assert.equal(resolveCheckLookFreeVerdictsPerDay(''), 5);
 assert.equal(resolveCheckLookFreeVerdictsPerDay('0'), 0);
 assert.equal(resolveCheckLookFreeVerdictsPerDay('3'), 3);
 assert.equal(resolveCheckLookFreeVerdictsPerDay('-1'), 5);
+assert.equal(DEFAULT_CHECK_LOOK_FREE_VERDICTS_PER_DAY, 5);
+assert.equal(CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY, 30);
 
 class MemoryStore implements CheckLookAllowanceStore {
   values = new Map<string, string>();

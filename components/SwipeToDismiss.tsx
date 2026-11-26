@@ -16,9 +16,19 @@ interface SwipeToDismissProps {
   children: React.ReactNode;
   scrollTopRef: React.RefObject<number>;
   onDismiss?: () => void;
+  backgroundColor?: string;
+  handleColor?: string;
+  shadowColor?: string;
 }
 
-export default function SwipeToDismiss({ children, scrollTopRef, onDismiss }: SwipeToDismissProps) {
+export default function SwipeToDismiss({
+  children,
+  scrollTopRef,
+  onDismiss,
+  backgroundColor = Colors.background,
+  handleColor = Colors.textLight,
+  shadowColor = Colors.primary,
+}: SwipeToDismissProps) {
   const insets = useSafeAreaInsets();
   const translateY = useSharedValue(0);
   const dragOpacity = useSharedValue(1);
@@ -74,12 +84,15 @@ export default function SwipeToDismiss({ children, scrollTopRef, onDismiss }: Sw
     transform: [{ translateY: translateY.value }],
     opacity: dragOpacity.value,
   }));
+  const shadowStyle = Platform.OS === 'web'
+    ? { boxShadow: `0px -5px 18px ${shadowColor}1F` }
+    : { shadowColor };
 
   return (
-    <Animated.View {...panResponder.panHandlers} style={[styles.shadow, animatedStyle]}>
-      <View style={styles.sheet}>
+    <Animated.View {...panResponder.panHandlers} style={[styles.shadow, shadowStyle, animatedStyle]}>
+      <View style={[styles.sheet, { backgroundColor }]}>
         <View style={[styles.handleContainer, { paddingTop: Platform.OS === 'android' ? insets.top + 10 : 10 }]}>
-          <View style={styles.handle} />
+          <View style={[styles.handle, { backgroundColor: handleColor }]} />
         </View>
         {children}
       </View>
@@ -91,7 +104,7 @@ const styles = StyleSheet.create({
   shadow: {
     flex: 1,
     ...Platform.select({
-      web: { boxShadow: '0px -5px 18px rgba(16, 24, 38, 0.12)' },
+      web: {},
       default: {
         shadowColor: Colors.primary,
         shadowOffset: { width: 0, height: -5 },
