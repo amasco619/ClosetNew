@@ -28,7 +28,14 @@ import {
   setRevenueCatIdentity,
 } from '@/lib/revenuecat';
 
-const PREMIUM_THEME_VARIANT: 'dark' | 'ivory' = 'dark';
+const PREMIUM_PREVIEW_ENABLED = false;
+const PREMIUM_PREVIEW_STATES = [
+  'Loading', 'Ready', 'Purchasing', 'Verified', 'Pending', 'Cancelled', 'Failed',
+  'Restore busy', 'Restore not verified', 'Premium active', 'Fallback',
+  'Not signed in', 'Entitlement unavailable',
+] as const;
+type PremiumPreviewState = typeof PREMIUM_PREVIEW_STATES[number];
+const PREMIUM_THEME_VARIANT: 'dark' | 'ivory' = 'ivory';
 const PREMIUM_THEMES = {
   dark: {
     statusBar: 'light' as const,
@@ -51,15 +58,15 @@ const PREMIUM_THEMES = {
   },
   ivory: {
     statusBar: 'dark' as const,
-    background: UI_TOKENS.color.ivory,
+    background: '#F6F2EA',
     text: UI_TOKENS.color.ink,
     textSoft: '#33363D',
     muted: UI_TOKENS.color.muted,
     accent: UI_TOKENS.color.bronze,
     hairline: UI_TOKENS.color.border,
     subtleLine: 'rgba(14, 17, 22, 0.12)',
-    selection: 'rgba(122, 92, 46, 0.08)',
-    errorLine: 'rgba(110, 36, 51, 0.42)',
+    selection: UI_TOKENS.color.sand,
+    errorLine: UI_TOKENS.color.bordeaux,
     errorText: '#5F2630',
     skeleton: '#E7E0D5',
     handle: UI_TOKENS.color.bronze,
@@ -76,7 +83,7 @@ const COMPARISON_GROUPS = [
     title: 'Your looks',
     rows: [
       { feature: 'Looks per occasion', free: '2', premium: '4' },
-      { feature: 'Occasions', free: 'The core set', premium: 'Adds Interview, Wedding, Traditional, Travel, Resort, Night Out' },
+      { feature: 'Occasions', free: 'The core set', premium: 'Adds 6 more', detail: 'Adds Interview, Wedding, Traditional, Travel, Resort and Night Out.' },
     ],
   },
   {
@@ -92,11 +99,12 @@ const COMPARISON_GROUPS = [
       {
         feature: 'Deep Diagnostics',
         free: 'Not included',
-        premium: 'Included: wardrobe health score, colour palette analysis, scenario coverage, priority gaps',
+        premium: 'Included',
+        detail: 'Wardrobe health score, colour palette analysis, scenario coverage and priority gaps.',
       },
-      { feature: 'Wear Log', free: 'Last 7 days', premium: 'Full history and cost per wear' },
-      { feature: 'Blueprint', free: 'Basic', premium: 'Adds close matches and shopping guidance' },
-      { feature: 'Pair learning', free: 'Not included', premium: 'Included — learns which pieces you love together' },
+      { feature: 'Wear Log', free: '7 days', premium: 'Full history', detail: 'Includes cost per wear.' },
+      { feature: 'Blueprint', free: 'Basic', premium: 'Adds more', detail: 'Close matches and shopping guidance.' },
+      { feature: 'Pair learning', free: 'Not included', premium: 'Included', detail: 'Learns which pieces you love together.' },
     ],
   },
 ];
@@ -116,6 +124,26 @@ export default function PremiumScreen() {
   const [working, setWorking] = React.useState(false);
   const [billingMessage, setBillingMessage] = React.useState<string | null>(null);
   const [billingMessageIsError, setBillingMessageIsError] = React.useState(false);
+  const [previewState, setPreviewState] = React.useState<PremiumPreviewState>('Loading');
+  const [previewOutcome, setPreviewOutcome] = React.useState<'Verified' | 'Pending' | 'Cancelled' | 'Failed'>('Verified');
+  const previewPlans = __DEV__ && PREMIUM_PREVIEW_ENABLED ? [
+    {
+      plan: 'monthly' as const, productId: 'preview-monthly', localizedPrice: '$0.00',
+      trialDescription: null, package: { product: { price: 1, currencyCode: 'USD' } },
+    },
+    {
+      plan: 'annual' as const, productId: 'preview-annual', localizedPrice: '$0.00',
+      trialDescription: null, package: { product: { price: 8, currencyCode: 'USD' } },
+    },
+  ] as BillingPlanOption[] : [];
+  const visiblePlans = __DEV__ && PREMIUM_PREVIEW_ENABLED &&
+    (previewState === 'Ready' || previewState === 'Purchasing') ? previewPlans : plans;
+  const displayPremium = __DEV__ && PREMIUM_PREVIEW_ENABLED
+    ? previewState === 'Premium active'
+    : isPremium;
+  const displayAuthenticated = __DEV__ && PREMIUM_PREVIEW_ENABLED
+    ? previewState !== 'Not signed in'
+    : isAuthenticated;
   const selectedPlanRef = React.useRef(selectedPlan);
   const currentIdentityRef = React.useRef({
     userId: isAuthenticated ? authenticatedUserId : null,
@@ -131,7 +159,9 @@ export default function PremiumScreen() {
     }
   }, [currentUserId]);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
-  const availability = getBillingAvailability();
+  const availability = __DEV__ && PREMIUM_PREVIEW_ENABLED
+    ? { available: false, reason: 'expo_go' as const }
+    : getBillingAvailability();
 
   const isCurrentBillingIdentity = React.useCallback((userId: string, generation: number) =>
     currentIdentityRef.current.userId === userId &&
@@ -163,6 +193,10 @@ export default function PremiumScreen() {
     const identityGeneration = currentIdentityRef.current.generation;
     const expectedUserId = authenticatedUserId;
     const loadPlans = async () => {
+      if (__DEV__ && PREMIUM_PREVIEW_ENABLED) {
+        setLoadingPlans(false);
+        return;
+      }
       if (!isAuthenticated || !expectedUserId) {
         setBillingUserId(null);
         setPlans([]);
@@ -391,8 +425,8 @@ export default function PremiumScreen() {
 
   const reduceMotion = useReducedMotion();
   const entering = (delay: number) => reduceMotion ? undefined : FadeInDown.delay(delay).duration(350);
-  const monthlyOption = plans.find(option => option.plan === 'monthly');
-  const annualOption = plans.find(option => option.plan === 'annual');
+  const monthlyOption = visiblePlans.find(option => option.plan === 'monthly');
+  const annualOption = visiblePlans.find(option => option.plan === 'annual');
   const monthlyProduct = monthlyOption?.package.product;
   const annualProduct = annualOption?.package.product;
   const annualSavingsPercent = monthlyProduct && annualProduct &&
@@ -413,6 +447,27 @@ export default function PremiumScreen() {
       billingMessage?.includes('Subscription plans could not be loaded') ||
       billingMessage?.includes('Subscription configuration is incomplete'));
   const showExpoGoNote = __DEV__ && availability.reason === 'expo_go';
+  const previewPurchase = async () => {
+    setPreviewState('Purchasing');
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setPreviewState(previewOutcome);
+  };
+  const previewRestore = async () => {
+    setPreviewState('Restore busy');
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    setPreviewState('Restore not verified');
+  };
+  const previewMessage: Partial<Record<PremiumPreviewState, string>> = __DEV__ && PREMIUM_PREVIEW_ENABLED ? {
+    Verified: 'Premium access has been verified for this preview.',
+    Pending: 'The store is still processing this preview purchase.',
+    Cancelled: 'Purchase cancelled. No charge was made in this preview.',
+    Failed: 'This preview purchase failed. No billing action was made.',
+    'Restore busy': 'Checking restore status in preview…',
+    'Restore not verified': 'The preview restore completed, but access is not verified.',
+    Fallback: 'Premium can’t be reached right now. Preview only.',
+    'Not signed in': 'Sign in to your Amodka account to subscribe or restore purchases.',
+    'Entitlement unavailable': 'We couldn’t verify your current access with Amodka. Preview only.',
+  } : {};
   const billingPresentation = billingMessage?.startsWith('Purchase cancelled.')
     ? 'No charge was made.'
     : billingMessage;
@@ -449,6 +504,40 @@ export default function PremiumScreen() {
           </Pressable>
         </View>
 
+        {__DEV__ && PREMIUM_PREVIEW_ENABLED && (
+          <View style={styles.previewControls}>
+            <Text style={styles.previewLabel}>PREVIEW, not real</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.previewChips}>
+              {PREMIUM_PREVIEW_STATES.map(state => (
+                <Pressable
+                  key={state}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: previewState === state }}
+                  accessibilityLabel={`Preview state: ${state}`}
+                  onPress={() => setPreviewState(state)}
+                  style={[styles.previewChip, previewState === state && styles.previewChipSelected]}
+                >
+                  <Text style={[styles.previewChipText, previewState === state && styles.previewChipTextSelected]}>{state}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <View style={styles.previewOutcomeRow}>
+              <Text style={styles.previewOutcomeLabel}>Purchase result</Text>
+              {(['Verified', 'Pending', 'Cancelled', 'Failed'] as const).map(outcome => (
+                <Pressable
+                  key={outcome}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: previewOutcome === outcome }}
+                  onPress={() => setPreviewOutcome(outcome)}
+                  style={[styles.previewOutcome, previewOutcome === outcome && styles.previewOutcomeSelected]}
+                >
+                  <Text style={styles.previewOutcomeText}>{outcome}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
@@ -465,29 +554,25 @@ export default function PremiumScreen() {
             </Text>
           </Animated.View>
 
-          {!isPremium && (
+          {!displayPremium && (
             <Animated.View entering={entering(100)} style={styles.leadBlock}>
-              <View style={styles.leadRule} />
               <Text accessibilityRole="header" style={styles.leadTitle}>Check my look</Text>
-              <View style={styles.leadComparison}>
-                <View style={styles.leadColumn}>
+              <View style={styles.leadCard}>
+                <View style={styles.leadCardRow}>
                   <Text style={styles.columnLabel}>FREE</Text>
-                  <Text style={styles.leadValue}>{CHECK_LOOK_FREE_VERDICTS_PER_DAY} checks a day</Text>
-                  <Text style={styles.leadDetail}>A verdict only.</Text>
+                  <Text style={styles.leadDetail}>{CHECK_LOOK_FREE_VERDICTS_PER_DAY} checks a day, a verdict only</Text>
                 </View>
-                <View style={styles.leadDivider} />
-                <View style={styles.leadColumn}>
+                <View style={styles.leadCardRow}>
                   <Text style={styles.columnLabel}>PREMIUM</Text>
-                  <Text style={styles.leadValue}>{CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} checks a day</Text>
                   <Text style={styles.leadDetail}>
-                    The reason and a safe swap from your own wardrobe, and the stylist’s question when it is unsure.
+                    {CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} checks a day, with the reason, a safe swap from your own wardrobe, and the stylist’s question when it is unsure
                   </Text>
                 </View>
               </View>
             </Animated.View>
           )}
 
-          {!isPremium && COMPARISON_GROUPS.map((group, groupIndex) => (
+          {!displayPremium && COMPARISON_GROUPS.map((group, groupIndex) => (
             <Animated.View
               key={group.title}
               entering={entering(150 + groupIndex * 70)}
@@ -503,31 +588,46 @@ export default function PremiumScreen() {
                 <View
                   key={row.feature}
                   accessible
-                  accessibilityLabel={`${row.feature}, Free ${row.free}, Premium ${row.premium}`}
+                  accessibilityLabel={`${row.feature}, Free ${row.free}, Premium ${row.premium}${row.detail ? `, ${row.detail}` : ''}`}
                   style={styles.comparisonRow}
                 >
-                  <Text style={[styles.featureName, styles.featureColumn]}>{row.feature}</Text>
-                  <Text style={[styles.comparisonValue, styles.freeColumn]}>{row.free}</Text>
-                  <View style={[styles.premiumValueWrap, styles.premiumColumn]}>
-                    <Ionicons name="checkmark" size={13} color={PREMIUM_THEME.accent} />
-                    <Text style={styles.premiumValue}>{row.premium}</Text>
+                  <View style={styles.tableValueRow}>
+                    <Text style={[styles.featureName, styles.featureColumn]}>{row.feature}</Text>
+                    <Text style={[styles.comparisonValue, styles.freeColumn]}>{row.free}</Text>
+                    <View style={[styles.premiumValueWrap, styles.premiumColumn]}>
+                      {row.premium === 'Included' && <Ionicons name="checkmark" size={15} color={PREMIUM_THEME.accent} />}
+                      <Text style={styles.premiumValue}>
+                        {row.premium === 'Included' ? 'Included' : row.premium}
+                      </Text>
+                    </View>
                   </View>
+                  {row.detail ? <Text style={styles.rowDetail}>{row.detail}</Text> : null}
                 </View>
               ))}
             </Animated.View>
           ))}
 
-          {isPremium ? (
+          {displayPremium ? (
             <Animated.View entering={entering(100)} style={styles.activePanel}>
               <Text accessibilityRole="header" style={styles.activeTitle}>Premium is active</Text>
-              {visibleBillingPresentation && !working && (
+              {visibleBillingPresentation && !working && !(__DEV__ && PREMIUM_PREVIEW_ENABLED) && (
                 <View style={[styles.stateMessage, billingMessageIsError && styles.errorState]}>
                   <Text style={billingMessageIsError ? styles.errorMessage : styles.planHint}>
                     {visibleBillingPresentation}
                   </Text>
                 </View>
               )}
-              {availability.available && isAuthenticated && (
+              {__DEV__ && PREMIUM_PREVIEW_ENABLED ? (
+                <AppButton
+                  label="Manage subscription"
+                  onPress={() => { setPreviewState('Ready'); return false; }}
+                  variant="secondary"
+                  size="compact"
+                  testID="premium-manage-preview"
+                  buttonStyle={styles.manageButton}
+                  labelStyle={{ color: PREMIUM_THEME.secondaryButtonText }}
+                />
+              ) : availability.available && isAuthenticated ? (
                 <AppButton
                   label="Manage subscription"
                   loadingLabel="Opening subscription management..."
@@ -540,18 +640,20 @@ export default function PremiumScreen() {
                   buttonStyle={styles.manageButton}
                   labelStyle={{ color: PREMIUM_THEME.secondaryButtonText }}
                 />
-              )}
+              ) : null}
             </Animated.View>
           ) : (
             <>
-              {loadingPlans ? (
+              {(__DEV__ && PREMIUM_PREVIEW_ENABLED ? previewState === 'Loading' : loadingPlans) ? (
                 <View style={styles.planSection} accessibilityLabel="Loading subscription plans">
                   <View style={styles.planSkeleton} />
                   <View style={styles.planSkeleton} />
                 </View>
-              ) : plans.length > 0 ? (
+              ) : (__DEV__ && PREMIUM_PREVIEW_ENABLED
+                ? previewState === 'Ready' || previewState === 'Purchasing'
+                : visiblePlans.length > 0) ? (
                 <View style={styles.planSection}>
-                  {plans.map(option => {
+                  {visiblePlans.map(option => {
                     const selected = selectedPlan === option.plan;
                     const period = option.plan === 'monthly' ? 'month' : 'year';
                     return (
@@ -571,7 +673,10 @@ export default function PremiumScreen() {
                           {selected && <View style={styles.radioDot} />}
                         </View>
                         <View style={styles.planCopy}>
-                          <Text style={styles.planName}>{option.plan === 'monthly' ? 'Monthly' : 'Annual'}</Text>
+                          <View style={styles.planNameRow}>
+                            {selected && <Ionicons name="checkmark-circle" size={16} color={PREMIUM_THEME.text} />}
+                            <Text style={styles.planName}>{option.plan === 'monthly' ? 'Monthly' : 'Annual'}</Text>
+                          </View>
                           {option.trialDescription ? (
                             <Text style={styles.trialText}>{option.trialDescription}</Text>
                           ) : null}
@@ -587,21 +692,31 @@ export default function PremiumScreen() {
                     );
                   })}
                 </View>
-              ) : fallbackMessage ? (
+              ) : (__DEV__ && PREMIUM_PREVIEW_ENABLED && previewState === 'Fallback') || fallbackMessage ? (
                 <View style={styles.fallbackPanel}>
                   <Text accessibilityRole="header" style={styles.fallbackTitle}>Premium can’t be reached right now.</Text>
                   <Text style={styles.fallbackDetail}>Please check again in a moment.</Text>
                   <AppButton
                     label="Check again"
                     testID="premium-check-again"
-                    onPress={() => { setBillingReadinessRetry(value => value + 1); }}
+                    onPress={() => {
+                      if (__DEV__ && PREMIUM_PREVIEW_ENABLED) { setPreviewState('Ready'); return; }
+                      setBillingReadinessRetry(value => value + 1);
+                    }}
                     variant="text"
                     size="compact"
                     buttonStyle={styles.inlineButton}
                     labelStyle={styles.inlineButtonLabel}
                   />
                 </View>
-              ) : availability.reason === 'expo_go' || !isAuthenticated ? null : (
+              ) : (__DEV__ && PREMIUM_PREVIEW_ENABLED &&
+                previewMessage[previewState] && previewState !== 'Entitlement unavailable') ? (
+                <View style={[styles.stateMessage, previewState === 'Failed' && styles.errorState]}>
+                  <Text style={previewState === 'Failed' ? styles.errorMessage : styles.planHint}>
+                    {previewMessage[previewState]}
+                  </Text>
+                </View>
+              ) : availability.reason === 'expo_go' || !displayAuthenticated ? null : (
                 <View style={[styles.stateMessage, billingMessageIsError && styles.errorState]}>
                   <Text style={billingMessageIsError ? styles.errorMessage : styles.planHint}>
                     {visibleBillingPresentation ?? (
@@ -624,14 +739,14 @@ export default function PremiumScreen() {
                 </View>
               )}
 
-              {visibleBillingPresentation && plans.length > 0 && (
+              {visibleBillingPresentation && !(__DEV__ && PREMIUM_PREVIEW_ENABLED) && plans.length > 0 && (
                 <View style={[styles.stateMessage, billingMessageIsError && styles.errorState]}>
                   <Text style={billingMessageIsError ? styles.errorMessage : styles.planHint}>
                     {visibleBillingPresentation}
                   </Text>
                 </View>
               )}
-              {showExpoGoNote && (
+              {showExpoGoNote && !(__DEV__ && PREMIUM_PREVIEW_ENABLED) && (
                 <Text style={styles.expoNote}>
                   Purchases are available in a native development or store build, not Expo Go.
                 </Text>
@@ -639,7 +754,8 @@ export default function PremiumScreen() {
             </>
           )}
 
-          {entitlementUnavailable && (
+          {((!(__DEV__ && PREMIUM_PREVIEW_ENABLED) && entitlementUnavailable) ||
+            (__DEV__ && PREMIUM_PREVIEW_ENABLED && previewState === 'Entitlement unavailable')) && (
             <View style={styles.stateMessage}>
               <Text style={styles.planHint}>
                 We couldn’t verify your current access with Amodka. Premium access is unavailable until verification succeeds.
@@ -647,7 +763,10 @@ export default function PremiumScreen() {
               <AppButton
                 label="Check again"
                 testID="premium-check-again"
-                onPress={() => { void refreshPremiumEntitlement(); }}
+                onPress={() => {
+                  if (__DEV__ && PREMIUM_PREVIEW_ENABLED) { setPreviewState('Ready'); return; }
+                  void refreshPremiumEntitlement();
+                }}
                 variant="text"
                 size="compact"
                 disabled={working}
@@ -656,29 +775,54 @@ export default function PremiumScreen() {
               />
             </View>
           )}
+          {!displayAuthenticated && !displayPremium && (
+            <View style={styles.signInPanel}>
+              <Text style={styles.signInNote}>Sign in to your Amodka account to subscribe or restore purchases.</Text>
+              <AppButton
+                label="Sign in"
+                testID="premium-sign-in"
+                onPress={() => router.push('/sign-in')}
+                variant="secondary"
+                size="compact"
+                buttonStyle={styles.signInButton}
+                labelStyle={{ color: PREMIUM_THEME.secondaryButtonText }}
+              />
+            </View>
+          )}
           <View style={styles.scrollEndSpace} />
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}>
-          {!isPremium && (
+          {!displayPremium && (
             <>
-              {isAuthenticated && !fallbackMessage && (loadingPlans || plans.length > 0) && (
+              {((__DEV__ && PREMIUM_PREVIEW_ENABLED &&
+                  (previewState === 'Ready' || previewState === 'Purchasing')) ||
+                (!(__DEV__ && PREMIUM_PREVIEW_ENABLED) && isAuthenticated &&
+                  !fallbackMessage && (loadingPlans || plans.length > 0))) && (
                 <>
                   <AppButton
-                    label={`Continue with ${selectedPlan} Premium`}
+                    label={__DEV__ && PREMIUM_PREVIEW_ENABLED
+                      ? 'Preview purchase — no charge'
+                      : `Continue with ${selectedPlan} Premium`}
                     testID="premium-purchase"
-                    loadingLabel={loadingPlans ? 'Loading plans…' : 'Processing...'}
+                    loadingLabel={__DEV__ && PREMIUM_PREVIEW_ENABLED
+                      ? 'Preview purchase…'
+                      : loadingPlans ? 'Loading plans…' : 'Processing...'}
                     successLabel="Premium is active"
                     successHoldMs={650}
-                    onPress={handlePurchase}
+                    onPress={__DEV__ && PREMIUM_PREVIEW_ENABLED ? previewPurchase : handlePurchase}
                     variant={PREMIUM_THEME.primaryButtonVariant}
                     size="regular"
-                    busy={purchaseWorking || loadingPlans}
-                    disabled={working || loadingPlans || !serverBillingReady || billingUserId !== authenticatedUserId || !plans.length}
+                    busy={__DEV__ && PREMIUM_PREVIEW_ENABLED
+                      ? previewState === 'Purchasing'
+                      : purchaseWorking || loadingPlans}
+                    disabled={__DEV__ && PREMIUM_PREVIEW_ENABLED
+                      ? previewState !== 'Ready'
+                      : working || loadingPlans || !serverBillingReady || billingUserId !== authenticatedUserId || !plans.length}
                     buttonStyle={styles.purchaseButton}
                   />
                   {(() => {
-                    const selectedOption = plans.find(option => option.plan === selectedPlan);
+                    const selectedOption = visiblePlans.find(option => option.plan === selectedPlan);
                     const period = selectedPlan === 'monthly' ? 'month' : 'year';
                     const price = selectedOption?.localizedPrice;
                     const store = Platform.OS === 'ios'
@@ -686,24 +830,12 @@ export default function PremiumScreen() {
                       : Platform.OS === 'android' ? 'Google Play' : 'store';
                     return price ? (
                       <Text style={styles.renewalTerms}>
-                        Auto-renews at {price} per {period} until cancelled. Manage or cancel in your {store} settings.
+                        {__DEV__ && PREMIUM_PREVIEW_ENABLED
+                          ? `${price} per ${period} — preview price, not a real offer.`
+                          : `Auto-renews at ${price} per ${period} until cancelled. Manage or cancel in your ${store} settings.`}
                       </Text>
                     ) : null;
                   })()}
-                </>
-              )}
-              {!isAuthenticated && (
-                <>
-                  <Text style={styles.signInNote}>Sign in to your Amodka account to subscribe or restore purchases.</Text>
-                  <AppButton
-                    label="Sign in"
-                    testID="premium-sign-in"
-                    onPress={() => router.push('/sign-in')}
-                    variant="secondary"
-                    size="compact"
-                    buttonStyle={styles.signInButton}
-                    labelStyle={{ color: PREMIUM_THEME.secondaryButtonText }}
-                  />
                 </>
               )}
             </>
@@ -727,11 +859,18 @@ export default function PremiumScreen() {
             >
               <Text style={styles.footerLink}>Terms of Service</Text>
             </Pressable>
-            {availability.available && isAuthenticated && !isPremium && (
+            {availability.available && displayAuthenticated && !displayPremium &&
+              ((__DEV__ && PREMIUM_PREVIEW_ENABLED &&
+                (previewState === 'Ready' || previewState === 'Purchasing')) ||
+                (!(__DEV__ && PREMIUM_PREVIEW_ENABLED) && plans.length > 0 && !fallbackMessage)) && (
               <AppButton
                 label="Manage subscription"
                 testID="premium-manage"
-                onPress={() => { void handleCustomerCenter(); return false; }}
+                onPress={() => {
+                  if (__DEV__ && PREMIUM_PREVIEW_ENABLED) { setPreviewState('Premium active'); return false; }
+                  void handleCustomerCenter();
+                  return false;
+                }}
                 variant="text"
                 size="compact"
                 busy={working && !purchaseWorking && !restoreWorking}
@@ -743,12 +882,19 @@ export default function PremiumScreen() {
             <AppButton
               label="Restore purchases"
               testID="premium-restore"
-              onPress={() => { void handleRestore(); return false; }}
+              onPress={() => {
+                if (__DEV__ && PREMIUM_PREVIEW_ENABLED) { void previewRestore(); return false; }
+                void handleRestore();
+                return false;
+              }}
               loadingLabel="Restoring..."
               variant="text"
               size="compact"
-              busy={restoreWorking}
-              disabled={!isAuthenticated || (working && !restoreWorking)}
+              busy={__DEV__ && PREMIUM_PREVIEW_ENABLED
+                ? previewState === 'Restore busy'
+                : restoreWorking}
+              disabled={(!displayAuthenticated && !(__DEV__ && PREMIUM_PREVIEW_ENABLED)) ||
+                (working && !restoreWorking)}
               buttonStyle={styles.restoreButton}
               labelStyle={styles.footerLink}
             />
@@ -762,9 +908,40 @@ export default function PremiumScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: PREMIUM_THEME.background },
   topBar: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 4 },
+  previewControls: {
+    paddingHorizontal: 20,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: PREMIUM_THEME.hairline,
+  },
+  previewLabel: {
+    color: PREMIUM_THEME.accent,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 11,
+    letterSpacing: 1,
+    marginBottom: 6,
+  },
+  previewChips: { flexDirection: 'row', gap: 7, paddingRight: 20 },
+  previewChip: {
+    minHeight: 44,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: PREMIUM_THEME.hairline,
+    borderRadius: 17,
+    backgroundColor: PREMIUM_THEME_VARIANT === 'ivory' ? '#FFFFFF' : PREMIUM_THEME.selection,
+  },
+  previewChipSelected: { backgroundColor: UI_TOKENS.color.navy, borderColor: UI_TOKENS.color.navy },
+  previewChipText: { color: PREMIUM_THEME.text, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 12 },
+  previewChipTextSelected: { color: UI_TOKENS.color.ivory },
+  previewOutcomeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 7 },
+  previewOutcomeLabel: { color: PREMIUM_THEME.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 12, marginRight: 2 },
+  previewOutcome: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 22, borderWidth: 1, borderColor: PREMIUM_THEME.hairline },
+  previewOutcomeSelected: { borderColor: UI_TOKENS.color.navy, backgroundColor: PREMIUM_THEME.selection },
+  previewOutcomeText: { color: PREMIUM_THEME.text, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 12 },
   closeBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   scrollContent: { paddingHorizontal: 24 },
-  header: { paddingTop: 14, paddingBottom: 28 },
+  header: { paddingTop: 10, paddingBottom: 20 },
   eyebrow: {
     color: PREMIUM_THEME.accent,
     fontFamily: UI_TOKENS.type.ui.semibold,
@@ -788,98 +965,99 @@ const styles = StyleSheet.create({
     marginTop: 10,
     maxWidth: 340,
   },
-  leadBlock: {
-    borderTopWidth: 1,
-    borderTopColor: PREMIUM_THEME.accent,
-    paddingTop: 20,
-    paddingBottom: 28,
-  },
-  leadRule: { width: 28, height: 2, backgroundColor: PREMIUM_THEME.accent, marginBottom: 18 },
+  leadBlock: { marginBottom: 24 },
   leadTitle: {
     color: PREMIUM_THEME.text,
     fontFamily: UI_TOKENS.type.display.fontFamily,
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: '500',
     lineHeight: 36,
     includeFontPadding: false,
-    marginBottom: 18,
+    marginBottom: 12,
   },
-  leadComparison: { flexDirection: 'row', gap: 16 },
-  leadColumn: { flex: 1, minWidth: 0 },
-  leadDivider: { width: 1, backgroundColor: PREMIUM_THEME.hairline, marginVertical: 4 },
+  leadCard: {
+    backgroundColor: PREMIUM_THEME_VARIANT === 'ivory' ? '#FFFFFF' : PREMIUM_THEME.selection,
+    borderWidth: 1,
+    borderColor: PREMIUM_THEME.hairline,
+    borderRadius: UI_TOKENS.radius.card,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  leadCardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 5 },
   columnLabel: {
     color: PREMIUM_THEME.accent,
     fontFamily: UI_TOKENS.type.ui.semibold,
     fontSize: 11,
     letterSpacing: 1.4,
-    marginBottom: 7,
-  },
-  leadValue: {
-    color: PREMIUM_THEME.text,
-    fontFamily: UI_TOKENS.type.ui.semibold,
-    fontSize: 16,
-    lineHeight: 22,
+    width: 68,
+    marginTop: 2,
   },
   leadDetail: {
+    flex: 1,
     color: PREMIUM_THEME.textSoft,
     fontFamily: UI_TOKENS.type.ui.regular,
     fontSize: 13,
     lineHeight: 19,
-    marginTop: 4,
+    marginTop: 0,
   },
-  comparisonGroup: { marginBottom: 28 },
+  comparisonGroup: { marginBottom: 24 },
   groupTitle: {
     color: PREMIUM_THEME.text,
     fontFamily: UI_TOKENS.type.display.fontFamily,
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: '500',
     lineHeight: 30,
     includeFontPadding: false,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   tableHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingBottom: 9,
+    paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: PREMIUM_THEME.accent,
+    borderBottomColor: PREMIUM_THEME.hairline,
   },
   tableColumnLabel: {
     color: PREMIUM_THEME.muted,
     fontFamily: UI_TOKENS.type.ui.semibold,
-    fontSize: 10,
+    fontSize: 13,
     letterSpacing: 1,
   },
-  featureColumn: { width: '44%', paddingRight: 8 },
-  freeColumn: { width: '19%', paddingRight: 5 },
-  premiumColumn: { width: '37%' },
+  featureColumn: { width: '48%', paddingRight: 8 },
+  freeColumn: { width: '20%', paddingRight: 5 },
+  premiumColumn: { width: '32%' },
   comparisonRow: {
-    minHeight: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 11,
+    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: PREMIUM_THEME.subtleLine,
   },
+  tableValueRow: { flexDirection: 'row', alignItems: 'center' },
   featureName: {
+    color: PREMIUM_THEME.text,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 15,
+    lineHeight: 19,
+  },
+  comparisonValue: {
+    color: PREMIUM_THEME.textSoft,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  premiumValueWrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  premiumValue: {
+    flex: 1,
     color: PREMIUM_THEME.text,
     fontFamily: UI_TOKENS.type.ui.medium,
     fontSize: 13,
     lineHeight: 18,
   },
-  comparisonValue: {
-    color: PREMIUM_THEME.textSoft,
+  rowDetail: {
+    color: PREMIUM_THEME.muted,
     fontFamily: UI_TOKENS.type.ui.regular,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  premiumValueWrap: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
-  premiumValue: {
-    flex: 1,
-    color: PREMIUM_THEME.text,
-    fontFamily: UI_TOKENS.type.ui.medium,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 5,
   },
   planSection: { marginTop: 2, marginBottom: 20 },
   planOption: {
@@ -893,9 +1071,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: PREMIUM_THEME.hairline,
     borderRadius: UI_TOKENS.radius.card,
+    backgroundColor: PREMIUM_THEME_VARIANT === 'ivory' ? '#FFFFFF' : 'transparent',
   },
   selectedPlanOption: {
-    borderColor: PREMIUM_THEME.accent,
+    borderColor: PREMIUM_THEME_VARIANT === 'ivory' ? UI_TOKENS.color.navy : PREMIUM_THEME.accent,
+    borderWidth: PREMIUM_THEME_VARIANT === 'ivory' ? 2 : 1,
     backgroundColor: PREMIUM_THEME.selection,
   },
   radio: {
@@ -910,6 +1090,7 @@ const styles = StyleSheet.create({
   radioSelected: { borderColor: PREMIUM_THEME.accent },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: PREMIUM_THEME.accent },
   planCopy: { flex: 1, minWidth: 0 },
+  planNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   planName: { color: PREMIUM_THEME.text, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 15 },
   priceCopy: { alignItems: 'flex-end', maxWidth: '42%' },
   localizedPrice: { color: PREMIUM_THEME.text, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 15 },
@@ -943,8 +1124,20 @@ const styles = StyleSheet.create({
   },
   inlineButton: { alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 0 },
   inlineButtonLabel: { color: PREMIUM_THEME.accent },
+  signInButton: { marginTop: 4, borderColor: PREMIUM_THEME.secondaryButtonBorder },
+  signInPanel: { alignItems: 'center', marginTop: 6 },
+  signInNote: {
+    color: PREMIUM_THEME.muted,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: 'center',
+  },
   fallbackPanel: {
-    paddingVertical: 22,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    backgroundColor: PREMIUM_THEME_VARIANT === 'ivory' ? UI_TOKENS.color.sand : 'transparent',
+    borderRadius: UI_TOKENS.radius.card,
     borderTopWidth: 1,
     borderTopColor: PREMIUM_THEME.hairline,
     borderBottomWidth: 1,
@@ -1015,13 +1208,4 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   restoreButton: { minHeight: 48, paddingHorizontal: 8 },
-  signInNote: {
-    color: PREMIUM_THEME.muted,
-    fontFamily: UI_TOKENS.type.ui.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    textAlign: 'center',
-    marginTop: 7,
-  },
-  signInButton: { marginTop: 4, borderColor: PREMIUM_THEME.secondaryButtonBorder },
 });

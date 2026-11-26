@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import React from 'react';
@@ -114,8 +115,8 @@ const modules: Record<string, string> = {
     const fixture = globalThis.__premiumUi
     export class RevenueCatBillingError extends Error { constructor(category) { super(category); this.category = category } }
     export const getBillingErrorCategory = error => error?.category ?? 'failed'
-    export const getBillingAvailability = () => fixture.availability
-    export const getBillingPlans = userId => fixture.getPlans(userId)
+    export const getBillingAvailability = () => { fixture.calls.push('billing-availability'); return fixture.availability }
+    export const getBillingPlans = userId => { fixture.calls.push('get-plans:' + userId); return fixture.getPlans(userId) }
     export const purchaseBillingPlan = (userId, plan, plans) => {
       fixture.calls.push('purchase:' + userId + ':' + plan)
       return fixture.purchase(userId, plan, plans)
@@ -128,7 +129,7 @@ const modules: Record<string, string> = {
       fixture.calls.push('customer-center:' + userId)
       return fixture.customerCenter(userId)
     }
-    export const setRevenueCatIdentity = userId => fixture.setIdentity(userId)
+    export const setRevenueCatIdentity = userId => { fixture.calls.push('set-identity:' + userId); return fixture.setIdentity(userId) }
   `,
 };
 
@@ -143,6 +144,46 @@ const plugin: Plugin = {
       virtualMockModule(modules[args.path]));
   },
 };
+
+async function loadPremiumModule(previewEnabled: boolean) {
+  const previewOverride: Plugin = {
+    name: `premium-preview-${previewEnabled}`,
+    setup(build) {
+      if (!previewEnabled) return;
+      build.onLoad({ filter: /[/\\]app[/\\]premium\.tsx$/ }, args => {
+        const original = readFileSync(args.path, 'utf8');
+        const contents = original.replace(
+          'const PREMIUM_PREVIEW_ENABLED = false;',
+          'const PREMIUM_PREVIEW_ENABLED = true;',
+        );
+        assert.notEqual(contents, original, 'test build can enable only the local preview constant');
+        return { contents, loader: 'tsx' };
+      });
+    },
+  };
+  const providerBundle = await build({
+    stdin: {
+      contents: `export { default as Screen } from './app/premium'; export { MockAppProvider } from '@/contexts/AppContext';`,
+      resolveDir: process.cwd(),
+      loader: 'tsx',
+    },
+    bundle: true,
+    write: false,
+    format: 'cjs',
+    platform: 'node',
+    jsx: 'automatic',
+    plugins: [plugin, previewOverride],
+    external: ['react', 'react/jsx-runtime'],
+  });
+  const mod = { exports: {} as {
+    Screen?: React.ComponentType;
+    MockAppProvider?: React.ComponentType<{ value: ContextValue; children?: React.ReactNode }>;
+  } };
+  new Function('require', 'module', 'exports', providerBundle.outputFiles[0].text)(
+    requireProject, mod, mod.exports);
+  assert.ok(mod.exports.Screen && mod.exports.MockAppProvider, 'loaded the actual Premium route and context wrapper');
+  return { Screen: mod.exports.Screen!, Provider: mod.exports.MockAppProvider! };
+}
 
 type Node = {
   children: Array<Node | string>;
@@ -169,33 +210,12 @@ function plan(planName: 'monthly' | 'annual', price: number, currencyCode = 'GBP
 }
 
 async function main() {
-  const providerBundle = await build({
-    stdin: {
-      contents: `export { default as Screen } from './app/premium'; export { MockAppProvider } from '@/contexts/AppContext';`,
-      resolveDir: process.cwd(),
-      loader: 'tsx',
-    },
-    bundle: true,
-    write: false,
-    format: 'cjs',
-    platform: 'node',
-    jsx: 'automatic',
-    plugins: [plugin],
-    external: ['react', 'react/jsx-runtime'],
-  });
-  const mod = { exports: {} as {
-    Screen?: React.ComponentType;
-    MockAppProvider?: React.ComponentType<{ value: ContextValue; children?: React.ReactNode }>;
-  } };
-  new Function('require', 'module', 'exports', providerBundle.outputFiles[0].text)(
-    requireProject, mod, mod.exports);
-  assert.ok(mod.exports.Screen && mod.exports.MockAppProvider, 'loaded the actual Premium route and context wrapper');
-
-  const Screen = mod.exports.Screen!;
-  const Provider = mod.exports.MockAppProvider!;
+  const { Screen, Provider } = await loadPremiumModule(false);
   const createTree = async (
     overrides: Partial<ContextValue> = {},
     setup: () => void = () => {},
+    targetScreen: React.ComponentType = Screen,
+    targetProvider: React.ComponentType<{ value: ContextValue; children?: React.ReactNode }> = Provider,
   ) => {
     fixture.availability = { available: true, reason: 'available' };
     fixture.plans = [plan('monthly', 10), plan('annual', 108)];
@@ -223,7 +243,7 @@ async function main() {
       },
       ...overrides,
     };
-    const element = React.createElement(Provider, { value }, React.createElement(Screen));
+    const element = React.createElement(targetProvider, { value }, React.createElement(targetScreen));
     let tree!: MountedTree;
     await React.act(async () => { tree = renderer.create(element); await flush(); });
     return {
@@ -231,7 +251,7 @@ async function main() {
       value,
       update: async (next: Partial<ContextValue>) => React.act(async () => {
         Object.assign(value, next);
-        tree.update(React.createElement(Provider, { value }, React.createElement(Screen)));
+        tree.update(React.createElement(targetProvider, { value }, React.createElement(targetScreen)));
         await flush();
       }),
       unmount: async () => React.act(async () => { tree.unmount(); }),
