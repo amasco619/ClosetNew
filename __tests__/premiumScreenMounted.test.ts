@@ -38,6 +38,7 @@ const fixture = {
   announcements: [] as string[],
   calls: [] as string[],
 };
+const TEST_PREMIUM_PREVIEW_ENABLED = false;
 Object.assign(globalThis, { __premiumUi: fixture, __DEV__: true, IS_REACT_ACT_ENVIRONMENT: true });
 
 const modules: Record<string, string> = {
@@ -153,7 +154,7 @@ const plugin: Plugin = {
   },
 };
 
-async function loadPremiumModule(previewEnabled: boolean) {
+async function loadPremiumModule(previewEnabled = TEST_PREMIUM_PREVIEW_ENABLED) {
   const previewOverride: Plugin = {
     name: `premium-preview-${previewEnabled}`,
     setup(build) {
@@ -218,7 +219,7 @@ function plan(planName: 'monthly' | 'annual', price: number, currencyCode = 'GBP
 }
 
 async function main() {
-  const { Screen, Provider } = await loadPremiumModule(false);
+  const { Screen, Provider } = await loadPremiumModule();
   const createTree = async (
     overrides: Partial<ContextValue> = {},
     setup: () => void = () => {},
