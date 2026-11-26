@@ -1667,3 +1667,17 @@ mtime_ms = 1795684452468
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/7f27b40a-5297-488b-9713-198e879c81d8/46fe8823-d9c6-471f-b5a3-bd3b8274dbcc"
 storage_version_token = "1795684464421669"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "zsN_xP1Orcg6dRGaH6w7e"
+uri = "file://docs/reports/u9b-premium-ivory-and-preview.md"
+type = "text"
+title = "U-9b implementation and verification report"
+description = "Files changed, ivory contrast table, all preview states, activation line, full test results, frozen checks and device limitations."
+logical_id = "657bc04a-2eca-476a-ac34-8a20b4a6edf4"
+content_hash = "sha256:849acccaba422498f03e05fa8cdb0c29e512d0105e7e51e0feacdbffdee340d5"
+size = 9598
+mtime_ms = 1795693402450
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/657bc04a-2eca-476a-ac34-8a20b4a6edf4/c62b6028-7090-4add-8f67-759482c7b0ec"
+storage_version_token = "1795693438884806"
+content_type = "text/markdown"

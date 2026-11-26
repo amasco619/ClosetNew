@@ -538,6 +538,14 @@ The server's 5/30 judge quota literals remain unchanged by owner decision.
 A test-only parity guard compares them with the resolved UI quota constants;
 the existing public Free allowance override is client-only, not server policy.
 
+U-9b selects the existing ivory Premium theme, shortens comparison cells into
+48/20/32 percent columns with full-width descriptions, and keeps the Profile
+card dark. The local `PREMIUM_PREVIEW_ENABLED = false` constant can expose
+13 isolated mock UI states only together with `__DEV__`; preview bypasses
+billing/readiness/entitlement actions without changing the real account.
+See `docs/reports/u9b-premium-ivory-and-preview.md` for contrast, tests,
+activation instructions and the unverified device/layout limits.
+
 ---
 
 ### Onboarding — Couture SVG Body Shape Illustrations

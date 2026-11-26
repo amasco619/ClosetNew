@@ -319,11 +319,38 @@ async function main() {
   assert.equal(comparisonRows.length, 8);
   assert.ok(comparisonRows.every(node => String(node.props.accessibilityLabel).includes('Free') &&
     String(node.props.accessibilityLabel).includes('Premium')));
+  const details = [
+    'Adds Interview, Wedding, Traditional, Travel, Resort and Night Out.',
+    'Wardrobe health score, colour palette analysis, scenario coverage and priority gaps.',
+    'Includes cost per wear.',
+    'Close matches and shopping guidance.',
+    'Learns which pieces you love together.',
+  ];
+  for (const detail of details) {
+    assert.ok(allText(loadingTree).includes(detail), `rendered full-width sub-line: ${detail}`);
+    assert.ok(comparisonRows.some(row => String(row.props.accessibilityLabel).includes(detail)),
+      'combined spoken row includes its description');
+  }
+  const flattenStyle = (style: any): any => Array.isArray(style)
+    ? Object.assign({}, ...style.filter(Boolean).map(flattenStyle))
+    : style ?? {};
+  for (const row of comparisonRows) {
+    const texts = row.findAllByType('Text');
+    const cells = texts.slice(0, 3);
+    assert.ok(cells.every(cell => words(cell).trim().split(/\s+/).length <= 3),
+      'comparison cells stay short');
+    assert.ok(texts.every(text => flattenStyle(text.props.style).fontSize >= 13));
+    assert.equal(flattenStyle(cells[0].props.style).fontSize, 15);
+    assert.equal(flattenStyle(cells[0].props.style).width, '48%');
+    assert.equal(flattenStyle(cells[1].props.style).width, '20%');
+  }
   const privacy = loadingTree.root.findAllByType('Pressable')
     .find(node => node.props.accessibilityLabel === 'Privacy Policy');
   assert.equal(privacy?.props.style.minHeight, 48);
   const swipe = loadingTree.root.findAllByType('SwipeToDismiss')[0];
-  assert.equal(swipe.props.backgroundColor, '#0E1116');
+  assert.equal(swipe.props.backgroundColor, '#F6F2EA');
+  assert.equal(swipe.props.handleColor, '#7A5C2E');
+  assert.ok(!allText(loadingTree).includes('PREVIEW, not real'), 'preview is inert by default');
   await press(loadingTree, 'Privacy Policy');
   await press(loadingTree, 'Terms of Service');
   assert.deepEqual(fixture.routes, ['/privacy-policy', '/terms-of-service']);
@@ -518,6 +545,104 @@ async function main() {
   });
   assert.ok(allText(trial.tree).includes('Free for 7 days'));
   await trial.unmount();
+
+  // Enable the local constant in memory only; exercise the real route's preview UI.
+  const previewModule = await loadPremiumModule(true);
+  const preview = await createTree({}, () => {
+    fixture.availability = { available: false, reason: 'expo_go' };
+    const forbidden = async () => { throw new Error('Preview called a real billing boundary'); };
+    fixture.apiRequest = forbidden;
+    fixture.getPlans = forbidden;
+    fixture.setIdentity = forbidden;
+    fixture.purchase = forbidden;
+    fixture.restore = forbidden;
+    fixture.customerCenter = forbidden;
+    fixture.refreshPremium = forbidden;
+  }, previewModule.Screen, previewModule.Provider);
+  const states = [
+    'Loading', 'Ready', 'Purchasing', 'Verified', 'Pending', 'Cancelled', 'Failed',
+    'Restore busy', 'Restore not verified', 'Premium active', 'Fallback',
+    'Not signed in', 'Entitlement unavailable',
+  ];
+  assert.ok(allText(preview.tree).includes('PREVIEW, not real'));
+  for (const state of states) {
+    await press(preview.tree, `Preview state: ${state}`);
+    const selected = button(preview.tree, `Preview state: ${state}`);
+    assert.equal(selected.props.accessibilityState.selected, true);
+    if (state === 'Ready') {
+      assert.ok(allText(preview.tree).includes('$0.00'));
+      assert.ok(allText(preview.tree).includes('Save 33 percent'));
+      assert.ok(allText(preview.tree).includes('Preview purchase — no charge'));
+    } else if (state === 'Loading') {
+      assert.ok(preview.tree.root.findAllByType('View').some(node =>
+        node.props.accessibilityLabel === 'Loading subscription plans'));
+    } else if (state === 'Premium active') {
+      assert.ok(allText(preview.tree).includes('Premium is active'));
+      await press(preview.tree, 'Manage subscription');
+    } else if (state === 'Entitlement unavailable' || state === 'Fallback') {
+      await press(preview.tree, 'Check again');
+    }
+  }
+  let releasePreviewPurchase!: () => void;
+  const originalTimer = globalThis.setTimeout;
+  globalThis.setTimeout = ((callback: TimerHandler, delay?: number, ...args: unknown[]) => {
+    if (delay === 2000 && typeof callback === 'function') {
+      releasePreviewPurchase = () => callback(...args);
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }
+    if (delay === 1200 && typeof callback === 'function') {
+      queueMicrotask(() => callback(...args));
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }
+    return originalTimer(callback, delay, ...args);
+  }) as typeof setTimeout;
+  try {
+    for (const outcome of ['Verified', 'Pending', 'Cancelled', 'Failed']) {
+      await press(preview.tree, 'Preview state: Ready');
+      const outcomeButton = preview.tree.root.findAllByType('Pressable').find(node =>
+        !node.props.accessibilityLabel && words(node) === outcome);
+      assert.ok(outcomeButton);
+      await React.act(async () => { outcomeButton.props.onPress(); await flush(); });
+      let action!: Promise<void>;
+      await React.act(async () => {
+        action = buttonByTestId(preview.tree, 'premium-purchase').props.onPress();
+        await flush();
+      });
+      assert.equal(buttonByTestId(preview.tree, 'premium-purchase').props.accessibilityState.busy, true);
+      await React.act(async () => { releasePreviewPurchase(); await action; await flush(); });
+      assert.equal(button(preview.tree, `Preview state: ${outcome}`).props.accessibilityState.selected, true);
+    }
+    await press(preview.tree, 'Restore purchases');
+    assert.equal(button(preview.tree, 'Preview state: Restore not verified').props.accessibilityState.selected, true);
+  } finally {
+    globalThis.setTimeout = originalTimer;
+  }
+  assert.equal(fixture.calls.length, 0, 'preview never invokes billing, readiness, management or entitlement mocks');
+  assert.equal(preview.value.isPremium, false, 'preview never changes the real plan');
+  await preview.unmount();
+
+  Object.assign(globalThis, { __DEV__: false });
+  const disabledInProduction = await createTree({}, () => {}, previewModule.Screen, previewModule.Provider);
+  assert.ok(!allText(disabledInProduction.tree).includes('PREVIEW, not real'));
+  assert.ok(allText(disabledInProduction.tree).includes('£10.00'));
+  assert.ok(fixture.calls.includes('GET /api/user/billing/readiness'),
+    'production keeps the real path even if the source constant is enabled');
+  await disabledInProduction.unmount();
+  Object.assign(globalThis, { __DEV__: true });
+
+  const productionBundle = await build({
+    stdin: { contents: readFileSync('app/premium.tsx', 'utf8').replace(
+      'const PREMIUM_PREVIEW_ENABLED = false;', 'const PREMIUM_PREVIEW_ENABLED = true;'),
+    resolveDir: path.join(process.cwd(), 'app'), loader: 'tsx' },
+    bundle: true, write: false, minify: true, treeShaking: true,
+    define: { __DEV__: 'false' }, format: 'cjs', platform: 'node',
+    plugins: [plugin], external: ['react', 'react/jsx-runtime'],
+  });
+  const productionText = productionBundle.outputFiles[0].text;
+  for (const marker of ['PREVIEW, not real', 'preview-monthly', 'Preview purchase — no charge',
+    'Preview state:', 'Premium access has been verified for this preview.']) {
+    assert.ok(!productionText.includes(marker), `production minifier removed ${marker}`);
+  }
 
   console.log('Mounted Premium states, billing actions, pricing, accessibility and footer navigation checks passed.');
 }

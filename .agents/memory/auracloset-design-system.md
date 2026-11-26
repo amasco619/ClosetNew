@@ -23,6 +23,18 @@ Action-bearing Undo toasts use an opaque light card and a high-contrast navy act
 
 **How to apply:** Preserve the solid surface and contrasting action button when changing Undo toast styling; do not revert these action toasts to the translucent glass treatment.
 
+## App-wide theme boundary
+
+The owner describes the app as ivory throughout, with no dark mode. The dark
+Profile Premium card is an approved exception, not a reason to make the
+Premium screen dark.
+
+**Why:** The owner found the dark Premium screen inconsistent during the
+Android device review and requested the ivory screen in U-9b.
+
+**How to apply:** Preserve the ivory default for future screen work unless
+the owner explicitly approves another exception or a dark-mode feature.
+
 **Empty states**: icon container (80×80, borderRadius 24, `Colors.secondary + '12'` bg) + title + subtitle + primary CTA button with shadow.
 
 **Accent details**: tip cards have `borderLeftWidth: 3, borderLeftColor: Colors.secondary + '60'`. Worn badge has filled `Colors.success + '12'` background.
