@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { build, type Plugin } from 'esbuild';
 import React from 'react';
 import type { WardrobeItem } from '../constants/types';
+import type { CheckLookDisplayResult } from '../lib/checkLookClient';
+import { CHECK_LOOK_DAILY_LIMIT_MESSAGE } from '../constants/checkLookConfig';
 import { appButtonBoundary } from './helpers/appButtonBoundary';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -15,6 +17,20 @@ const mocks: Record<string, string> = {
   '@expo/vector-icons': `import React from 'react'; export const Feather=props=>React.createElement('Icon',props);
     export const Ionicons=props=>React.createElement('Icon',props);`,
   '@/components/GarmentTile': `import React from 'react'; export const GarmentTile=props=>React.createElement('GarmentTile',props);`,
+  'react-native-keyboard-controller': `import React from 'react';
+    const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const KeyboardAvoidingView=({children,...props})=>{
+      const [keyboardHeight,setKeyboardHeight]=React.useState(0);
+      React.useEffect(()=>{
+        globalThis.__CHECK_LOOK_KEYBOARD_HEIGHT__=keyboardHeight;
+        globalThis.__CHECK_LOOK_SET_KEYBOARD_HEIGHT__=setKeyboardHeight;
+        return ()=>{globalThis.__CHECK_LOOK_SET_KEYBOARD_HEIGHT__=undefined};
+      },[keyboardHeight]);
+      return React.createElement('KeyboardAvoidingView',{...props,testKeyboardPadding:keyboardHeight},children);
+    };
+    export {KeyboardAvoidingView};
+    export const KeyboardAwareScrollView=host('KeyboardAwareScrollView');`,
+  'react-native-reanimated': `export const useReducedMotion=()=>globalThis.__CHECK_LOOK_REDUCED_MOTION__===true;`,
   './query-client': `export class ApiRequestError extends Error {}
     export const authenticatedApiRequest=()=>{throw Error('Unexpected feedback request')};`,
   'react-native': `import React from 'react';
@@ -22,7 +38,8 @@ const mocks: Record<string, string> = {
     export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),
       ScrollView=host('ScrollView'),Modal=host('Modal'),TextInput=host('TextInput');
     export const Keyboard={dismiss(){}};
-    export const Platform={OS:'web',select:options=>options.default};
+    export const Platform={get OS(){return globalThis.__CHECK_LOOK_TEST_PLATFORM__||'web'},select:options=>options.default};
+    export const LayoutAnimation={configureNext(config){globalThis.__CHECK_LOOK_LAYOUT_ANIMATIONS__?.push(config.duration)}};
     export const StyleSheet={create:value=>value,absoluteFill:{position:'absolute',top:0,right:0,bottom:0,left:0}};`,
   'expo-font': `export const isLoaded=()=>true;`,
   'react-native-safe-area-context': `export const useSafeAreaInsets=()=>({top:0,bottom:0,left:0,right:0});`,
@@ -43,9 +60,23 @@ const plugin: Plugin = {
 };
 
 async function main() {
+  const layoutDurations: number[] = [];
+  Object.assign(globalThis, {
+    __CHECK_LOOK_TEST_PLATFORM__: 'ios',
+    __CHECK_LOOK_REDUCED_MOTION__: false,
+    __CHECK_LOOK_LAYOUT_ANIMATIONS__: layoutDurations,
+  });
   const outfitsSource = readFileSync('app/(tabs)/outfits.tsx', 'utf8');
   assert.match(outfitsSource, /conciergeControls:\s*\{\s*gap:\s*20/);
   assert.match(outfitsSource, /conciergeControlsEmpty:\s*\{\s*marginTop:\s*20/);
+  assert.match(outfitsSource, /CHECK_LOOK_DAILY_LIMIT_MESSAGE/,
+    'local Free quota uses the shared copy constant');
+  assert.match(outfitsSource, /setCheckLookFreeRemaining\(CHECK_LOOK_FREE_VERDICTS_PER_DAY\)/,
+    'opening the sheet keeps the existing optimistic allowance default');
+  assert.equal(
+    CHECK_LOOK_DAILY_LIMIT_MESSAGE,
+    'Your Free plan includes 5 look checks a day. Please try again tomorrow.',
+  );
   const bundled = await build({
     entryPoints: ['components/CheckMyLookSheet.tsx'],
     bundle: true, platform: 'node', format: 'cjs', write: false, jsx: 'automatic',
@@ -68,11 +99,12 @@ async function main() {
     constraints?: Record<string, unknown>;
     checking: boolean;
     weatherTemperatureC?: number | null;
-    result: { tier: 'free'; verdict: 'Works' | 'Almost' | 'Rethink' }
-      | { tier: 'free'; verdict: 'Not judged'; message: string } | null;
+    result: CheckLookDisplayResult | null;
+    error?: string | null;
     onOpen(): void;
     onClose(): void;
     onCheck(request?: unknown): void;
+    onSavePrintColours(itemId: string, colours: string[]): Promise<void>;
     onRetryMembership(): void;
     onUpgrade(): void;
     onClearResult(): void;
@@ -90,7 +122,7 @@ async function main() {
     unmount(): void;
   };
   const props: React.ComponentProps<typeof Component> = {
-      visible: true, items: [], isPremium: false, freeRemaining: 0,
+      visible: true, items: [], isPremium: false, freeRemaining: 5,
       allowanceLoading: false, membershipLoading: false, membershipUnavailable: false,
       groups: [{
         id: 'marked-set', relationshipType: 'coordinated_set',
@@ -100,6 +132,7 @@ async function main() {
       onOpen() {}, onClose() {}, onCheck(request) { checkCalls++; lastCheckRequest = request; },
       onRetryMembership() { membershipRetries++; },
       onUpgrade() { upgradeCalls++; }, onClearResult() {},
+      onSavePrintColours: async () => {},
   };
   await React.act(async () => { screen = renderer.create(React.createElement(Component, props)); });
   const pressable = (id: string) => screen.root.findAllByType('Pressable')
@@ -108,6 +141,44 @@ async function main() {
     'old device allowance must not block a server-owned check');
   assert.equal(pressable('check-my-look-submit')?.props.disabled, true,
     'an incomplete selection remains disabled');
+  assert.equal((pressable('check-my-look-add-details')?.props.accessibilityState as { expanded?: boolean })?.expanded, false,
+    'optional details start collapsed');
+  const detailStyle = (pressable('check-my-look-add-details')?.props.style as
+    (state: { pressed: boolean }) => unknown)({ pressed: false }) as Array<Record<string, unknown>>;
+  assert.equal(detailStyle.some(style => style?.minHeight === 56), true);
+  const moreStyle = (pressable('check-my-look-more-occasions')?.props.style as
+    (state: { pressed: boolean }) => unknown)({ pressed: false }) as Array<Record<string, unknown>>;
+  assert.equal(moreStyle.some(style => style?.minHeight === 48), true,
+    'More occasions has a 48 dp target');
+  const closeButton = pressable('check-my-look-modal-close');
+  assert.equal((closeButton?.props.style as Record<string, unknown>).minHeight, 48);
+  const sheetTitle = screen.root.findAllByType('Text')
+    .find(node => node.props.accessibilityRole === 'header');
+  const titleStyles = sheetTitle?.props.style as Array<Record<string, unknown>>;
+  assert.equal(titleStyles.some(style => style?.fontSize === 28), true);
+  assert.equal(titleStyles.some(style => String(style?.fontFamily).startsWith('CormorantGaramond')), true,
+    'the sheet keeps its 28 pt Cormorant heading');
+  assert.equal(pressable('check-my-look-brief-venue'), undefined,
+    'venue stays inside the collapsed optional-details section');
+  assert.equal(screen.root.findAllByType('KeyboardAvoidingView')
+    .some(node => node.props.behavior === 'padding'), true,
+  'keyboard-controller padding keeps the action bar above the keyboard');
+  const keyboardHeightSetter = (globalThis as typeof globalThis & {
+    __CHECK_LOOK_SET_KEYBOARD_HEIGHT__?: (height: number) => void;
+  }).__CHECK_LOOK_SET_KEYBOARD_HEIGHT__;
+  assert.equal(typeof keyboardHeightSetter, 'function');
+  await React.act(async () => { keyboardHeightSetter?.(260); });
+  assert.equal(screen.root.findAllByType('KeyboardAvoidingView')
+    .find(node => node.props.testID === 'check-my-look-sheet')?.props.testKeyboardPadding, 260,
+  'the sticky-sheet wrapper responds to a mocked keyboard-height event');
+  assert.equal(screen.root.findAllByType('View')
+    .some(node => node.props.testID === 'check-my-look-sticky-bar'), true,
+  'the action area is rendered as a separate sticky footer');
+  const keyboardScroll = screen.root.findAllByType('KeyboardAwareScrollView')[0];
+  assert.equal(keyboardScroll.children.some(child =>
+    !!child && typeof child === 'object' &&
+    (child as { props?: Record<string, unknown> }).props?.testID === 'check-my-look-sticky-bar'), false,
+  'the sticky action bar sits outside the scroll container');
   assert.equal(upgradeCalls, 0);
   assert.equal(checkCalls, 0);
   const textContent = () => screen.root.findAllByType('Text').map(node =>
@@ -124,12 +195,53 @@ async function main() {
   assert.match(text, /Your verdict/);
   assert.match(text, /Free includes 5 look checks a day/);
   assert.doesNotMatch(text, /What works|Worth reconsidering|Possible swaps/);
+  assert.ok(text.indexOf('Where are you wearing it?') < text.indexOf('Build your look'),
+    'occasion selection comes before the outfit builder');
+  const initialOccasionIds = screen.root.findAllByType('Pressable')
+    .filter(node => String(node.props.testID ?? '').startsWith('check-my-look-occasion-'))
+    .map(node => node.props.testID);
+  assert.deepEqual(initialOccasionIds, [
+    'check-my-look-occasion-work', 'check-my-look-occasion-interview',
+    'check-my-look-occasion-date-select', 'check-my-look-occasion-casual',
+    'check-my-look-occasion-wedding', 'check-my-look-occasion-church',
+    'check-my-look-occasion-owambe', 'check-my-look-occasion-event',
+  ],
+  'the collapsed row contains the curated eight occasions');
+  assert.ok(pressable('check-my-look-more-occasions'));
 
   const press = async (id: string) => {
     const node = pressable(id);
     assert.ok(node, `expected ${id}`);
     await React.act(async () => { (node.props.onPress as () => void)(); });
   };
+  const pressLabel = async (label: string) => {
+    const node = screen.root.findAllByType('Pressable')
+      .find(value => value.props.accessibilityLabel === label);
+    assert.ok(node, `expected button labelled ${label}`);
+    await React.act(async () => { (node.props.onPress as () => void)(); });
+  };
+  await press('check-my-look-more-occasions');
+  assert.equal(screen.root.findAllByType('Pressable')
+    .filter(node => String(node.props.testID ?? '').startsWith('check-my-look-occasion-')).length, 17,
+  'More occasions reveals the remaining options');
+  await press('check-my-look-occasion-travel');
+  assert.equal((pressable('check-my-look-more-occasions')?.props.accessibilityState as { expanded?: boolean })?.expanded, true,
+    'More occasions remains available after selecting a hidden option');
+  assert.equal(screen.root.findAllByType('Pressable')
+    .filter(node => node.props.testID === 'check-my-look-occasion-travel').length, 1,
+  'the selected hidden occasion is pinned into the visible row, not duplicated');
+  await press('check-my-look-occasion-date-select');
+  assert.equal(screen.root.findAllByType('Pressable')
+    .filter(node => node.props.testID === 'check-my-look-occasion-date')
+    .every(node => (node.props.accessibilityState as { selected?: boolean }).selected === false), true,
+  'Date has no default time selected');
+  assert.match(textContent(), /Choose daytime or evening/);
+  assert.equal(pressable('check-my-look-submit')?.props.disabled, true,
+    'Date cannot be checked before choosing daytime or evening');
+  await pressLabel('Date daytime');
+  const daytimeSegment = screen.root.findAllByType('Pressable')
+    .find(node => node.props.accessibilityLabel === 'Date daytime');
+  assert.equal((daytimeSegment?.props.accessibilityState as { selected?: boolean } | undefined)?.selected, true);
   assert.equal(pressable('check-my-look-brief-occasion-role'), undefined,
     'role chips stay hidden before an occasion is chosen');
   assert.equal(pressable('check-my-look-brief-time-of-day'), undefined,
@@ -140,6 +252,21 @@ async function main() {
   await press('check-my-look-occasion-church');
   assert.match(textContent(), /Denomination/);
   assert.doesNotMatch(textContent(), /Announced colours|Your role|Assigned aso-ebi/);
+  const churchChip = pressable('check-my-look-occasion-church');
+  assert.equal((churchChip?.props.accessibilityState as { selected?: boolean })?.selected, true);
+  const churchChipStyles = (churchChip?.props.style as (state: { pressed: boolean }) => unknown)({
+    pressed: false,
+  }) as Array<Record<string, unknown>>;
+  assert.equal(churchChipStyles.some(style => style?.minHeight === 48 && style?.borderRadius === 16), true,
+    'occasion chips use 48 dp height and 16 dp radius');
+  assert.equal(churchChipStyles.some(style => style?.backgroundColor === '#101A2B'), true,
+    'selected occasion chips use the navy fill');
+  const churchLabel = screen.root.findAllByType('Text').find(node => node.children.includes('Church'));
+  assert.equal((churchLabel?.props.style as Array<Record<string, unknown>>)
+    .some(style => style?.fontSize === 15), true,
+  'occasion labels use 15 dp medium text');
+  assert.equal(screen.root.findAllByType('Icon').some(node => node.props.name === 'checkmark'), true,
+    'selected occasion is not conveyed by colour alone');
   await press('check-my-look-brief-denomination');
   assert.ok(pressable('check-my-look-brief-denomination-not-sure'));
   assert.ok(pressable('check-my-look-brief-denomination-catholic'));
@@ -150,6 +277,11 @@ async function main() {
   assert.match(textContent(), /Your role/);
   assert.match(textContent(), /Assigned aso-ebi/);
   assert.ok(pressable('check-my-look-brief-time-of-day'));
+  assert.ok(pressable('check-my-look-add-details'));
+  assert.equal(pressable('check-my-look-brief-venue'), undefined,
+    'Venue and dress code are not mixed into the required occasion details');
+  await press('check-my-look-add-details');
+  assert.equal(layoutDurations.at(-1), 200, 'Add details expands with the requested 200 ms motion');
   assert.ok(pressable('check-my-look-brief-venue'));
   assert.ok(pressable('check-my-look-brief-dress-code'));
   assert.doesNotMatch(textContent(), /Denomination/);
@@ -172,6 +304,7 @@ async function main() {
   assert.match(textContent(), /Assigned group fabric/);
   assert.match(textContent(), /Your role/);
   assert.doesNotMatch(textContent(), /Denomination/);
+  if (!pressable('check-my-look-brief-venue')) await press('check-my-look-add-details');
   assert.ok(pressable('check-my-look-brief-time-of-day'));
   await press('check-my-look-brief-occasion-role');
   assert.ok(pressable('check-my-look-brief-occasion-role-not-sure'));
@@ -220,6 +353,7 @@ async function main() {
     node.props.accessibilityLabel === 'navy blouse cut-out' && node.props.isCutout === true),
   'a stored transparent thumbnail is shown beside its picker name');
   await press('check-my-look-item-test-top');
+  assert.equal(layoutDurations.at(-1), 200, 'board selection uses the requested 200 ms transition');
   await press('check-my-look-slot-bottom');
   await press('check-my-look-item-test-bottom');
   assert.equal(pressable('co-ord-yes')?.props.accessibilityLabel, 'Wearing these as a matching set?',
@@ -228,6 +362,19 @@ async function main() {
   assert.ok(pressables.findIndex(node => node.props.testID === 'co-ord-yes') <
     pressables.findIndex(node => node.props.testID === 'check-my-look-slot-shoes'),
   'the co-ord link sits immediately after the bottom field and before optional pieces');
+  assert.equal(pressable('check-my-look-remove-top')?.props.accessibilityLabel, 'Remove Top',
+    'the board remove control uses its slot label');
+  assert.equal((pressable('check-my-look-remove-top')?.props.style as Record<string, number>).minHeight, 44,
+    'the remove control keeps its requested 44 dp hit area');
+  await press('check-my-look-remove-top');
+  const boardSummary = () => screen.root.findAllByType('Text')
+    .find(node => String(node.props.accessibilityLabel ?? '').startsWith('Selected pieces:'))?.props.accessibilityLabel;
+  assert.match(String(boardSummary()), /black trousers/,
+    'removing a top keeps the other selected piece');
+  assert.doesNotMatch(String(boardSummary()), /navy blouse/,
+    'removing a top clears it from the board summary');
+  await press('check-my-look-slot-top');
+  await press('check-my-look-item-test-top');
   await press('check-my-look-slot-headwear');
   assert.ok(pressable('check-my-look-item-test-hijab'),
     'covering items can be selected in the headwear slot');
@@ -262,6 +409,10 @@ async function main() {
   await press('check-my-look-item-test-top');
   await press('check-my-look-slot-bottom');
   await press('check-my-look-item-test-bottom');
+  await press('check-my-look-add-details');
+  assert.match(textContent(), /Upmarket restaurant · Conservative/,
+    'collapsed optional details summarize the selected venue and dress code');
+  await press('check-my-look-add-details');
   await press('check-my-look-submit');
   assert.deepEqual(lastCheckRequest, {
     selection: { itemIds: ['test-top', 'test-bottom'], occasion: 'interview' },
@@ -287,8 +438,29 @@ async function main() {
   await press('check-my-look-brief-dress-code');
   await press('check-my-look-brief-dress-code-business');
   await press('check-my-look-backdrop');
+  assert.equal(pressable('check-my-look-brief-venue'), undefined,
+    'closing the sheet collapses optional details');
+  await press('check-my-look-add-details');
   assert.equal(pressable('check-my-look-brief-venue')?.props.accessibilityLabel, 'Venue · optional: Choose');
   assert.equal(pressable('check-my-look-brief-dress-code')?.props.accessibilityLabel, 'Dress code · optional: Choose');
+  await press('check-my-look-occasion-date-select');
+  assert.equal(pressable('check-my-look-submit')?.props.disabled, true,
+    'the main action is disabled until a Date time is chosen');
+  assert.equal(screen.root.findAllByType('Pressable')
+    .filter(node => node.props.testID === 'check-my-look-occasion-date').length, 2,
+  'the two existing Date option IDs remain on the segmented options');
+  await pressLabel('Date daytime');
+  await press('check-my-look-submit');
+  assert.deepEqual(lastCheckRequest, {
+    selection: { itemIds: ['test-top', 'test-bottom'], occasion: 'date-casual' },
+    brief: { context: 'date', timeOfDay: 'daytime' },
+  }, 'Date daytime keeps the date-casual request value');
+  await pressLabel('Date evening');
+  await press('check-my-look-submit');
+  assert.deepEqual(lastCheckRequest, {
+    selection: { itemIds: ['test-top', 'test-bottom'], occasion: 'date-dressy' },
+    brief: { context: 'date', timeOfDay: 'evening' },
+  }, 'Date evening keeps the date-dressy request value');
 
   const temperatureInput = () => screen.root.findAllByType('TextInput')
     .find(node => node.props.accessibilityLabel === 'Temperature in degrees Celsius');
@@ -298,8 +470,14 @@ async function main() {
     screen.update(React.createElement(Component, { ...props, weatherTemperatureC: 19 }));
   });
   assert.equal(temperatureInput()?.props.value, '19', 'cached forecast temperature prefills the editable input');
+  assert.match(textContent(), /Current weather: 19 °C/,
+    'the forecast is also shown as a quiet hint');
   await React.act(async () => { (temperatureInput()?.props.onChangeText as (value: string) => void)('22'); });
   assert.equal(temperatureInput()?.props.value, '22', 'manual temperature edits replace the forecast value');
+  await press('check-my-look-add-details');
+  assert.match(textContent(), /22 C/,
+    'the collapsed summary tracks the manual temperature');
+  await press('check-my-look-add-details');
   await React.act(async () => {
     screen.update(React.createElement(Component, {
       ...props,
@@ -377,7 +555,7 @@ async function main() {
   await press('check-my-look-fact-test-unknown-dress-sleeveLining-field');
   await press('check-my-look-fact-test-unknown-dress-sleeveLining-not-sure');
   await press('check-my-look-submit');
-  assert.equal(checkCalls, 4, 'Not sure allows the server to ask, without fabricating garment facts');
+  assert.equal(checkCalls, 6, 'Not sure allows the server to ask, without fabricating garment facts');
   assert.deepEqual((lastCheckRequest as { garmentFacts: unknown }).garmentFacts, {
     'test-unknown-dress': { sleeveLining: 'not-sure' },
   }, 'unknown hem and back/strap facts remain absent; explicit lining uncertainty is retained');
@@ -405,6 +583,16 @@ async function main() {
   }, 'Owambe chips use the route brief fields without persistence');
   assert.equal((lastCheckRequest as { garmentFacts?: unknown }).garmentFacts, undefined,
     'church-only facts are cleared when the occasion changes');
+  await press('check-my-look-more-occasions');
+  await press('check-my-look-occasion-naming-ceremony');
+  assert.ok(pressable('check-my-look-brief-occasion-role'));
+  assert.ok(pressable('check-my-look-brief-aso-ebi-set'),
+    'naming ceremony keeps the role and assigned-set questions');
+  await press('check-my-look-occasion-traditional-event');
+  assert.equal(pressable('check-my-look-brief-occasion-role'), undefined,
+    'traditional event keeps its existing brief-field behavior');
+  assert.equal(pressable('check-my-look-brief-aso-ebi-set'), undefined);
+  assert.equal(pressable('check-my-look-brief-time-of-day'), undefined);
   await React.act(async () => { screen.unmount(); });
 
   const shortsTop = {
@@ -436,6 +624,127 @@ async function main() {
   for (const value of ['above-knee', 'at-knee', 'below-knee', 'floor-length', 'not-sure']) {
     assert.ok(pressable(`check-my-look-fact-${shortsBottom.id}-hemPosition-${value}`),
       `${value} hem choice is shown for shorts`);
+  }
+  await React.act(async () => { screen.unmount(); });
+
+  let closeCalls = 0;
+  let upgradeAfterCloseCalls = 0;
+  const limitedProps: React.ComponentProps<typeof Component> = {
+    ...props,
+    visible: true,
+    result: null,
+    error: null,
+    onClose() { closeCalls++; },
+    onUpgrade() { upgradeAfterCloseCalls++; },
+  };
+  const mountLimit = async (overrides: Partial<React.ComponentProps<typeof Component>>) => {
+    await React.act(async () => {
+      screen = renderer.create(React.createElement(Component, { ...limitedProps, ...overrides }));
+    });
+  };
+
+  await mountLimit({ freeRemaining: 0, isPremium: false });
+  assert.match(textContent(), /You’ve used today’s looks\./);
+  assert.match(textContent(), /Free includes 5 look checks a day\. Premium includes 30\./);
+  const dailyLimitCard = () => screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-daily-limit');
+  assert.equal(dailyLimitCard()?.props.accessibilityLiveRegion, 'polite',
+    'the limit card announces itself accessibly');
+  assert.ok(pressable('check-my-look-limit-upgrade'));
+  assert.equal(pressable('check-my-look-submit'), undefined);
+  const upgradeStyle = pressable('check-my-look-limit-upgrade')?.props.buttonStyle as Record<string, unknown>;
+  assert.equal(upgradeStyle.minHeight, 54);
+  assert.equal(pressable('check-my-look-limit-close')?.props.style instanceof Function, true);
+  assert.equal(textContent().includes(CHECK_LOOK_DAILY_LIMIT_MESSAGE), false,
+    'the daily-limit card uses calm explanatory copy rather than an error');
+
+  await mountLimit({ freeRemaining: 3, isPremium: false, error: CHECK_LOOK_DAILY_LIMIT_MESSAGE });
+  assert.ok(dailyLimitCard(),
+    'the server quota response shows the same daily-limit card');
+  assert.equal(pressable('check-my-look-retry'), undefined,
+    'a quota result does not offer a futile retry');
+  assert.ok(pressable('check-my-look-limit-upgrade'));
+
+  await mountLimit({ freeRemaining: 3, isPremium: false, error: 'Your look could not be checked just now. Please try again.' });
+  assert.equal(pressable('check-my-look-daily-limit'), undefined,
+    'a transient error does not masquerade as a quota limit');
+  assert.ok(pressable('check-my-look-retry'),
+    'a normal request error keeps the retry action');
+  assert.match(textContent(), /Your look could not be checked just now/);
+
+  const premiumQuota = `Your Premium plan includes ${30} look checks a day. Please try again tomorrow.`;
+  await mountLimit({ freeRemaining: 0, isPremium: true, error: premiumQuota });
+  assert.ok(dailyLimitCard());
+  assert.match(textContent(), /Premium includes 30 look checks a day/);
+  assert.equal(pressable('check-my-look-limit-upgrade'), undefined,
+    'Premium users are not offered an upgrade at their daily limit');
+
+  await mountLimit({ freeRemaining: 3, isPremium: false, error: null, allowanceLoading: true });
+  assert.match(textContent(), /allowance/i, 'the loading allowance notice remains visible');
+  assert.equal(screen.root.findAllByType('Text')
+    .filter(node => (node.props.style as Record<string, unknown> | undefined)?.fontSize === 15).length > 0, true,
+  'the neutral notice copy uses 15 dp text');
+  await mountLimit({ freeRemaining: 3, isPremium: false, error: null, membershipLoading: true });
+  assert.match(textContent(), /confirmed coordinated-set membership/i,
+    'the wardrobe membership loading state remains distinct');
+
+  Object.assign(globalThis, { __CHECK_LOOK_REDUCED_MOTION__: true });
+  const durationCount = layoutDurations.length;
+  await mountLimit({
+    freeRemaining: 3, isPremium: false, error: null, items: [shortsTop, shortsBottom],
+  });
+  await press('check-my-look-add-details');
+  await press('check-my-look-slot-top');
+  await press(`check-my-look-item-${shortsTop.id}`);
+  assert.equal(layoutDurations.length, durationCount,
+    'the details expansion and board changes do not animate when reduced motion is requested');
+
+  Object.assign(globalThis, { __CHECK_LOOK_TEST_PLATFORM__: 'ios' });
+  await mountLimit({ freeRemaining: 0, isPremium: false, error: null });
+  await press('check-my-look-limit-upgrade');
+  assert.equal(closeCalls, 1);
+  assert.equal(upgradeAfterCloseCalls, 0,
+    'iOS navigation waits for the Modal dismissal callback');
+  const iosModal = screen.root.findAllByType('Modal')[0];
+  await React.act(async () => {
+    screen.update(React.createElement(Component, { ...limitedProps, visible: false, freeRemaining: 0 }));
+  });
+  assert.equal(screen.root.findAllByType('Modal')[0]?.props.visible, false);
+  await React.act(async () => { (iosModal.props.onDismiss as () => void)(); });
+  assert.equal(upgradeAfterCloseCalls, 1,
+    'the iOS Modal dismissal triggers the upgrade navigation');
+
+  Object.assign(globalThis, { __CHECK_LOOK_TEST_PLATFORM__: 'android' });
+  await mountLimit({ freeRemaining: 0, isPremium: false, error: null });
+  await press('check-my-look-limit-upgrade');
+  assert.equal(closeCalls, 2);
+  assert.equal(upgradeAfterCloseCalls, 1,
+    'Android waits for the short sheet-dismissal delay');
+  await React.act(async () => {
+    screen.update(React.createElement(Component, { ...limitedProps, visible: false, freeRemaining: 0 }));
+    await new Promise(resolve => setTimeout(resolve, 370));
+  });
+  assert.equal(upgradeAfterCloseCalls, 2,
+    'Android navigates after the sheet has dismissed');
+  await React.act(async () => { screen.unmount(); });
+
+  const premiumResults: CheckLookDisplayResult[] = [
+    { source: 'judge', tier: 'premium', verdict: 'Works', reason: 'A polished look.', swapSuggestion: null },
+    { source: 'judge', tier: 'premium', verdict: 'Almost', reason: 'A small adjustment.', swapSuggestion: null },
+    { source: 'judge', tier: 'premium', verdict: 'Rethink', reason: 'Try a different balance.', swapSuggestion: null },
+    { source: 'judge', tier: 'premium', verdict: 'Ask', question: 'Which colour is the print?', missingFact: 'print_colours' },
+    { source: 'judge', tier: 'premium', verdict: "Can't judge", reason: 'We cannot judge this yet.' },
+    { tier: 'premium', verdict: 'Not judged', message: "Your verdict isn't available yet. We're still perfecting it." },
+  ];
+  await mountLimit({ isPremium: true, freeRemaining: 5, error: null, result: premiumResults[0] });
+  for (const result of premiumResults) {
+    await React.act(async () => {
+      screen.update(React.createElement(Component, {
+        ...limitedProps, isPremium: true, freeRemaining: 5, error: null, result,
+      }));
+    });
+    assert.ok(textContent().includes(result.verdict === 'Ask' ? 'One detail to confirm' : result.verdict),
+      `the normal result card renders ${result.verdict}`);
   }
   await React.act(async () => { screen.unmount(); });
   console.log('Check My Look free verdict privacy, transient chip payloads and server-owned quota entry passed.');

@@ -225,6 +225,17 @@ async function main() {
     assert.equal(state.announcements.includes('Saved'), true, 'success copy is announced');
     unmount(slow);
 
+    const quietBusy = await mount({
+      label: 'Upgrade',
+      stitch: false,
+      busy: true,
+    });
+    await advance(300);
+    assert.equal(button(quietBusy).props.accessibilityState.busy, true);
+    assert.equal(stitchCount(quietBusy), 0,
+      'a busy upgrade action can suppress the primary-button stitch');
+    unmount(quietBusy);
+
     let rejectAction!: (error: Error) => void;
     const errorPromise = new Promise<void>((_resolve, reject) => { rejectAction = reject; });
     let received: unknown;

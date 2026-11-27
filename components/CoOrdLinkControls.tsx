@@ -103,8 +103,8 @@ export function CoOrdLinkControls({ ownerId, items, groups, onLink, onChanged }:
 const styles = StyleSheet.create({
   container: { paddingTop: 8, paddingBottom: 4, gap: 8 },
   row: { flexDirection: 'row', gap: 8 },
-  chip: { borderWidth: 1, borderColor: Colors.border, borderRadius: 16, height: 44, minHeight: 44, paddingHorizontal: 16 },
+  chip: { borderWidth: 1, borderColor: Colors.border, borderRadius: 16, height: 48, minHeight: 48, paddingHorizontal: 16 },
   manualLink: { alignSelf: 'flex-start' },
-  manualLinkButton: { height: 38, minHeight: 38, borderRadius: 16, paddingHorizontal: 2 },
+  manualLinkButton: { height: 48, minHeight: 48, borderRadius: 16, paddingHorizontal: 2 },
   text: { color: Colors.textSecondary, fontSize: 14 },
 });

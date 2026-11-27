@@ -45,6 +45,7 @@ export interface AppButtonProps {
   size?: AppButtonSize;
   disabled?: boolean;
   busy?: boolean;
+  stitch?: boolean;
   successHoldMs?: number;
   testID?: string;
   accessibilityLabel?: string;
@@ -80,6 +81,7 @@ export function AppButton({
   size = 'regular',
   disabled = false,
   busy = false,
+  stitch = true,
   successHoldMs = UI_TOKENS.motion.successHold,
   testID,
   accessibilityLabel,
@@ -340,7 +342,7 @@ export function AppButton({
   React.useImperativeHandle(actionRef, () => ({ press: () => { void handlePress(); } }));
   const isBusy = status === 'loading' || busy;
   const isDisabled = disabled || busy || status !== 'idle';
-  const hasStitch = variant === 'primary' || variant === 'primaryOnDark';
+  const hasStitch = stitch && (variant === 'primary' || variant === 'primaryOnDark');
   const variantStyle = styles[variant];
   const isPrimaryVariant = variant === 'primary' || variant === 'primaryOnDark';
   const showDisabled = disabled && status === 'idle' && !busy;

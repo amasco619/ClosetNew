@@ -1,27 +1,36 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
+  LayoutAnimation,
   Modal,
+  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { useReducedMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
+import { UI_TOKENS } from '@/constants/uiTokens';
+import {
+  CHECK_LOOK_DAILY_LIMIT_MESSAGE,
+  CHECK_LOOK_FREE_VERDICTS_PER_DAY,
+  CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY,
+} from '@/constants/checkLookConfig';
 import { AppButton } from '@/components/AppButton';
 import CheckLookFeedback from '@/components/CheckLookFeedback';
 import { CoOrdLinkControls } from '@/components/CoOrdLinkControls';
-import { GarmentTile } from '@/components/GarmentTile';
+import { OutfitBoard, OUTFIT_BOARD_SLOTS, type OutfitBoardSelection, type OutfitBoardSlotKey } from '@/components/OutfitBoard';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { PrintColourChips } from '@/components/PrintColourChips';
 import type {
   Constraints, GarmentGroup, OccasionTag, WardrobeItem,
 } from '@/constants/types';
 import { wardrobeItemDisplayName } from '@/constants/wardrobeLabels';
-import { isTransparentGarmentImage } from '@/lib/garmentImage';
 import { isHeadwearSubtype } from '@/lib/lookCardPresentation';
 import { lookHeadingFontFamily } from '@/lib/lookHeadingTypography';
 import type { CheckLookDisplayResult, JudgeMissingFact } from '@/lib/checkLookClient';
@@ -69,8 +78,8 @@ export interface CheckMyLookSheetProps {
   onLinkCoOrd?(top: WardrobeItem, bottom: WardrobeItem): Promise<void>;
 }
 
-type SlotKey = 'dress' | 'top' | 'bottom' | 'shoes' | 'layer' | 'bag' | 'jewellery' | 'headwear';
-type LocalSelection = Record<SlotKey, string | null>;
+type SlotKey = OutfitBoardSlotKey;
+type LocalSelection = OutfitBoardSelection;
 
 const OCCASIONS: {
   value: OccasionTag;
@@ -96,6 +105,26 @@ const OCCASIONS: {
   { value: 'resort', context: 'casual', label: 'Resort' },
   { value: 'night-out', context: 'event', label: 'Night out' },
 ];
+type OccasionOption = (typeof OCCASIONS)[number] | {
+  value?: OccasionTag;
+  context: 'date';
+  label: 'Date';
+};
+const PRIMARY_OCCASIONS: OccasionOption[] = [
+  { value: 'work', context: 'work', label: 'Work' },
+  { value: 'interview', context: 'interview', label: 'Interview' },
+  { context: 'date', label: 'Date' },
+  { value: 'casual', context: 'casual', label: 'Casual' },
+  { value: 'wedding', context: 'wedding', label: 'Wedding' },
+  { value: 'event', context: 'church', label: 'Church' },
+  { value: 'traditional-event', context: 'owambe', label: 'Owambe' },
+  { value: 'event', context: 'event', label: 'Event' },
+];
+const PRIMARY_OCCASION_LABELS = new Set(PRIMARY_OCCASIONS.map(option => option.label));
+const MORE_OCCASIONS = OCCASIONS.filter(option =>
+  option.label !== 'Date · daytime' && option.label !== 'Date · evening' &&
+  !PRIMARY_OCCASION_LABELS.has(option.label),
+);
 
 const FUNERAL_COLOURS = [
   'black', 'white', 'grey', 'cream', 'beige', 'camel', 'brown', 'red', 'burgundy',
@@ -180,17 +209,6 @@ const CHECK_LOOK_COVERING_SUBTYPES = new Set([
   'headwrap', 'head-tie', 'turban', 'ichafu',
 ]);
 
-const SLOT_CONFIG: { key: SlotKey; label: string; category?: WardrobeItem['category'] }[] = [
-  { key: 'dress', label: 'Dress', category: 'dress' },
-  { key: 'top', label: 'Top', category: 'top' },
-  { key: 'bottom', label: 'Bottom', category: 'bottom' },
-  { key: 'shoes', label: 'Shoes', category: 'shoes' },
-  { key: 'layer', label: 'Layer', category: 'outerwear' },
-  { key: 'bag', label: 'Bag', category: 'bag' },
-  { key: 'jewellery', label: 'Jewellery', category: 'jewelry' },
-  { key: 'headwear', label: 'Headwear', category: 'jewelry' },
-];
-
 const EMPTY_SELECTION: LocalSelection = {
   dress: null,
   top: null,
@@ -213,10 +231,14 @@ function isHeadwear(item: WardrobeItem): boolean {
 
 export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
   const [selection, setSelection] = useState<LocalSelection>(EMPTY_SELECTION);
   const [occasion, setOccasion] = useState<OccasionTag>('casual');
   const [briefContext, setBriefContext] = useState<CheckLookBriefContext>('casual');
   const [occasionChosen, setOccasionChosen] = useState(false);
+  const [activeOccasionLabel, setActiveOccasionLabel] = useState<string | null>(null);
+  const [dateChoice, setDateChoice] = useState<'date-casual' | 'date-dressy' | null>(null);
+  const [moreOccasionsOpen, setMoreOccasionsOpen] = useState(false);
   const [denomination, setDenomination] = useState<CheckLookDenomination>();
   const [announcedColours, setAnnouncedColours] = useState<CheckLookAnnouncedColours>();
   const [funeralGroupId, setFuneralGroupId] = useState<CheckLookSetChoice>();
@@ -234,9 +256,12 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const [printColourSaveError, setPrintColourSaveError] = useState(false);
   const [lastRequest, setLastRequest] = useState<CheckLookRequest | null>(null);
   const [linkingCoOrd, setLinkingCoOrd] = useState(false);
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const upgradeAfterDismiss = useRef(false);
+  const upgradeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectedIds = useMemo(
-    () => SLOT_CONFIG.map(slot => selection[slot.key])
+    () => OUTFIT_BOARD_SLOTS.map(slot => selection[slot.key])
       .filter((id): id is string => Boolean(id) && props.items.some(item => item.id === id)),
     [selection, props.items],
   );
@@ -273,12 +298,33 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     (props.weatherTemperatureC == null ? '' : String(props.weatherTemperatureC));
   const parsedTemperature = temperatureText.trim() === '' ? undefined : Number(temperatureText);
   const validTemperature = parsedTemperature === undefined || Number.isFinite(parsedTemperature);
-  const selectionSummary = selectedItems.map(item => itemName(item)).join(', ');
-  const requiredBriefChosen = occasionChosen && (briefContext === 'church' ? denomination !== undefined
+  const requiredBriefChosen = occasionChosen && (briefContext === 'date' ? dateChoice !== null
+    : briefContext === 'church' ? denomination !== undefined
     : briefContext === 'funeral' ? announcedColours !== undefined &&
       (announcedColours.kind !== 'colours' || announcedColours.values.length > 0) && funeralGroupId !== undefined
     : ['traditional-wedding', 'owambe', 'naming-ceremony'].includes(briefContext)
       ? role !== undefined && asoEbiGroupId !== undefined : true);
+  const premiumLimitMessage =
+    `Your Premium plan includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} look checks a day. Please try again tomorrow.`;
+  const quotaError = props.isPremium
+    ? props.error === premiumLimitMessage
+    : props.error === CHECK_LOOK_DAILY_LIMIT_MESSAGE;
+  const dailyLimitReached = props.isPremium
+    ? quotaError
+    : props.freeRemaining <= 0 || quotaError;
+  const detailsSummary = [
+    venue && VENUE_OPTIONS.find(option => option.value === venue)?.label,
+    dressCode && DRESS_CODE_OPTIONS.find(option => option.value === dressCode)?.label,
+    temperatureText.trim() && `${temperatureText.trim()} C`,
+  ].filter((value): value is string => Boolean(value)).join(' · ');
+  const pinnedOccasion = MORE_OCCASIONS.find(option => option.label === activeOccasionLabel);
+  const visibleOccasions = pinnedOccasion
+    ? [...PRIMARY_OCCASIONS, pinnedOccasion]
+    : PRIMARY_OCCASIONS;
+
+  useEffect(() => () => {
+    if (upgradeTimer.current) clearTimeout(upgradeTimer.current);
+  }, []);
   const markedSets = useMemo(
     () => props.groups.filter(group =>
       group.relationshipType === 'coordinated_set' &&
@@ -310,7 +356,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const candidatesFor = (slot: SlotKey) => props.items.filter(item => {
     if (slot === 'headwear') return item.category === 'jewelry' && isHeadwear(item);
     if (slot === 'jewellery') return item.category === 'jewelry' && !isHeadwear(item);
-    return item.category === SLOT_CONFIG.find(config => config.key === slot)?.category;
+    return item.category === OUTFIT_BOARD_SLOTS.find(config => config.key === slot)?.category;
   });
 
   const toggleItem = (slot: SlotKey, item: WardrobeItem) => {
@@ -318,7 +364,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     if (next[slot] === item.id) {
       next[slot] = null;
     } else {
-      for (const config of SLOT_CONFIG) {
+      for (const config of OUTFIT_BOARD_SLOTS) {
         if (config.key !== slot && next[config.key] === item.id) next[config.key] = null;
       }
       next[slot] = item.id;
@@ -335,10 +381,12 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     ));
   };
 
-  const handleOccasion = (option: (typeof OCCASIONS)[number]) => {
-    setOccasion(option.value);
+  const handleOccasion = (option: OccasionOption) => {
+    if (option.value) setOccasion(option.value);
     setBriefContext(option.context);
     setOccasionChosen(true);
+    setActiveOccasionLabel(option.label);
+    setDateChoice(null);
     setDenomination(undefined);
     setAnnouncedColours(undefined);
     setFuneralGroupId(undefined);
@@ -358,6 +406,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     setOccasion('casual');
     setBriefContext('casual');
     setOccasionChosen(false);
+    setActiveOccasionLabel(null);
+    setDateChoice(null);
+    setMoreOccasionsOpen(false);
+    setDetailsExpanded(false);
     setDenomination(undefined);
     setAnnouncedColours(undefined);
     setFuneralGroupId(undefined);
@@ -371,6 +423,44 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     setPrintColourAnswers({});
     setLastRequest(null);
     props.onClose();
+  };
+
+  const chooseDateTime = (value: 'date-casual' | 'date-dressy') => {
+    setDateChoice(value);
+    setOccasion(value);
+    setTimeOfDay(value === 'date-casual' ? 'daytime' : 'evening');
+    setLastRequest(null);
+    props.onClearResult();
+  };
+
+  const toggleDetails = () => {
+    if (!reduceMotion) {
+      LayoutAnimation.configureNext({
+        duration: 200,
+        create: { type: 'easeInEaseOut', property: 'opacity' },
+        update: { type: 'easeInEaseOut', property: 'scaleY' },
+        delete: { type: 'easeInEaseOut', property: 'opacity' },
+      });
+    }
+    setDetailsExpanded(value => !value);
+  };
+
+  const requestUpgrade = () => {
+    upgradeAfterDismiss.current = true;
+    handleClose();
+    if (Platform.OS === 'ios') return;
+    if (upgradeTimer.current) clearTimeout(upgradeTimer.current);
+    upgradeTimer.current = setTimeout(() => {
+      upgradeTimer.current = null;
+      upgradeAfterDismiss.current = false;
+      props.onUpgrade();
+    }, 350);
+  };
+
+  const handleModalDismiss = () => {
+    if (Platform.OS !== 'ios' || !upgradeAfterDismiss.current) return;
+    upgradeAfterDismiss.current = false;
+    props.onUpgrade();
   };
 
   const handleTemperature = (value: string) => {
@@ -447,7 +537,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   };
   const submit = () => {
     if (!hasBaseLook || props.membershipLoading || props.membershipUnavailable ||
-        props.checking || !validTemperature || !requiredBriefChosen) return;
+        props.checking || dailyLimitReached || !validTemperature || !requiredBriefChosen) return;
     Keyboard.dismiss();
     const request = currentRequest();
     setLastRequest(request);
@@ -455,7 +545,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   };
 
   const checkDisabled = linkingCoOrd || props.membershipLoading || props.membershipUnavailable ||
-    props.allowanceLoading || props.checking ||
+    props.allowanceLoading || props.checking || dailyLimitReached ||
     !hasBaseLook || !validTemperature || !requiredBriefChosen;
   const renderChoiceField = (
     id: string,
@@ -633,7 +723,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
         </View>
       );
     }
-    if (TIME_OF_DAY_CONTEXTS.has(briefContext)) {
+    if (TIME_OF_DAY_CONTEXTS.has(briefContext) && briefContext !== 'date') {
       return renderChoiceField(
         'time-of-day', 'Time of day', timeOfDay, TIME_OF_DAY_OPTIONS,
         value => setTimeOfDay(value as CheckLookTimeOfDay),
@@ -946,6 +1036,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
         presentationStyle="overFullScreen"
         animationType="slide"
         onRequestClose={handleClose}
+        onDismiss={handleModalDismiss}
       >
         <View style={styles.stage}>
           <Pressable
@@ -955,18 +1046,21 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
             style={styles.scrim}
             onPress={handleClose}
           />
-          <View
+          <KeyboardAvoidingView
             testID="check-my-look-sheet"
             accessibilityViewIsModal
+            behavior="padding"
+            keyboardVerticalOffset={0}
             style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 18) + 12 }]}
           >
             <View style={styles.handle} />
             <View style={styles.header}>
               <View style={styles.headerCopy}>
-                <Text accessibilityRole="header" style={[styles.title, { fontFamily: lookHeadingFontFamily(27) }]}>Check my look</Text>
+                <Text accessibilityRole="header" style={[styles.title, { fontFamily: lookHeadingFontFamily(28) }]}>Check my look</Text>
                 <Text style={styles.intro}>A considered combination, from your wardrobe.</Text>
               </View>
               <Pressable
+                testID="check-my-look-modal-close"
                 accessibilityRole="button"
                 accessibilityLabel="Close Check My Look"
                 hitSlop={12}
@@ -977,164 +1071,198 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               </Pressable>
             </View>
 
-            <ScrollView
+            <KeyboardAwareScrollViewCompat
+              testID="check-my-look-scroll"
+              style={styles.scroll}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.content}
             >
-              <Text style={styles.sectionTitle}>Build your look</Text>
-              <Text style={styles.helper}>Choose one dress, or a top and bottom. Everything stays yours.</Text>
-
-              {SLOT_CONFIG.map(slot => {
-                const selectedId = selection[slot.key];
-                const selectedItem = selectedId ? props.items.find(item => item.id === selectedId) : undefined;
-                const expanded = activeSlot === slot.key;
-                const candidates = candidatesFor(slot.key);
-                const requiredSlot = slot.key === 'dress' || slot.key === 'top' || slot.key === 'bottom';
-                return (
-                  <View key={slot.key} style={styles.slotBlock}>
-                    <View style={styles.slotHeader}>
-                      <Text style={styles.slotLabel}>{slot.label}{requiredSlot ? '' : ' · optional'}</Text>
-                      {selectedItem ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`Remove ${itemName(selectedItem)} from ${slot.label.toLowerCase()}`}
-                          onPress={() => toggleItem(slot.key, selectedItem)}
-                          style={styles.removeButton}
-                        >
-                          <Text style={styles.removeText}>Remove</Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                    <Pressable
-                      testID={`check-my-look-slot-${slot.key}`}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${slot.label}: ${selectedItem ? itemName(selectedItem) : 'Choose from wardrobe'}`}
-                      accessibilityState={{ expanded }}
-                      onPress={() => setActiveSlot(expanded ? null : slot.key)}
-                      style={({ pressed }) => [styles.slotPicker, expanded && styles.slotPickerActive, pressed && styles.pressed]}
-                    >
-                      <Text numberOfLines={1} style={selectedItem ? styles.slotValue : styles.slotPlaceholder}>
-                        {selectedItem ? itemName(selectedItem) : 'Choose a piece'}
-                      </Text>
-                      <Text style={styles.slotChevron}>{expanded ? '−' : '+'}</Text>
-                    </Pressable>
-                    {expanded && (
-                      <View style={styles.candidateList}>
-                        {candidates.length ? candidates.map(item => {
-                          const selected = selectedId === item.id;
-                          return (
-                            <Pressable
-                              key={item.id}
-                              testID={`check-my-look-item-${item.id}`}
-                              accessibilityRole="button"
-                              accessibilityLabel={`${itemName(item)}${selected ? ', selected' : ''}`}
-                              accessibilityState={{ selected }}
-                              onPress={() => toggleItem(slot.key, item)}
-                              style={({ pressed }) => [
-                                styles.candidate,
-                                selected && styles.candidateSelected,
-                                pressed && styles.pressed,
-                              ]}
-                            >
-                              <View style={[styles.selectionDot, selected && styles.selectionDotSelected]}>
-                                {selected && <View style={styles.selectionDotInner} />}
-                              </View>
-                              {isTransparentGarmentImage(item.photoUri) && (
-                                <GarmentTile
-                                  uri={item.photoUri}
-                                  colorFamily={item.colorFamily}
-                                  variant="list"
-                                  accessibilityLabel={`${itemName(item)} cut-out`}
-                                  isCutout
-                                  style={styles.candidateThumbnail}
-                                />
-                              )}
-                              <Text numberOfLines={1} style={styles.candidateName}>{itemName(item)}</Text>
-                            </Pressable>
-                          );
-                        }) : (
-                          <Text style={styles.emptySlot}>
-                            {slot.key === 'headwear'
-                              ? 'No headwear in your wardrobe yet.'
-                              : `No ${slot.label.toLowerCase()} pieces in your wardrobe yet.`}
-                          </Text>
-                        )}
-                      </View>
-                    )}
-                    {slot.key === 'bottom' && renderCoOrdControls()}
-                  </View>
-                );
-              })}
-
-              <View style={styles.divider} />
               <Text style={styles.sectionTitle}>Where are you wearing it?</Text>
               <View style={styles.occasionGrid}>
-                {OCCASIONS.map(option => {
+                {visibleOccasions.map(option => {
+                  const selected = activeOccasionLabel === option.label;
                   return (
                     <Pressable
-                      key={`${option.value}-${option.context}`}
-                      testID={`check-my-look-occasion-${option.context}`}
+                      key={option.label}
+                      testID={option.context === 'date'
+                        ? 'check-my-look-occasion-date-select'
+                        : `check-my-look-occasion-${option.context}`}
                       accessibilityRole="button"
-                      accessibilityState={{
-                        selected: occasionChosen && occasion === option.value && briefContext === option.context,
-                      }}
+                      accessibilityState={{ selected }}
                       onPress={() => handleOccasion(option)}
-                      style={[
+                      style={({ pressed }) => [
                         styles.occasionChip,
-                        occasionChosen && occasion === option.value && briefContext === option.context &&
-                          styles.occasionChipSelected,
+                        selected && styles.occasionChipSelected,
+                        pressed && styles.pressed,
                       ]}
                     >
+                      {selected && <Ionicons name="checkmark" size={16} color={UI_TOKENS.color.ivory} />}
                       <Text style={[
                         styles.occasionText,
-                        occasionChosen && occasion === option.value && briefContext === option.context &&
-                          styles.occasionTextSelected,
+                        selected && styles.occasionTextSelected,
                       ]}>{option.label}</Text>
                     </Pressable>
                   );
                 })}
               </View>
+              {briefContext === 'date' && occasionChosen && (
+                <View testID="check-my-look-date-time" style={styles.dateSegments}>
+                  {[
+                    { value: 'date-casual' as const, label: 'Daytime' },
+                    { value: 'date-dressy' as const, label: 'Evening' },
+                  ].map(option => (
+                    <Pressable
+                      key={option.value}
+                      testID="check-my-look-occasion-date"
+                      accessibilityRole="button"
+                      accessibilityLabel={`Date ${option.label.toLowerCase()}`}
+                      accessibilityState={{ selected: dateChoice === option.value }}
+                      onPress={() => chooseDateTime(option.value)}
+                      style={[
+                        styles.dateSegment,
+                        dateChoice === option.value && styles.dateSegmentSelected,
+                      ]}
+                    >
+                      {dateChoice === option.value && (
+                        <Ionicons name="checkmark" size={15} color={UI_TOKENS.color.ivory} />
+                      )}
+                      <Text style={[
+                        styles.dateSegmentText,
+                        dateChoice === option.value && styles.dateSegmentTextSelected,
+                      ]}>{option.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              {briefContext === 'date' && occasionChosen && !dateChoice && (
+                <Text style={styles.dateHelper}>Choose daytime or evening</Text>
+              )}
+              <Pressable
+                testID="check-my-look-more-occasions"
+                accessibilityRole="button"
+                accessibilityState={{ expanded: moreOccasionsOpen }}
+                onPress={() => setMoreOccasionsOpen(open => !open)}
+                style={({ pressed }) => [styles.moreOccasions, pressed && styles.pressed]}
+              >
+                <Text style={styles.moreOccasionsText}>More occasions</Text>
+                <Ionicons
+                  name={moreOccasionsOpen ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color={UI_TOKENS.color.bronze}
+                />
+              </Pressable>
+              {moreOccasionsOpen && (
+                <View testID="check-my-look-more-occasion-options" style={styles.occasionGrid}>
+                  {MORE_OCCASIONS.filter(option => option.label !== pinnedOccasion?.label).map(option => {
+                    const selected = activeOccasionLabel === option.label;
+                    return (
+                      <Pressable
+                        key={option.label}
+                        testID={`check-my-look-occasion-${option.context}`}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() => handleOccasion(option)}
+                        style={({ pressed }) => [
+                          styles.occasionChip,
+                          selected && styles.occasionChipSelected,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        {selected && <Ionicons name="checkmark" size={16} color={UI_TOKENS.color.ivory} />}
+                        <Text style={[styles.occasionText, selected && styles.occasionTextSelected]}>
+                          {option.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
               {renderedBriefFields()}
-              <View style={styles.briefBlock}>
-                {renderChoiceField(
-                  'venue', 'Venue · optional', venue, VENUE_OPTIONS,
-                  value => setVenue(value as CheckLookVenue),
-                )}
-                {renderChoiceField(
-                  'dress-code', 'Dress code · optional', dressCode, DRESS_CODE_OPTIONS,
-                  value => setDressCode(value as CheckLookDressCode),
-                )}
-              </View>
               {renderedChurchFacts()}
-
-              <View style={styles.weatherRow}>
-                <View style={styles.weatherCopy}>
-                  <Text style={styles.slotLabel}>Temperature</Text>
-                  <Text style={styles.helper}>Optional · enter it manually</Text>
-                </View>
-                <View style={styles.temperatureField}>
-                  <TextInput
-                    accessibilityLabel="Temperature in degrees Celsius"
-                    accessibilityHint="Optional manual temperature"
-                    keyboardType="numbers-and-punctuation"
-                    value={temperatureText}
-                    onChangeText={handleTemperature}
-                    placeholder="e.g. 18"
-                    placeholderTextColor={Colors.textLight}
-                    maxLength={5}
-                    returnKeyType="done"
-                    onSubmitEditing={Keyboard.dismiss}
-                    style={styles.temperatureInput}
+              <View style={styles.addDetailsSection}>
+                <Pressable
+                  testID="check-my-look-add-details"
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: detailsExpanded }}
+                  onPress={toggleDetails}
+                  style={({ pressed }) => [styles.addDetailsRow, pressed && styles.pressed]}
+                >
+                  <View style={styles.addDetailsCopy}>
+                    <Text style={styles.addDetailsTitle}>Add details</Text>
+                    <Text style={styles.optionalTag}>optional</Text>
+                  </View>
+                  <Text numberOfLines={1} style={styles.detailsSummary}>{detailsSummary}</Text>
+                  <Ionicons
+                    name={detailsExpanded ? 'chevron-up' : 'chevron-down'}
+                    size={18}
+                    color={UI_TOKENS.color.muted}
                   />
-                  <Text style={styles.degree}>°C</Text>
-                </View>
+                </Pressable>
+                {detailsExpanded && (
+                  <View testID="check-my-look-details-content" style={styles.detailsContent}>
+                    {renderChoiceField(
+                      'venue', 'Venue · optional', venue, VENUE_OPTIONS,
+                      value => setVenue(value as CheckLookVenue),
+                    )}
+                    {renderChoiceField(
+                      'dress-code', 'Dress code · optional', dressCode, DRESS_CODE_OPTIONS,
+                      value => setDressCode(value as CheckLookDressCode),
+                    )}
+                    <View style={styles.weatherRow}>
+                      <View style={styles.weatherCopy}>
+                        <Text style={styles.slotLabel}>Temperature</Text>
+                        <Text style={styles.helper}>Optional · enter it manually</Text>
+                        {props.weatherTemperatureC != null && (
+                          <Text style={styles.weatherHint}>
+                            Current weather: {props.weatherTemperatureC} °C
+                          </Text>
+                        )}
+                      </View>
+                      <View style={styles.temperatureField}>
+                        <TextInput
+                          testID="check-my-look-temperature"
+                          accessibilityLabel="Temperature in degrees Celsius"
+                          accessibilityHint="Optional manual temperature"
+                          keyboardType="numbers-and-punctuation"
+                          value={temperatureText}
+                          onChangeText={handleTemperature}
+                          placeholder="e.g. 18"
+                          placeholderTextColor={Colors.textLight}
+                          maxLength={5}
+                          returnKeyType="done"
+                          onSubmitEditing={Keyboard.dismiss}
+                          style={styles.temperatureInput}
+                        />
+                        <Text style={styles.degree}>°C</Text>
+                      </View>
+                    </View>
+                  </View>
+                )}
               </View>
 
+              {!validTemperature && <Text style={styles.validationNote}>Enter a valid temperature in °C.</Text>}
+
+              <View style={styles.boardHeading}>
+                <Text style={styles.sectionTitle}>Build your look</Text>
+                <Text style={styles.helper}>Choose one dress, or a top and bottom. Everything stays yours.</Text>
+              </View>
+              <OutfitBoard
+                mode="edit"
+                items={props.items}
+                selection={selection}
+                activeSlot={activeSlot}
+                candidatesFor={candidatesFor}
+                onToggleSlot={slot => {
+                  setActiveSlot(activeSlot === slot ? null : slot);
+                }}
+                onToggleItem={toggleItem}
+                onRemove={toggleItem}
+                coOrdControls={renderCoOrdControls()}
+              />
               {!hasBaseLook && (
                 <Text style={styles.validationNote}>Choose a dress, or both a top and bottom, to continue.</Text>
               )}
-              {!validTemperature && <Text style={styles.validationNote}>Enter a valid temperature in °C.</Text>}
 
               {props.membershipLoading && (
                 <View accessibilityLiveRegion="polite" style={styles.notice}>
@@ -1146,19 +1274,16 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   <Text style={styles.noticeText}>
                     Confirmed set membership could not be checked. Retry before reviewing this look.
                   </Text>
-                  <Pressable
+                  <AppButton
                     testID="check-my-look-membership-retry"
-                    accessibilityRole="button"
                     accessibilityLabel="Retry set membership check"
-                    accessibilityState={{ disabled: props.membershipLoading, busy: props.membershipLoading }}
-                    disabled={props.membershipLoading}
+                    label={props.membershipLoading ? 'Checking…' : 'Try again'}
                     onPress={props.onRetryMembership}
-                    style={styles.retryButton}
-                  >
-                    <Text style={styles.retryText}>
-                      {props.membershipLoading ? 'Checking…' : 'Try again'}
-                    </Text>
-                  </Pressable>
+                    disabled={props.membershipLoading}
+                    variant="text"
+                    size="compact"
+                    buttonStyle={styles.retryButton}
+                  />
                 </View>
               )}
               {props.allowanceLoading && (
@@ -1167,13 +1292,18 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 </View>
               )}
 
-              {props.error && (
+              {props.error && !quotaError && (
                 <View testID="check-my-look-error" accessibilityLiveRegion="polite" style={styles.notice}>
                   <Text style={styles.noticeText}>{props.error}</Text>
-                  <Pressable testID="check-my-look-retry" accessibilityRole="button"
-                    disabled={checkDisabled} onPress={submit} style={styles.retryButton}>
-                    <Text style={styles.retryText}>Try again</Text>
-                  </Pressable>
+                  <AppButton
+                    testID="check-my-look-retry"
+                    label="Try again"
+                    onPress={submit}
+                    disabled={checkDisabled}
+                    variant="text"
+                    size="compact"
+                    buttonStyle={styles.retryButton}
+                  />
                 </View>
               )}
               {props.result && (props.result.tier === 'free' || props.isPremium) && (
@@ -1236,32 +1366,60 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 </View>
               )}
 
-              <AppButton
-                testID="check-my-look-submit"
-                accessibilityLabel="Check this look"
-                label="Check this look"
-                loadingLabel="Checking…"
-                disabled={checkDisabled}
-                busy={props.checking}
-                onPress={submit}
-                successHoldMs={0}
-                variant="primary"
-                buttonStyle={styles.primaryButton}
-              />
-              {(
-                <Text style={styles.remainingCount}>
-                  {props.isPremium
-                    ? 'Premium includes 30 look checks a day'
-                    : 'Free includes 5 look checks a day'}
-                </Text>
+            </KeyboardAwareScrollViewCompat>
+            <View testID="check-my-look-sticky-bar" style={styles.stickyBar}>
+              {dailyLimitReached ? (
+                <View testID="check-my-look-daily-limit" accessibilityLiveRegion="polite" style={styles.dailyLimitCard}>
+                    <Text style={[styles.limitTitle, { fontFamily: lookHeadingFontFamily(28) }]}>
+                      You’ve used today’s looks.
+                  </Text>
+                  <Text style={styles.limitBody}>
+                    {props.isPremium
+                      ? `Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} look checks a day. Your checks reset tomorrow.`
+                      : `Free includes ${CHECK_LOOK_FREE_VERDICTS_PER_DAY} look checks a day. Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY}. Your checks reset tomorrow.`}
+                  </Text>
+                  {!props.isPremium && (
+                    <AppButton
+                      testID="check-my-look-limit-upgrade"
+                      label="Upgrade to Premium"
+                      onPress={requestUpgrade}
+                      variant="primary"
+                      stitch={false}
+                      buttonStyle={styles.primaryButton}
+                    />
+                  )}
+                  <Pressable
+                    testID="check-my-look-limit-close"
+                    accessibilityRole="button"
+                    onPress={handleClose}
+                    style={({ pressed }) => [styles.limitClose, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.limitCloseText}>Close</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <>
+                  <AppButton
+                    testID="check-my-look-submit"
+                    accessibilityLabel="Check this look"
+                    label="Check this look"
+                    loadingLabel="Checking…"
+                    disabled={checkDisabled}
+                    busy={props.checking}
+                    onPress={submit}
+                    successHoldMs={0}
+                    variant="primary"
+                    buttonStyle={styles.primaryButton}
+                  />
+                  <Text style={styles.remainingCount}>
+                    {props.isPremium
+                      ? `Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} look checks a day`
+                      : `Free includes ${CHECK_LOOK_FREE_VERDICTS_PER_DAY} look checks a day`}
+                  </Text>
+                </>
               )}
-              {!!selectionSummary && (
-                <Text accessibilityLabel={`Selected pieces: ${selectionSummary}`} style={styles.selectionSummary}>
-                  Your selection · {selectionSummary}
-                </Text>
-              )}
-            </ScrollView>
-          </View>
+            </View>
+          </KeyboardAvoidingView>
         </View>
       </Modal>
     </>
@@ -1306,137 +1464,136 @@ const styles = StyleSheet.create({
   stage: { flex: 1, justifyContent: 'flex-end' },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: Colors.overlay },
   sheet: {
+    height: '94%',
     maxHeight: '94%',
+    flexShrink: 1,
     paddingTop: 10,
     paddingHorizontal: 22,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    backgroundColor: Colors.background,
+    backgroundColor: UI_TOKENS.color.ivory,
     shadowColor: Colors.primary,
     shadowOpacity: 0.15,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: -4 },
     elevation: 14,
   },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: Colors.border, marginBottom: 16 },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: UI_TOKENS.color.border, marginBottom: 16 },
   header: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 18 },
   headerCopy: { flex: 1 },
-  title: { color: Colors.primary, fontSize: 27, lineHeight: 33 },
-  intro: { marginTop: 3, color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
-  closeButton: { minHeight: 42, justifyContent: 'center', paddingLeft: 14 },
-  closeText: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 13 },
-  content: { paddingBottom: 12 },
-  sectionTitle: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 15, marginBottom: 4 },
-  helper: { color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
-  slotBlock: { marginTop: 13 },
-  slotHeader: { minHeight: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  slotLabel: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-  removeButton: { paddingHorizontal: 7, paddingVertical: 3 },
-  removeText: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 12 },
-  slotPicker: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 14,
-    backgroundColor: Colors.cardBackground,
+  title: { color: UI_TOKENS.color.ink, fontSize: 28, lineHeight: 34 },
+  intro: { marginTop: 3, color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13, lineHeight: 19 },
+  closeButton: { minHeight: 48, justifyContent: 'center', paddingLeft: 14 },
+  closeText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 13 },
+  scroll: { flex: 1, flexShrink: 1 },
+  content: { paddingBottom: 18 },
+  sectionTitle: { color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 15, marginBottom: 4 },
+  helper: { color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13, lineHeight: 19 },
+  boardHeading: { marginTop: 22, marginBottom: 3 },
+  occasionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  occasionChip: {
+    minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    paddingHorizontal: 13, borderWidth: 1, borderColor: UI_TOKENS.color.border,
+    borderRadius: 16, backgroundColor: UI_TOKENS.color.ivory,
   },
-  slotPickerActive: { borderColor: Colors.secondary },
-  slotValue: { flex: 1, color: Colors.primary, fontFamily: 'Inter_500Medium', fontSize: 13 },
-  slotPlaceholder: { flex: 1, color: Colors.textLight, fontFamily: 'Inter_400Regular', fontSize: 13 },
-  slotChevron: { color: Colors.secondary, fontSize: 20, marginLeft: 12 },
-  candidateList: { marginTop: 6, padding: 5, borderRadius: 14, backgroundColor: Colors.garmentStudioTop },
-  candidate: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 9, borderRadius: 10 },
-  candidateSelected: { backgroundColor: Colors.cardBackground },
-  selectionDot: {
-    width: 17,
-    height: 17,
-    borderRadius: 9,
-    borderWidth: 1.5,
-    borderColor: Colors.textLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
+  occasionChipSelected: { borderColor: UI_TOKENS.color.navy, backgroundColor: UI_TOKENS.color.navy },
+  occasionText: { color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 15 },
+  occasionTextSelected: { color: UI_TOKENS.color.ivory },
+  dateSegments: {
+    flexDirection: 'row', gap: 6, marginTop: 8, padding: 4,
+    borderWidth: 1, borderColor: UI_TOKENS.color.border, borderRadius: 16,
+    backgroundColor: UI_TOKENS.color.sand,
   },
-  selectionDotSelected: { borderColor: Colors.sage },
-  selectionDotInner: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.sage },
-  candidateName: { flex: 1, color: Colors.primary, fontFamily: 'Inter_400Regular', fontSize: 13 },
-  candidateThumbnail: { width: 34, height: 34, marginRight: 9, borderRadius: 9 },
-  emptySlot: { paddingHorizontal: 10, paddingVertical: 12, color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12 },
-  divider: { height: 1, backgroundColor: Colors.border, marginTop: 22, marginBottom: 18 },
-  occasionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  occasionChip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: Colors.border, borderRadius: 18, backgroundColor: Colors.cardBackground },
-  occasionChipSelected: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  occasionText: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 12 },
-  occasionTextSelected: { color: Colors.textOnDark },
+  dateSegment: {
+    minHeight: 48, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 6, borderRadius: 12, backgroundColor: UI_TOKENS.color.ivory,
+  },
+  dateSegmentSelected: { backgroundColor: UI_TOKENS.color.navy },
+  dateSegmentText: { color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 15 },
+  dateSegmentTextSelected: { color: UI_TOKENS.color.ivory },
+  dateHelper: { marginTop: 5, color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13 },
+  moreOccasions: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', paddingHorizontal: 4 },
+  moreOccasionsText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 14 },
   briefBlock: { marginTop: 8, gap: 8 },
   factQuestion: {
     gap: 9,
     paddingVertical: 9,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
+    borderTopColor: UI_TOKENS.color.border,
   },
   briefField: {
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: UI_TOKENS.color.border,
     borderRadius: 14,
-    backgroundColor: Colors.cardBackground,
+    backgroundColor: UI_TOKENS.color.ivory,
     overflow: 'hidden',
   },
   briefFieldHeader: {
-    minHeight: 45,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 13,
     gap: 12,
   },
-  briefFieldLabel: { color: Colors.primary, fontFamily: 'Inter_500Medium', fontSize: 12 },
+  briefFieldLabel: { color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 13 },
   briefFieldValue: {
     flexShrink: 1,
-    color: Colors.textSecondary,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 12,
+    color: UI_TOKENS.color.muted,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 13,
     textAlign: 'right',
   },
   briefChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, padding: 10, paddingTop: 0 },
   briefChip: {
-    minHeight: 34,
+    minHeight: 48,
     justifyContent: 'center',
-    paddingHorizontal: 11,
+    paddingHorizontal: 13,
     borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 17,
-    backgroundColor: Colors.background,
+    borderColor: UI_TOKENS.color.border,
+    borderRadius: 16,
+    backgroundColor: UI_TOKENS.color.ivory,
   },
   briefChipDisabled: { opacity: 0.45 },
-  briefChipSelected: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  briefChipText: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 11 },
-  briefChipTextSelected: { color: Colors.textOnDark },
-  briefHelper: { paddingHorizontal: 3, color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 11 },
-  weatherRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 19, marginBottom: 14 },
-  weatherCopy: { flex: 1 },
+  briefChipSelected: { borderColor: UI_TOKENS.color.navy, backgroundColor: UI_TOKENS.color.navy },
+  briefChipText: { color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 13 },
+  briefChipTextSelected: { color: UI_TOKENS.color.ivory },
+  briefHelper: { paddingHorizontal: 3, color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13 },
+  addDetailsSection: { marginTop: 12, borderWidth: 1, borderColor: UI_TOKENS.color.border, borderRadius: 16, backgroundColor: UI_TOKENS.color.ivory, overflow: 'hidden' },
+  addDetailsRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
+  addDetailsCopy: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  addDetailsTitle: { color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 14 },
+  optionalTag: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13 },
+  detailsSummary: { flex: 1, color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13, textAlign: 'right' },
+  detailsContent: { gap: 8, paddingHorizontal: 10, paddingBottom: 10 },
+  weatherRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, marginBottom: 4, gap: 10 },
+  weatherCopy: { flex: 1, gap: 2 },
+  slotLabel: { color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 13 },
+  weatherHint: { color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13 },
   temperatureField: {
     width: 94,
-    height: 44,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 11,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: UI_TOKENS.color.border,
     borderRadius: 13,
-    backgroundColor: Colors.cardBackground,
+    backgroundColor: UI_TOKENS.color.ivory,
   },
-  temperatureInput: { flex: 1, padding: 0, color: Colors.primary, fontFamily: 'Inter_500Medium', fontSize: 15, textAlign: 'right' },
-  degree: { marginLeft: 4, color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 13 },
-  validationNote: { marginBottom: 10, color: Colors.warning, fontFamily: 'Inter_500Medium', fontSize: 12, lineHeight: 18 },
-  notice: { padding: 12, marginBottom: 12, borderRadius: 13, backgroundColor: Colors.garmentStudioTop },
-  noticeText: { color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
-  retryButton: { alignSelf: 'flex-start', minHeight: 38, justifyContent: 'center', paddingHorizontal: 4 },
-  retryText: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  temperatureInput: { flex: 1, padding: 0, color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 15, textAlign: 'right' },
+  degree: { marginLeft: 4, color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13 },
+  validationNote: { marginTop: 10, marginBottom: 10, color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 13, lineHeight: 19 },
+  notice: { padding: 12, marginTop: 12, marginBottom: 4, borderRadius: 13, borderWidth: 1, borderColor: UI_TOKENS.color.border, backgroundColor: UI_TOKENS.color.sand },
+  noticeText: { color: UI_TOKENS.color.body, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, lineHeight: 22 },
+  retryButton: { alignSelf: 'flex-start', height: 48, minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 },
+  retryText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 13 },
+  stickyBar: { paddingTop: 10, borderTopWidth: 1, borderTopColor: UI_TOKENS.color.border, backgroundColor: UI_TOKENS.color.ivory },
+  dailyLimitCard: { gap: 10, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: UI_TOKENS.color.border, backgroundColor: UI_TOKENS.color.sand },
+  limitTitle: { color: UI_TOKENS.color.ink, fontSize: 28, lineHeight: 34 },
+  limitBody: { color: UI_TOKENS.color.body, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, lineHeight: 22 },
+  limitClose: { minHeight: 48, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', paddingHorizontal: 16 },
+  limitCloseText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 14 },
   resultCard: { padding: 16, marginTop: 3, marginBottom: 15, borderRadius: 18, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.cardBackground },
   resultEyebrow: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' },
   verdict: { marginTop: 4, marginBottom: 8, fontSize: 29, lineHeight: 35 },
@@ -1445,9 +1602,6 @@ const styles = StyleSheet.create({
   resultSectionTitle: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 13, marginBottom: 4 },
   resultLine: { color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 19 },
   primaryButton: { width: '100%', minHeight: 54, height: 54, paddingHorizontal: 18, borderRadius: 16 },
-  remainingCount: { marginTop: 10, textAlign: 'center', color: Colors.textLight, fontFamily: 'Inter_400Regular', fontSize: 11 },
-  secondaryUpgrade: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 14 },
-  secondaryUpgradeText: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 12 },
-  selectionSummary: { marginTop: 13, color: Colors.textLight, fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16 },
+  remainingCount: { marginTop: 8, textAlign: 'center', color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13 },
   pressed: { opacity: 0.82 },
 });

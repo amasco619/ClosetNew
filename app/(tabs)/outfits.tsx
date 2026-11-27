@@ -29,7 +29,10 @@ import { wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrob
 import { usesConfirmedCoordinatedSet } from '../../lib/stylingRelationships';
 import { filterLastAddedSuggestions } from '../../lib/lastAddedSuggestions';
 import { createGarmentGroup, getGarmentGroups } from '@/lib/database';
-import { CHECK_LOOK_FREE_VERDICTS_PER_DAY } from '../../constants/checkLookConfig';
+import {
+  CHECK_LOOK_DAILY_LIMIT_MESSAGE,
+  CHECK_LOOK_FREE_VERDICTS_PER_DAY,
+} from '../../constants/checkLookConfig';
 import { consumeCheckLookAllowance } from '../../lib/checkLookAllowance';
 import {
   evaluateCheckLook, getCheckLookLocalPreflightReason,
@@ -507,9 +510,7 @@ export default function OutfitsScreen() {
         if (checkLookVisibleRef.current && checkLookOwnerRef.current === authenticatedUserId) {
           setCheckLookFreeRemaining(allowance.remaining);
         }
-        if (!allowance.allowed) throw new CheckLookClientError(
-          'Your Free plan includes 5 look checks a day. Please try again tomorrow.',
-        );
+        if (!allowance.allowed) throw new CheckLookClientError(CHECK_LOOK_DAILY_LIMIT_MESSAGE);
       }
       return withCheckLookContextCopy(result, brief.context);
     },
