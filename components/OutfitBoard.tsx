@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
 import {
   LayoutAnimation,
@@ -36,6 +36,10 @@ export const OUTFIT_BOARD_SLOTS: {
   { key: 'headwear', label: 'Headwear', icon: 'sunny-outline', category: 'jewelry', optional: true },
 ];
 
+const CANDIDATE_ROW_HEIGHT = 48;
+const CANDIDATE_LIST_HEIGHT = CANDIDATE_ROW_HEIGHT * 5.5;
+const CANDIDATE_WINDOW_BUFFER = 2;
+
 interface OutfitBoardProps {
   mode: 'edit' | 'view';
   items: readonly WardrobeItem[];
@@ -64,6 +68,12 @@ export function OutfitBoard({
   coOrdControls,
 }: OutfitBoardProps) {
   const reduceMotion = useReducedMotion();
+  const [candidateScrollPosition, setCandidateScrollPosition] = useState<{
+    slot: OutfitBoardSlotKey | null;
+    offset: number;
+  }>({ slot: null, offset: 0 });
+  const candidateScrollOffset = candidateScrollPosition.slot === activeSlot
+    ? candidateScrollPosition.offset : 0;
   const animateBoardChange = () => {
     if (!reduceMotion) {
       LayoutAnimation.configureNext({
@@ -87,6 +97,18 @@ export function OutfitBoard({
     const selected = itemFor(slot.key);
     const expanded = activeSlot === slot.key;
     const candidates = candidatesFor?.(slot.key) ?? [];
+    const candidateListOverflows = candidates.length * CANDIDATE_ROW_HEIGHT > CANDIDATE_LIST_HEIGHT;
+    const visibleStart = candidateListOverflows
+      ? Math.max(0, Math.floor(candidateScrollOffset / CANDIDATE_ROW_HEIGHT) - CANDIDATE_WINDOW_BUFFER)
+      : 0;
+    const visibleEnd = candidateListOverflows
+      ? Math.min(
+        candidates.length,
+        Math.ceil((candidateScrollOffset + CANDIDATE_LIST_HEIGHT) / CANDIDATE_ROW_HEIGHT) +
+          CANDIDATE_WINDOW_BUFFER,
+      )
+      : candidates.length;
+    const visibleCandidates = candidates.slice(visibleStart, visibleEnd);
     const tileStyle = [
       styles.slotTile,
       compact ? styles.optionalTile : styles.baseTile,
@@ -157,48 +179,89 @@ export function OutfitBoard({
         )}
         {expanded && mode === 'edit' && (
           <View style={styles.candidateList}>
-            {candidates.length ? candidates.map(item => {
-              const isSelected = selected?.id === item.id;
-              return (
-                <Pressable
-                  key={item.id}
-                  testID={`check-my-look-item-${item.id}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${itemName(item)}${isSelected ? ', selected' : ''}`}
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => {
-                    animateBoardChange();
-                    onToggleItem?.(slot.key, item);
-                  }}
-                  style={({ pressed }) => [
-                    styles.candidate,
-                    isSelected && styles.candidateSelected,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <View style={[styles.selectionDot, isSelected && styles.selectionDotSelected]}>
-                    {isSelected && <View style={styles.selectionDotInner} />}
-                  </View>
-                  {isTransparentGarmentImage(item.photoUri) && (
-                    <GarmentTile
-                      uri={item.photoUri}
-                      colorFamily={item.colorFamily}
-                      variant="list"
-                      accessibilityLabel={`${itemName(item)} cut-out`}
-                      isCutout
-                      style={styles.candidateThumbnail}
-                    />
-                  )}
-                  <Text numberOfLines={1} style={styles.candidateName}>{itemName(item)}</Text>
-                </Pressable>
-              );
-            }) : (
-              <Text style={styles.emptySlot}>
-                {slot.key === 'headwear'
-                  ? 'No headwear in your wardrobe yet.'
-                  : `No ${slot.label.toLowerCase()} pieces in your wardrobe yet.`}
+            {candidateListOverflows && (
+              <Text
+                testID={`check-my-look-candidate-count-${slot.key}`}
+                style={styles.candidateCount}
+              >
+                Showing {Math.floor(CANDIDATE_LIST_HEIGHT / CANDIDATE_ROW_HEIGHT)} of {candidates.length}, scroll for more
               </Text>
             )}
+            <ScrollView
+              testID={`check-my-look-candidate-scroll-${slot.key}`}
+              style={candidateListOverflows ? styles.candidateScroll : undefined}
+              contentContainerStyle={styles.candidateScrollContent}
+              nestedScrollEnabled={candidateListOverflows}
+              scrollEnabled={candidateListOverflows}
+              scrollEventThrottle={16}
+              showsVerticalScrollIndicator={candidateListOverflows}
+              keyboardShouldPersistTaps="handled"
+              onScroll={candidateListOverflows ? event => {
+                const rowOffset = Math.floor(
+                  event.nativeEvent.contentOffset.y / CANDIDATE_ROW_HEIGHT,
+                ) * CANDIDATE_ROW_HEIGHT;
+                setCandidateScrollPosition(current =>
+                  current.slot === slot.key && current.offset === rowOffset
+                    ? current
+                    : { slot: slot.key, offset: rowOffset },
+                );
+              } : undefined}
+            >
+              {visibleStart > 0 && (
+                <View
+                  testID={`check-my-look-candidate-spacer-top-${slot.key}`}
+                  style={{ height: visibleStart * CANDIDATE_ROW_HEIGHT }}
+                />
+              )}
+              {candidates.length ? visibleCandidates.map(item => {
+                const isSelected = selected?.id === item.id;
+                return (
+                  <Pressable
+                    key={item.id}
+                    testID={`check-my-look-item-${item.id}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${itemName(item)}${isSelected ? ', selected' : ''}`}
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => {
+                      animateBoardChange();
+                      onToggleItem?.(slot.key, item);
+                    }}
+                    style={({ pressed }) => [
+                      styles.candidate,
+                      isSelected && styles.candidateSelected,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View style={[styles.selectionDot, isSelected && styles.selectionDotSelected]}>
+                      {isSelected && <View style={styles.selectionDotInner} />}
+                    </View>
+                    {isTransparentGarmentImage(item.photoUri) && (
+                      <GarmentTile
+                        uri={item.photoUri}
+                        colorFamily={item.colorFamily}
+                        variant="list"
+                        accessibilityLabel={`${itemName(item)} cut-out`}
+                        isCutout
+                        style={styles.candidateThumbnail}
+                      />
+                    )}
+                    <Text numberOfLines={1} style={styles.candidateName}>{itemName(item)}</Text>
+                  </Pressable>
+                );
+              }) : (
+                <Text style={styles.emptySlot}>
+                  {slot.key === 'headwear'
+                    ? 'No headwear in your wardrobe yet.'
+                    : `No ${slot.label.toLowerCase()} pieces in your wardrobe yet.`}
+                </Text>
+              )}
+              {visibleEnd < candidates.length && (
+                <View
+                  testID={`check-my-look-candidate-spacer-bottom-${slot.key}`}
+                  style={{ height: (candidates.length - visibleEnd) * CANDIDATE_ROW_HEIGHT }}
+                />
+              )}
+            </ScrollView>
           </View>
         )}
       </View>
@@ -297,6 +360,11 @@ const styles = StyleSheet.create({
     borderRadius: 22, borderWidth: 1, borderColor: UI_TOKENS.color.border, backgroundColor: UI_TOKENS.color.ivory,
   },
   candidateList: { width: '100%', marginTop: 2, padding: 5, borderRadius: 12, backgroundColor: UI_TOKENS.color.sand },
+  candidateScroll: { height: CANDIDATE_LIST_HEIGHT },
+  candidateScrollContent: { flexGrow: 0 },
+  candidateCount: {
+    marginBottom: 4, color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13,
+  },
   candidate: { minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, borderRadius: 10 },
   candidateSelected: { backgroundColor: UI_TOKENS.color.ivory },
   selectionDot: { width: 17, height: 17, marginRight: 8, borderRadius: 9, borderWidth: 1.5, borderColor: UI_TOKENS.color.muted, alignItems: 'center', justifyContent: 'center' },

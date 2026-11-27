@@ -123,6 +123,112 @@ async function main() {
     .find(node => String(node.props.accessibilityLabel ?? '').startsWith('Selected pieces:'));
   assert.equal(summary?.props.accessibilityLabel, 'Selected pieces: navy gown, black heels');
   await act(async () => { view.unmount(); });
+  const candidate = (index: number) => ({
+    ...trousers,
+    id: `candidate-${index}`,
+    category: 'top',
+    subType: 'blouse',
+    colorFamily: 'navy',
+    photoUri: '',
+  }) as WardrobeItem;
+  const candidateSelection = (selectedId: string | null = null): OutfitBoardSelection => ({
+    ...emptySelection, top: selectedId,
+  });
+  const mountCandidates = async (items: WardrobeItem[], selectedId: string | null = null) => {
+    let tree!: ReturnType<typeof renderer.create>;
+    await act(async () => {
+      tree = renderer.create(React.createElement(OutfitBoard, {
+        mode: 'edit',
+        items,
+        selection: candidateSelection(selectedId),
+        activeSlot: 'top',
+        candidatesFor: () => items,
+        onToggleSlot() {},
+      }));
+    });
+    return tree;
+  };
+  const candidateScroll = (tree: ReturnType<typeof renderer.create>) =>
+    tree.root.findAllByType('ScrollView')
+      .find(node => node.props.testID === 'check-my-look-candidate-scroll-top');
+  const candidateRows = (tree: ReturnType<typeof renderer.create>) =>
+    tree.root.findAllByType('Pressable')
+      .filter(node => String(node.props.testID ?? '').startsWith('check-my-look-item-candidate-'));
+  const candidateCountText = (tree: ReturnType<typeof renderer.create>) =>
+    tree.root.findAllByType('Text')
+      .find(node => node.props.testID === 'check-my-look-candidate-count-top')
+      ?.children.join('');
+
+  const threeItems = [0, 1, 2].map(candidate);
+  const shortList = await mountCandidates(threeItems);
+  assert.equal(candidateRows(shortList).length, 3, 'three garments render without a window');
+  assert.equal(candidateScroll(shortList)?.props.scrollEnabled, false,
+    'three garments do not enable an inner scroll');
+  assert.equal(candidateScroll(shortList)?.props.style, undefined,
+    'three garments do not leave unused fixed-height space');
+  assert.equal(candidateCountText(shortList), undefined,
+    'short lists do not show an overflow count');
+  await act(async () => { shortList.unmount(); });
+
+  const sixItems = Array.from({ length: 6 }, (_, index) => candidate(index));
+  const sixList = await mountCandidates(sixItems);
+  assert.equal((candidateScroll(sixList)?.props.style as { height?: number })?.height, 264,
+    'six garments use the five-and-a-half-row viewport');
+  assert.equal(candidateScroll(sixList)?.props.scrollEnabled, true);
+  assert.equal(candidateScroll(sixList)?.props.nestedScrollEnabled, true,
+    'the inner scroll supports Android nested gesture dispatch');
+  assert.equal(candidateCountText(sixList), 'Showing 5 of 6, scroll for more');
+  await act(async () => { sixList.unmount(); });
+
+  const threeHundredItems = Array.from({ length: 300 }, (_, index) => candidate(index));
+  let toggled: { slot: OutfitBoardSlotKey; item: WardrobeItem } | undefined;
+  let largeList!: ReturnType<typeof renderer.create>;
+  await act(async () => {
+    largeList = renderer.create(React.createElement(OutfitBoard, {
+      mode: 'edit',
+      items: threeHundredItems,
+      selection: candidateSelection('candidate-0'),
+      activeSlot: 'top',
+      candidatesFor: () => threeHundredItems,
+      onToggleItem: (slot, item) => { toggled = { slot, item }; },
+    }));
+  });
+  assert.equal(candidateRows(largeList).length, 8,
+    'a 300-item category mounts only the visible rows and a small buffer');
+  assert.equal(candidateCountText(largeList), 'Showing 5 of 300, scroll for more');
+  const selectedInitially = candidateRows(largeList)
+    .find(node => node.props.testID === 'check-my-look-item-candidate-0');
+  assert.equal((selectedInitially?.props.accessibilityState as { selected?: boolean })?.selected, true);
+  const largeScroll = candidateScroll(largeList);
+  await act(async () => {
+    (largeScroll?.props.onScroll as (event: unknown) => void)({
+      nativeEvent: { contentOffset: { y: 30 * 48 } },
+    });
+  });
+  assert.equal(candidateRows(largeList).length, 10,
+    'scrolling replaces the rendered window rather than mounting the full category');
+  assert.equal(candidateRows(largeList)
+    .some(node => node.props.testID === 'check-my-look-item-candidate-0'), false,
+  'the selected row can scroll out of the rendered window');
+  const largeSummary = largeList.root.findAllByType('Text')
+    .find(node => node.props.accessibilityLabel === 'Selected pieces: navy blouse');
+  assert.ok(largeSummary, 'the selected garment remains visible in the board summary');
+  const visibleCandidate = candidateRows(largeList)
+    .find(node => node.props.testID === 'check-my-look-item-candidate-30');
+  await act(async () => { (visibleCandidate?.props.onPress as () => void)(); });
+  assert.deepEqual(toggled, { slot: 'top', item: threeHundredItems[30] },
+    'selecting a row in the scrolled window uses the existing selection callback');
+  await act(async () => {
+    (largeScroll?.props.onScroll as (event: unknown) => void)({
+      nativeEvent: { contentOffset: { y: 0 } },
+    });
+  });
+  const selectedAfterReturn = candidateRows(largeList)
+    .find(node => node.props.testID === 'check-my-look-item-candidate-0');
+  assert.equal((selectedAfterReturn?.props.accessibilityState as { selected?: boolean })?.selected, true,
+    'the selected row remains selected after scrolling back');
+  await act(async () => { largeList.unmount(); });
+
   console.log('Outfit board edit and non-interactive view modes passed.');
 }
 
