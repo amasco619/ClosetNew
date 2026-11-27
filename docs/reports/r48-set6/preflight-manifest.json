@@ -1,0 +1,8 @@
+{
+  "sha256": {
+    "r48-preflight.json": "ea8d7ff83eabbbaf1d9eae940418a7cf533bcf2e85041c7d4a52ca84d0610fee",
+    "r48-preflight.csv": "e81cdf13890649e16703d9e073ea72427cdb8e9dc4ab0c6aa4322048a70ba7d4",
+    "README.md": "3061491ebf492972232091ef0fdc8b7b305ce8417cd1e55d206cedf882587a55"
+  },
+  "note": "Hashes of the complete preflight and configuration files; no token-count or generation request was made."
+}

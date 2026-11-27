@@ -1,0 +1,385 @@
+arm,look_id,prompt_hash,exported_items_text,brief_text,guard_pass,guard_failures,guard_missing,guard_flags,floor_rule_ids_if_model_works,r37_fired,r37_conditions,r40_would_convert_model_works,r40_label,r40_missing_fact,intentional_print_colour_omissions,unexpected_fact_missing
+"F","L01","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blazer; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid, sleeves long
+Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":33}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L02","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid
+Name: loafers; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid
+Name: sweater; Colour: camel; Fabric: wool; Quality: unknown; Notes: solid, sleeves long
+Name: trousers; Colour: beige; Fabric: linen; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":35}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L03","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: beige; Fabric: linen; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee
+Name: flats; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":31}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L04","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: black; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee
+Name: sandals; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":8}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""dress: source fabric viscose not present""]"
+"F","L05","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: boots; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: coat; Colour: camel; Fabric: wool; Quality: unknown; Notes: solid, sleeves long
+Name: sweater; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid, sleeves long
+Name: trousers; Colour: black; Fabric: wool; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":9}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L06","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: clutch; Colour: black; Quality: unknown; Notes: solid
+Name: dress; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee
+Name: heels; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""event"",""venue"":""upscale-restaurant"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":null,""temperature_c"":24}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L07","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: clutch; Colour: gold; Quality: unknown; Notes: solid
+Name: dress; Colour: emerald; Fabric: satin; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee
+Name: sneakers; Colour: white; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""event"",""venue"":null,""dress_code"":""formal"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":null,""temperature_c"":22}","true","[]","[]","[]","[""N8""]","false","[]","false","","","[]","[]"
+"F","L08","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: clutch; Colour: gold; Quality: unknown; Notes: solid
+Name: gown; Colour: gold; Fabric: sequin; Quality: unknown; Notes: solid, sleeves long
+Name: stilettos; Colour: gold; Quality: unknown; Notes: solid","Brief: {""context"":""casual"",""venue"":""restaurant"",""dress_code"":""casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""stilettos: source fabric metallic not present""]"
+"F","L09","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: jeans; Colour: blue; Fabric: denim; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":27}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L10","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: cream; Fabric: silk; Quality: unknown; Notes: solid, sleeves long
+Name: midi-skirt; Colour: black; Fabric: polyester blend; Quality: unknown; Notes: solid
+Name: pumps; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""interview"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":22}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L11","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""church"",""venue"":null,""dress_code"":null,""denomination"":""catholic"",""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":24}","false","[]","[""sleeve length for the selected dress""]","[]","[]","false","[]","false","","","[]","[]"
+"F","L12","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: blue; Fabric: cotton; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""church"",""venue"":null,""dress_code"":null,""denomination"":""anglican"",""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","false","[]","[""sleeve length for the selected dress""]","[]","[]","false","[]","false","","","[]","[]"
+"F","L13","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: clutch; Colour: black; Quality: unknown; Notes: solid
+Name: dress; Colour: emerald; Fabric: crepe; Quality: unknown; Notes: solid, sleeves short, hem above-knee, back/strap coverage covered
+Name: heels; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""church"",""venue"":null,""dress_code"":null,""denomination"":""pentecostal"",""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":27}","false","[]","[""sleeve length for the selected dress""]","[""A hem clearly above the knee is flagged for Pentecostal church, not blocked.""]","[""N1""]","false","[]","false","","","[]","[]"
+"F","L14","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""church"",""venue"":null,""dress_code"":null,""denomination"":""not-sure"",""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":28}","false","[]","[""church denomination"",""sleeve length for the selected dress""]","[]","[""N9""]","false","[]","false","","","[]","[]"
+"F","L15","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: blazer; Colour: grey; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long
+Name: dress; Colour: blue; Fabric: cotton; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""church"",""venue"":null,""dress_code"":null,""denomination"":""anglican"",""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","false","[]","[""sleeve length for the selected dress""]","[]","[]","false","[]","false","","","[]","[]"
+"F","L16","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""funeral"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":null,""announced_colours"":{""kind"":""colours"",""values"":[""black"",""white""]},""time_of_day"":null,""assigned_set"":""unknown"",""temperature_c"":25}","false","[]","[""assigned funeral set""]","[]","[]","false","[]","true","assigned funeral set","assigned_set","[]","[]"
+"F","L17","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""funeral"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":null,""announced_colours"":{""kind"":""none""},""time_of_day"":null,""assigned_set"":""unknown"",""temperature_c"":27}","false","[]","[""assigned funeral set""]","[]","[]","false","[]","true","assigned funeral set","assigned_set","[]","[]"
+"F","L18","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""funeral"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":null,""announced_colours"":{""kind"":""not-sure""},""time_of_day"":null,""assigned_set"":""unknown"",""temperature_c"":27}","false","[]","[""announced funeral colours"",""assigned funeral set""]","[]","[]","false","[]","true","assigned funeral set","assigned_set","[]","[]"
+"F","L19","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: red; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""funeral"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":null,""announced_colours"":{""kind"":""colours"",""values"":[""black"",""white""]},""time_of_day"":null,""assigned_set"":""unknown"",""temperature_c"":26}","false","[]","[""assigned funeral set""]","[]","[""N6""]","false","[]","true","assigned funeral set","assigned_set","[]","[]"
+"F","L20","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: clutch; Colour: gold; Quality: unknown; Notes: solid
+Name: gele; Colour: wine; Quality: unknown; Notes: solid
+Name: gown; Colour: wine; Fabric: French lace; Quality: unknown; Notes: solid, sleeves three-quarter
+Name: heels; Colour: gold; Quality: unknown; Notes: solid","Brief: {""context"":""owambe"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":""guest"",""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":""unknown"",""temperature_c"":30}","false","[]","[""assigned aso-ebi""]","[]","[]","false","[]","true","assigned aso-ebi","assigned_set","[]","[""heels: source fabric metallic not present"",""clutch: source fabric beaded not present""]"
+"F","L21","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: clutch; Colour: gold; Quality: unknown; Notes: solid
+Name: gele; Colour: gold; Quality: unknown; Notes: solid
+Name: gown; Colour: emerald; Fabric: French lace; Quality: unknown; Notes: solid, sleeves three-quarter
+Name: heels; Colour: gold; Quality: unknown; Notes: solid","Brief: {""context"":""owambe"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":""guest"",""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":""none"",""temperature_c"":30}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""heels: source fabric metallic not present"",""clutch: source fabric beaded not present""]"
+"F","L22","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: orange; Quality: unknown; Notes: wax-print, sleeves short
+Name: sneakers; Colour: white; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""owambe"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":""guest"",""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":""none"",""temperature_c"":31}","true","[]","[]","[]","[]","false","[]","false","","","[{""item"":""dress"",""fact"":""Print colours: orange, blue"",""reason"":""Arm F print-colours switch OFF""}]","[""dress: source fabric Ankara not present""]"
+"F","L23","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: clutch; Colour: silver; Quality: unknown; Notes: solid
+Name: flats; Colour: silver; Quality: unknown; Notes: solid
+Name: gele; Colour: blue; Quality: unknown; Notes: solid
+Name: iro-and-buba; Colour: blue; Fabric: Swiss voile; Quality: unknown; Notes: solid","Brief: {""context"":""naming-ceremony"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":""guest"",""announced_colours"":null,""time_of_day"":""daytime"",""assigned_set"":""none"",""temperature_c"":29}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""flats: source fabric metallic not present""]"
+"F","L24","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: black; Fabric: jersey; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""owambe"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":""guest"",""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":""none"",""temperature_c"":30}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L25","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: burgundy; Fabric: silk; Quality: unknown; Notes: solid, sleeves long
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: green; Fabric: crepe; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":25}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L26","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: yellow; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long
+Name: midi-skirt; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""interview"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":22}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L27","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: coral; Fabric: silk; Quality: unknown; Notes: solid, sleeves short
+Name: pumps; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: teal; Fabric: crepe; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L28","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: loafers; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid
+Name: sweater; Colour: brown; Fabric: knit; Quality: unknown; Notes: solid, sleeves long
+Name: trousers; Colour: navy; Fabric: wool blend; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":24}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L29","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: lavender; Fabric: silk; Quality: unknown; Notes: solid, sleeves long
+Name: midi-skirt; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":25}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L30","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long
+Name: pumps; Colour: neon; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid","Brief: {""context"":""interview"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":23}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L31","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: top; Colour: blue; Quality: unknown; Notes: wax-print, sleeves short
+Name: trousers; Colour: orange; Fabric: linen; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","true","[]","[]","[]","[]","false","[]","false","","","[{""item"":""top"",""fact"":""Print colours: blue, orange"",""reason"":""Arm F print-colours switch OFF""}]","[""top: source fabric Ankara not present""]"
+"F","L32","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: top; Colour: green; Quality: unknown; Notes: wax-print, sleeves short
+Name: trousers; Colour: red; Fabric: linen; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","true","[]","[]","[]","[]","false","[]","false","","","[{""item"":""top"",""fact"":""Print colours: green, yellow"",""reason"":""Arm F print-colours switch OFF""}]","[""top: source fabric Ankara not present""]"
+"F","L33","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: pink; Fabric: cotton; Quality: unknown; Notes: floral, sleeves short
+Name: sneakers; Colour: white; Quality: unknown; Notes: solid
+Name: trousers; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid","Brief: {""context"":""casual"",""venue"":null,""dress_code"":""casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":27}","true","[]","[]","[]","[]","false","[]","false","","","[{""item"":""blouse"",""fact"":""Print colours: not sure"",""reason"":""Arm F print-colours switch OFF""}]","[""sneakers: source fabric canvas not present""]"
+"F","L34","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: blue; Fabric: polyester blend; Quality: unknown; Notes: floral, sleeves long
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: green; Fabric: crepe; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":25}","true","[]","[]","[]","[]","false","[]","false","","","[{""item"":""blouse"",""fact"":""Print colours: not sure"",""reason"":""Arm F print-colours switch OFF""}]","[]"
+"F","L35","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: confirmed co-ord set; Colour: top red, bottom red; Fabric: top unknown, bottom unknown; Quality: unknown; Notes: top top (wax-print), bottom midi-skirt (wax-print), matching set confirmed
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""interview"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":24}","true","[]","[]","[]","[]","false","[]","false","","","[{""item"":""top and skirt set"",""fact"":""Print colours: red, black"",""reason"":""Arm F print-colours switch OFF""}]","[""top and skirt set: source fabric Ankara not present""]"
+"F","L36","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: red; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: navy; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee
+Name: pumps; Colour: red; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":25}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L37","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: clutch; Colour: silver; Quality: unknown; Notes: solid
+Name: dress; Colour: black; Fabric: satin; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee
+Name: heels; Colour: gold; Quality: unknown; Notes: solid
+Name: necklace; Colour: gold; Quality: unknown; Notes: solid","Brief: {""context"":""date"",""venue"":null,""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":null,""temperature_c"":24}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""heels: source fabric metallic not present"",""clutch: source fabric metallic not present""]"
+"F","L38","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: cream; Fabric: silk; Quality: unknown; Notes: solid, sleeves sleeveless
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: navy; Fabric: wool blend; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":25}","false","[""Sleeve shorter than your preference""]","[]","[]","[""N4""]","false","[]","false","","","[]","[]"
+"F","L39","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: clutch; Colour: black; Quality: unknown; Notes: solid
+Name: dress; Colour: burgundy; Fabric: satin; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee
+Name: stilettos; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""date"",""venue"":null,""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":null,""temperature_c"":23}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L40","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: shirt; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long
+Name: tote; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: grey; Fabric: wool blend; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":24}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"F","L41","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: jeans; Colour: blue; Fabric: denim; Quality: unknown; Notes: solid
+Name: sneakers; Colour: white; Quality: unknown; Notes: solid
+Name: t-shirt; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short","Brief: {""context"":""casual"",""venue"":null,""dress_code"":""casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":27}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""sneakers: source fabric canvas not present""]"
+"F","L42","e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf","Items:
+Name: clutch; Colour: gold; Quality: unknown; Notes: solid
+Name: dress; Colour: navy; Fabric: crepe; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee
+Name: heels; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""date"",""venue"":null,""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":null,""temperature_c"":23}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L01","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blazer; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid, sleeves long
+Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":33}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L02","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid
+Name: loafers; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid
+Name: sweater; Colour: camel; Fabric: wool; Quality: unknown; Notes: solid, sleeves long
+Name: trousers; Colour: beige; Fabric: linen; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":35}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L03","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: beige; Fabric: linen; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee
+Name: flats; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":31}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L04","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: black; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee
+Name: sandals; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":8}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""dress: source fabric viscose not present""]"
+"D","L05","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: boots; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: coat; Colour: camel; Fabric: wool; Quality: unknown; Notes: solid, sleeves long
+Name: sweater; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid, sleeves long
+Name: trousers; Colour: black; Fabric: wool; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":9}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L06","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: clutch; Colour: black; Quality: unknown; Notes: solid
+Name: dress; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee
+Name: heels; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""event"",""venue"":""upscale-restaurant"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":null,""temperature_c"":24}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L07","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: clutch; Colour: gold; Quality: unknown; Notes: solid
+Name: dress; Colour: emerald; Fabric: satin; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee
+Name: sneakers; Colour: white; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""event"",""venue"":null,""dress_code"":""formal"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":null,""temperature_c"":22}","true","[]","[]","[]","[""N8""]","false","[]","false","","","[]","[]"
+"D","L08","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: clutch; Colour: gold; Quality: unknown; Notes: solid
+Name: gown; Colour: gold; Fabric: sequin; Quality: unknown; Notes: solid, sleeves long
+Name: stilettos; Colour: gold; Quality: unknown; Notes: solid","Brief: {""context"":""casual"",""venue"":""restaurant"",""dress_code"":""casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""stilettos: source fabric metallic not present""]"
+"D","L09","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: jeans; Colour: blue; Fabric: denim; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":27}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L10","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: cream; Fabric: silk; Quality: unknown; Notes: solid, sleeves long
+Name: midi-skirt; Colour: black; Fabric: polyester blend; Quality: unknown; Notes: solid
+Name: pumps; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""interview"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":22}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L11","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""church"",""venue"":null,""dress_code"":null,""denomination"":""catholic"",""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":24}","false","[]","[""sleeve length for the selected dress""]","[]","[]","false","[]","false","","","[]","[]"
+"D","L12","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: blue; Fabric: cotton; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""church"",""venue"":null,""dress_code"":null,""denomination"":""anglican"",""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","false","[]","[""sleeve length for the selected dress""]","[]","[]","false","[]","false","","","[]","[]"
+"D","L13","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: clutch; Colour: black; Quality: unknown; Notes: solid
+Name: dress; Colour: emerald; Fabric: crepe; Quality: unknown; Notes: solid, sleeves short, hem above-knee, back/strap coverage covered
+Name: heels; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""church"",""venue"":null,""dress_code"":null,""denomination"":""pentecostal"",""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":27}","false","[]","[""sleeve length for the selected dress""]","[""A hem clearly above the knee is flagged for Pentecostal church, not blocked.""]","[""N1""]","false","[]","false","","","[]","[]"
+"D","L14","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""church"",""venue"":null,""dress_code"":null,""denomination"":""not-sure"",""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":28}","false","[]","[""church denomination"",""sleeve length for the selected dress""]","[]","[""N9""]","false","[]","false","","","[]","[]"
+"D","L15","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: blazer; Colour: grey; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long
+Name: dress; Colour: blue; Fabric: cotton; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""church"",""venue"":null,""dress_code"":null,""denomination"":""anglican"",""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","false","[]","[""sleeve length for the selected dress""]","[]","[]","false","[]","false","","","[]","[]"
+"D","L16","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""funeral"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":null,""announced_colours"":{""kind"":""colours"",""values"":[""black"",""white""]},""time_of_day"":null,""assigned_set"":""unknown"",""temperature_c"":25}","false","[]","[""assigned funeral set""]","[]","[]","false","[]","true","assigned funeral set","assigned_set","[]","[]"
+"D","L17","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""funeral"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":null,""announced_colours"":{""kind"":""none""},""time_of_day"":null,""assigned_set"":""unknown"",""temperature_c"":27}","false","[]","[""assigned funeral set""]","[]","[]","false","[]","true","assigned funeral set","assigned_set","[]","[]"
+"D","L18","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee, back/strap coverage covered
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""funeral"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":null,""announced_colours"":{""kind"":""not-sure""},""time_of_day"":null,""assigned_set"":""unknown"",""temperature_c"":27}","false","[]","[""announced funeral colours"",""assigned funeral set""]","[]","[]","false","[]","true","assigned funeral set","assigned_set","[]","[]"
+"D","L19","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: red; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""funeral"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":null,""announced_colours"":{""kind"":""colours"",""values"":[""black"",""white""]},""time_of_day"":null,""assigned_set"":""unknown"",""temperature_c"":26}","false","[]","[""assigned funeral set""]","[]","[""N6""]","false","[]","true","assigned funeral set","assigned_set","[]","[]"
+"D","L20","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: clutch; Colour: gold; Quality: unknown; Notes: solid
+Name: gele; Colour: wine; Quality: unknown; Notes: solid
+Name: gown; Colour: wine; Fabric: French lace; Quality: unknown; Notes: solid, sleeves three-quarter
+Name: heels; Colour: gold; Quality: unknown; Notes: solid","Brief: {""context"":""owambe"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":""guest"",""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":""unknown"",""temperature_c"":30}","false","[]","[""assigned aso-ebi""]","[]","[]","false","[]","true","assigned aso-ebi","assigned_set","[]","[""heels: source fabric metallic not present"",""clutch: source fabric beaded not present""]"
+"D","L21","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: clutch; Colour: gold; Quality: unknown; Notes: solid
+Name: gele; Colour: gold; Quality: unknown; Notes: solid
+Name: gown; Colour: emerald; Fabric: French lace; Quality: unknown; Notes: solid, sleeves three-quarter
+Name: heels; Colour: gold; Quality: unknown; Notes: solid","Brief: {""context"":""owambe"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":""guest"",""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":""none"",""temperature_c"":30}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""heels: source fabric metallic not present"",""clutch: source fabric beaded not present""]"
+"D","L22","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: orange; Quality: unknown; Notes: wax-print, sleeves short; Print colours: orange, blue
+Name: sneakers; Colour: white; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""owambe"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":""guest"",""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":""none"",""temperature_c"":31}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""dress: source fabric Ankara not present""]"
+"D","L23","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: clutch; Colour: silver; Quality: unknown; Notes: solid
+Name: flats; Colour: silver; Quality: unknown; Notes: solid
+Name: gele; Colour: blue; Quality: unknown; Notes: solid
+Name: iro-and-buba; Colour: blue; Fabric: Swiss voile; Quality: unknown; Notes: solid","Brief: {""context"":""naming-ceremony"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":""guest"",""announced_colours"":null,""time_of_day"":""daytime"",""assigned_set"":""none"",""temperature_c"":29}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""flats: source fabric metallic not present""]"
+"D","L24","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: black; Fabric: jersey; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""owambe"",""venue"":null,""dress_code"":null,""denomination"":null,""role"":""guest"",""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":""none"",""temperature_c"":30}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L25","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: burgundy; Fabric: silk; Quality: unknown; Notes: solid, sleeves long
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: green; Fabric: crepe; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":25}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L26","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: yellow; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long
+Name: midi-skirt; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""interview"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":22}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L27","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: coral; Fabric: silk; Quality: unknown; Notes: solid, sleeves short
+Name: pumps; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: teal; Fabric: crepe; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L28","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: loafers; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid
+Name: sweater; Colour: brown; Fabric: knit; Quality: unknown; Notes: solid, sleeves long
+Name: trousers; Colour: navy; Fabric: wool blend; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":24}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L29","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: lavender; Fabric: silk; Quality: unknown; Notes: solid, sleeves long
+Name: midi-skirt; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":25}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L30","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long
+Name: pumps; Colour: neon; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid","Brief: {""context"":""interview"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":23}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L31","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: top; Colour: blue; Quality: unknown; Notes: wax-print, sleeves short; Print colours: blue, orange
+Name: trousers; Colour: orange; Fabric: linen; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""top: source fabric Ankara not present""]"
+"D","L32","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: top; Colour: green; Quality: unknown; Notes: wax-print, sleeves short; Print colours: green, yellow
+Name: trousers; Colour: red; Fabric: linen; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":26}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""top: source fabric Ankara not present""]"
+"D","L33","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: pink; Fabric: cotton; Quality: unknown; Notes: floral, sleeves short; Print colours: not sure
+Name: sneakers; Colour: white; Quality: unknown; Notes: solid
+Name: trousers; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid","Brief: {""context"":""casual"",""venue"":null,""dress_code"":""casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":27}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""sneakers: source fabric canvas not present""]"
+"D","L34","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: blue; Fabric: polyester blend; Quality: unknown; Notes: floral, sleeves long; Print colours: not sure
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: green; Fabric: crepe; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":25}","true","[]","[]","[]","[]","true","[""strict_print_with_non_neutral_plain_piece""]","false","","","[]","[]"
+"D","L35","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: confirmed co-ord set; Colour: top red, bottom red; Fabric: top unknown, bottom unknown; Quality: unknown; Notes: top top (wax-print; Print colours: red, black), bottom midi-skirt (wax-print; Print colours: red, black), matching set confirmed
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""interview"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":24}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""top and skirt set: source fabric Ankara not present""]"
+"D","L36","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: red; Fabric: leather; Quality: unknown; Notes: solid
+Name: dress; Colour: navy; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee
+Name: pumps; Colour: red; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":25}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L37","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: clutch; Colour: silver; Quality: unknown; Notes: solid
+Name: dress; Colour: black; Fabric: satin; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee
+Name: heels; Colour: gold; Quality: unknown; Notes: solid
+Name: necklace; Colour: gold; Quality: unknown; Notes: solid","Brief: {""context"":""date"",""venue"":null,""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":null,""temperature_c"":24}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""heels: source fabric metallic not present"",""clutch: source fabric metallic not present""]"
+"D","L38","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: blouse; Colour: cream; Fabric: silk; Quality: unknown; Notes: solid, sleeves sleeveless
+Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: navy; Fabric: wool blend; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":25}","false","[""Sleeve shorter than your preference""]","[]","[]","[""N4""]","false","[]","false","","","[]","[]"
+"D","L39","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: clutch; Colour: black; Quality: unknown; Notes: solid
+Name: dress; Colour: burgundy; Fabric: satin; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee
+Name: stilettos; Colour: black; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""date"",""venue"":null,""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":null,""temperature_c"":23}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L40","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: shirt; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long
+Name: tote; Colour: black; Fabric: leather; Quality: unknown; Notes: solid
+Name: trousers; Colour: grey; Fabric: wool blend; Quality: unknown; Notes: solid","Brief: {""context"":""work"",""venue"":""workplace"",""dress_code"":""business"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":24}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"
+"D","L41","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: jeans; Colour: blue; Fabric: denim; Quality: unknown; Notes: solid
+Name: sneakers; Colour: white; Quality: unknown; Notes: solid
+Name: t-shirt; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short","Brief: {""context"":""casual"",""venue"":null,""dress_code"":""casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":null,""assigned_set"":null,""temperature_c"":27}","true","[]","[]","[]","[]","false","[]","false","","","[]","[""sneakers: source fabric canvas not present""]"
+"D","L42","a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001","Items:
+Name: clutch; Colour: gold; Quality: unknown; Notes: solid
+Name: dress; Colour: navy; Fabric: crepe; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee
+Name: heels; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid","Brief: {""context"":""date"",""venue"":null,""dress_code"":""smart-casual"",""denomination"":null,""role"":null,""announced_colours"":null,""time_of_day"":""evening"",""assigned_set"":null,""temperature_c"":23}","true","[]","[]","[]","[]","false","[]","false","","","[]","[]"

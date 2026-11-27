@@ -1681,3 +1681,31 @@ mtime_ms = 1795693402450
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/657bc04a-2eca-476a-ac34-8a20b4a6edf4/c62b6028-7090-4add-8f67-759482c7b0ec"
 storage_version_token = "1795693438884806"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "AHkO2T3TTs0xPN_Z-QNKJ"
+uri = "file://docs/reports/r48-set6/r48-report.md"
+type = "text"
+title = "R-48 preflight report"
+description = "Preflight result, verified hashes, stop reason and no-call summary."
+logical_id = "eaa24599-2295-4ed1-8f17-52de1d35fdec"
+content_hash = "sha256:63e67ce2ef5524df815a6126b319b6d77903f3fb6338a6dee4540110112cd1a4"
+size = 4116
+mtime_ms = 1795788101641
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/eaa24599-2295-4ed1-8f17-52de1d35fdec/8b9aac07-b12a-4fae-b506-dcccb2ab7b34"
+storage_version_token = "1795788146507974"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "_-exYvxPI2DhyR_b-4r3x"
+uri = "file://docs/reports/r48-set6/r48-preflight.csv"
+type = "table"
+title = "R-48 full preflight table"
+description = "All 42 looks for both arms, with exported text, guard, floors, R-37/R-40 and fact-audit fields."
+logical_id = "66b1a3df-2044-4f03-8618-9173d086f6fc"
+content_hash = "sha256:e81cdf13890649e16703d9e073ea72427cdb8e9dc4ab0c6aa4322048a70ba7d4"
+size = 59225
+mtime_ms = 1795788013777
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/66b1a3df-2044-4f03-8618-9173d086f6fc/d604eef0-e001-458f-b9b8-bb8f1b8d76b2"
+storage_version_token = "1795788147315495"
+content_type = "text/csv"
