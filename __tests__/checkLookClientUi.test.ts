@@ -23,11 +23,17 @@ const mocks: Record<string, string> = {
   '@expo/vector-icons': `import React from 'react'; export const Feather=props=>React.createElement('Icon',props);
     export const Ionicons=props=>React.createElement('Icon',props);`,
   '@/components/GarmentTile': `import React from 'react'; export const GarmentTile=props=>React.createElement('GarmentTile',props);`,
+  'react-native-keyboard-controller': `import React from 'react';
+    const host=name=>({children,...props})=>React.createElement(name,props,children);
+    export const KeyboardAvoidingView=host('KeyboardAvoidingView'),
+      KeyboardAwareScrollView=host('KeyboardAwareScrollView');`,
+  'react-native-reanimated': `export const useReducedMotion=()=>false;`,
   'react-native': `import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);
     export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),
       ScrollView=host('ScrollView'),Modal=host('Modal'),TextInput=host('TextInput');
     export const Keyboard={dismiss(){}};
+    export const LayoutAnimation={configureNext(){}};
     export const AppState={currentState:'active',addEventListener(){return {remove(){}}}};
     export const Platform={OS:'web',select:options=>options.default};
     export const StyleSheet={create:value=>value,absoluteFill:{}};`,
@@ -120,7 +126,7 @@ async function main() {
     });
     const props: CheckMyLookSheetProps = {
       visible: true, items: sheetItems,
-      groups, isPremium: premium, freeRemaining: 0, allowanceLoading: false,
+      groups, isPremium: premium, freeRemaining: 5, allowanceLoading: false,
       membershipLoading: false, membershipUnavailable: false,
       constraints: guardFailure ? { noSleeveless: true } : undefined,
       checking: controls.checking, result: controls.result, error: controls.error,
@@ -281,6 +287,7 @@ async function main() {
   for (const context of ['traditional-wedding', 'owambe', 'naming-ceremony']) {
     handler = reply({ verdict: 'Works' });
     await mount();
+    if (context !== 'owambe') await press('check-my-look-more-occasions');
     await press(`check-my-look-occasion-${context}`);
     assert.equal(node('check-my-look-submit').props.disabled, true);
     await press('check-my-look-brief-occasion-role');
@@ -342,6 +349,7 @@ async function main() {
       assert.equal(node('check-my-look-brief-denomination-not-sure').props.accessibilityState.selected, false);
       await press('check-my-look-brief-denomination-not-sure');
     } else {
+      await press('check-my-look-more-occasions');
       await press('check-my-look-occasion-funeral');
       await press('check-my-look-brief-announced-colours');
       await press('check-my-look-brief-announced-colours-not-sure');

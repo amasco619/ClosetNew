@@ -368,7 +368,7 @@ function testTierIndependentTextAndSourceLayout() {
   assert.doesNotMatch(screen, /Georgia|default: 'serif'/, 'screen headings do not hardcode a platform serif');
   assert.doesNotMatch(screen, /lookName:\s*\{[^}]*fontStyle:\s*'italic'/);
   assert.doesNotMatch(screen, /lockedLookTitle:\s*\{[^}]*fontStyle:\s*'italic'/);
-  assert.match(checkMyLook, /fontFamily: lookHeadingFontFamily\(27\)/, 'Check My Look title uses the small-heading selector');
+  assert.match(checkMyLook, /fontFamily: lookHeadingFontFamily\(28\)/, 'Check My Look title uses the 28pt small-heading selector');
   assert.match(checkMyLook, /fontFamily: lookHeadingFontFamily\(29\)/, 'the verdict uses the display-font selector');
   assert.doesNotMatch(checkMyLook, /Georgia|serif/);
   assert.match(screen, /LOOK_WEAR_NAVY = '#101522'/);
