@@ -72,6 +72,18 @@ export function hasMigratableGuestProfile(profile: UserProfile | null): boolean 
     (profile.styleGoalPrimary || profile.onboardingComplete));
 }
 
+export function mergeProfileConstraints(
+  current: UserProfile['constraints'],
+  updates: Partial<UserProfile['constraints']>,
+): UserProfile['constraints'] {
+  const merged = { ...current, ...updates };
+  if (Object.prototype.hasOwnProperty.call(updates, 'headCoveringPreference') &&
+      updates.headCoveringPreference === undefined) {
+    delete merged.headCoveringPreference;
+  }
+  return merged;
+}
+
 type ProfileExtension = { [K in keyof UserProfile]?: UserProfile[K] | null };
 
 export function profileConstraints(profile: UserProfile) {

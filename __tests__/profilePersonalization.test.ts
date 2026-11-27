@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import {
   defaultProfile, mergeProfile, hydrateAccountProfile, hasMigratableGuestProfile,
-  profileConstraints, onboardingStyleGoal, hasRequiredOnboardingFields,
+  mergeProfileConstraints, profileConstraints, onboardingStyleGoal, hasRequiredOnboardingFields,
   firstUnansweredOnboardingStep, onboardingResumeStep,
 } from '../shared/profile-personalization';
 import { scoreItemForProfile } from '../constants/outfitScoring';
@@ -166,27 +166,46 @@ test('face shape and other profile/constraint values survive guest DB round trip
 
 test('optional covering preference round-trips in constraints JSON and aso-ebi stays transient', () => {
   assert.equal(defaultProfile.constraints.headCoveringPreference, undefined);
-  const profile = mergeProfile({
-    ...readyGuest,
-    constraints: { ...readyGuest.constraints, headCoveringPreference: 'always' },
-  });
-  const saved = profileConstraints(profile);
-  assert.equal(saved.headCoveringPreference, 'always');
-  assert.equal('asoEbiSetIds' in saved, false);
-  const restored = hydrateAccountProfile({ constraints: saved }, '');
-  assert.equal(restored.constraints.headCoveringPreference, 'always');
-  assert.equal('asoEbiSetIds' in restored.constraints, false);
-  const unset = hydrateAccountProfile({ constraints: { noSleeveless: false } }, '');
-  assert.equal(unset.constraints.headCoveringPreference, undefined);
+  let constraints = { ...defaultProfile.constraints };
+  for (const preference of ['always', 'events', 'never'] as const) {
+    constraints = mergeProfileConstraints(constraints, { headCoveringPreference: preference });
+    assert.equal(constraints.headCoveringPreference, preference);
+    const profile = mergeProfile({ ...readyGuest, constraints });
+    const saved = profileConstraints(profile);
+    assert.equal(saved.headCoveringPreference, preference);
+    assert.equal('asoEbiSetIds' in saved, false);
+    const restored = hydrateAccountProfile({ constraints: saved }, '');
+    assert.equal(restored.constraints.headCoveringPreference, preference);
+    assert.equal('asoEbiSetIds' in restored.constraints, false);
+  }
+
+  constraints = mergeProfileConstraints(constraints, { headCoveringPreference: undefined });
+  assert.equal(Object.hasOwn(constraints, 'headCoveringPreference'), false,
+    'explicit unset removes the property instead of restoring the previous value');
+  const localReload = mergeProfile(JSON.parse(JSON.stringify({ ...readyGuest, constraints })));
+  assert.equal(Object.hasOwn(localReload.constraints, 'headCoveringPreference'), false,
+    'local storage reload matches an untouched profile');
+  const saved = profileConstraints({ ...readyGuest, constraints });
+  assert.equal(Object.hasOwn(saved, 'headCoveringPreference'), false,
+    'database profile contains no preference sentinel or null value');
+  const accountReload = hydrateAccountProfile({ constraints: saved }, '');
+  assert.equal(Object.hasOwn(accountReload.constraints, 'headCoveringPreference'), false,
+    'sign-out/sign-in hydration retains the unset state');
+  const untouched = hydrateAccountProfile({ constraints: profileConstraints(defaultProfile) }, '');
+  assert.equal(Object.hasOwn(untouched.constraints, 'headCoveringPreference'), false);
+  assert.equal(accountReload.constraints.headCoveringPreference,
+    untouched.constraints.headCoveringPreference,
+    'clearing the setting restores the unset preference of an untouched account');
 });
 
 test('profile exposes all optional covering choices and clears the stored preference for Default', () => {
   for (const label of ['Default', 'Always', 'Events', 'Never']) {
     assert.ok(profileSource.includes(`label: '${label}'`), `missing ${label} choice`);
   }
-  assert.ok(profileSource.includes('delete constraints.headCoveringPreference'));
+  assert.ok(profileSource.includes('constraints.headCoveringPreference = option.value'));
   assert.ok(profileSource.includes('updateProfile({ constraints })'));
   assert.ok(profileSource.includes('testID={`covering-preference-'));
+  assert.ok(contextSource.includes('mergeProfileConstraints(prev.constraints, updates.constraints ?? {})'));
 });
 
 test('aso-ebi selection is an event-screen marker, not a persisted profile field', () => {

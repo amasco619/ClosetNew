@@ -221,7 +221,7 @@ interface AppContextValue {
 }
 
 import {
-  defaultProfile, mergeProfile, hydrateAccountProfile,
+  defaultProfile, mergeProfile, mergeProfileConstraints, hydrateAccountProfile,
   hasMigratableGuestProfile, profileConstraints,
 } from '../shared/profile-personalization';
 
@@ -1491,7 +1491,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateProfile = useCallback((updates: Partial<UserProfile>) => {
     setProfile(prev => {
-      const updated = { ...prev, ...updates, constraints: { ...prev.constraints, ...(updates.constraints ?? {}) } };
+      const updated = {
+        ...prev,
+        ...updates,
+        constraints: mergeProfileConstraints(prev.constraints, updates.constraints ?? {}),
+      };
       AsyncStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(updated));
       if (currentUserIdRef.current) {
         upsertUserProfile({

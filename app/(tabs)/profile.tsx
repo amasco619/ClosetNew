@@ -505,8 +505,7 @@ export default function ProfileScreen() {
                       onPress={() => {
                         void Haptics.selectionAsync();
                         const constraints = { ...(profile.constraints ?? {}) };
-                        if (option.value === undefined) delete constraints.headCoveringPreference;
-                        else constraints.headCoveringPreference = option.value;
+                        constraints.headCoveringPreference = option.value;
                         updateProfile({ constraints });
                       }}
                       style={({ pressed }) => [

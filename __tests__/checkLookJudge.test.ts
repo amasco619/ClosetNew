@@ -621,6 +621,30 @@ async function routeTests() {
   assert.equal(storedReceipt.payload_text, lastText);
   assert.equal(storedReceipt.model_verdict, "Works");
   assert.equal(storedReceipt.final_verdict, "Works");
+
+  for (const preference of ["always", "events", "never"] as const) {
+    routeOverrides.load = async () => ({
+      items: [top, bottom], groups: [],
+      constraints: profileJudgeConstraints({ headCoveringPreference: preference }),
+    });
+    clearJudgeCache(user);
+    assert.equal((await send()).status, 200);
+    assert.match(lastText, new RegExp(`"headCoveringPreference":"${preference}"`));
+    assert.equal(storedReceipt.payload_text, lastText,
+      `${preference} remains present in the receipt payload`);
+  }
+  routeOverrides.load = async () => ({
+    items: [top, bottom], groups: [],
+    constraints: profileJudgeConstraints({}),
+  });
+  clearJudgeCache(user);
+  assert.equal((await send()).status, 200);
+  assert.doesNotMatch(lastText, /headCoveringPreference/,
+    "Default leaves no covering preference in the judge export");
+  assert.equal(storedReceipt.payload_text, lastText,
+    "Default leaves no covering preference in a new receipt payload");
+  assert.doesNotMatch(storedReceipt.payload_text, /headCoveringPreference/);
+
   delete feedbackOverrides.client;
   assert.ok(!lastText.includes(user) && !lastText.includes(topId) && !lastText.includes(top.photoUri));
   const venueRequest = {
