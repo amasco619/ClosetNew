@@ -66,8 +66,8 @@ export async function insertWardrobeItem(item: {
   pattern_scale?: string
   recommendation_semantics?: RecommendationSemantics
 }): Promise<{ id: string }> {
-  const { data, error } = await supabase.rpc('insert_wardrobe_item', { p_item: item })
-  if (error) throw normalizeWardrobeError(error, 'insertWardrobeItem')
+  const { data, error, status } = await supabase.rpc('insert_wardrobe_item', { p_item: item })
+  if (error) throw normalizeWardrobeError(error, 'insertWardrobeItem', status)
   if (typeof data !== 'string') throw new WardrobeDatabaseError('[insertWardrobeItem] RPC returned no item id', 'INVALID_RPC_RESULT')
   return { id: data }
 }
@@ -107,7 +107,7 @@ export async function insertWardrobeGroupItems(
 export class WardrobeCapacityError extends Error {
   readonly code = 'WARDROBE_CAPACITY_REACHED'
 
-  constructor(message = 'Wardrobe capacity reached') {
+  constructor(message = 'Wardrobe capacity reached', readonly status?: number) {
     super(message)
     this.name = 'WardrobeCapacityError'
   }
@@ -117,6 +117,7 @@ export class WardrobeDatabaseError extends Error {
   constructor(
     message: string,
     readonly code?: string,
+    readonly status?: number,
   ) {
     super(message)
     this.name = 'WardrobeDatabaseError'
@@ -158,14 +159,14 @@ export async function replaceWardrobeItem(
     pattern_scale: replacement.pattern_scale ?? null,
     recommendation_semantics: replacement.recommendation_semantics ?? null,
   }
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('wardrobe_items')
     .update(payload)
     .eq('id', itemId)
     .eq('user_id', userId)
     .select('id')
     .maybeSingle()
-  if (error) throw new WardrobeDatabaseError(`[replaceWardrobeItem] ${error.message}`, error.code)
+  if (error) throw new WardrobeDatabaseError(`[replaceWardrobeItem] ${error.message}`, error.code, status)
   if (!data || data.id !== itemId) {
     throw new WardrobeDatabaseError('[replaceWardrobeItem] No owned wardrobe item was updated', 'ROW_NOT_UPDATED')
   }
@@ -187,11 +188,11 @@ export async function updateWardrobeItemSemantics(userId: string, item: Wardrobe
   }
 }
 
-function normalizeWardrobeError(error: { code?: string; message?: string }, operation: string): Error {
+function normalizeWardrobeError(error: { code?: string; message?: string }, operation: string, status?: number): Error {
   if (error.code === 'P0001' && error.message?.includes('WARDROBE_CAPACITY_REACHED')) {
-    return new WardrobeCapacityError()
+    return new WardrobeCapacityError(undefined, status)
   }
-  return new WardrobeDatabaseError(`[${operation}] ${error.message ?? 'Unknown database error'}`, error.code)
+  return new WardrobeDatabaseError(`[${operation}] ${error.message ?? 'Unknown database error'}`, error.code, status)
 }
 
 export const WARDROBE_PAGE_SIZE = 100

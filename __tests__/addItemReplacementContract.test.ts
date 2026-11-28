@@ -7,6 +7,7 @@ import { selectedSingleAsset } from '../lib/imagePickerSelection';
 import { StorageStageError } from '../lib/storageUploadBounds';
 import {
   isRetryablePhotoUploadError,
+  readSaveOnlineStatus,
   singleItemSaveFailureCopy,
   uploadErrorCode,
   uploadErrorName,
@@ -149,7 +150,8 @@ async function main() {
     Haptics: { notificationAsync: async () => {}, NotificationFeedbackType: { Success: 'success' } },
     dialog: { notify: (value: unknown) => notices.push(value) }, toast: { show: noop },
     router: { back: () => { backs++; } }, cleanupStagedSelection: async () => {},
-    reportUploadError: noop, setSaving: noop, setSaveStage: noop,
+    reportUploadError: noop, reportSingleItemSaveFailure: noop, setSaving: noop, setSaveStage: noop,
+    diagnosticNow: () => Date.now(), readSaveOnlineStatus,
     asPattern: (v: unknown) => v, asPatternScale: (v: unknown) => v,
     asFabric: (v: unknown) => v, asWeight: (v: unknown) => v, asFit: (v: unknown) => v,
     asNeckline: (v: unknown) => v, asSleeve: (v: unknown) => v,
@@ -198,6 +200,7 @@ async function main() {
     replaceWardrobeItem: () => assert.fail('single add must not replace an item'),
     deleteWardrobeImage: async () => assert.fail('successful retry must not delete its photo'),
     queueAddedLooksPrompt: noop,
+    wardrobeItemDisplayName: () => 'Fixture garment',
   };
   const add = await execute(`${saveBody} saveConfirmed;`, addEnv);
   await add();
@@ -235,6 +238,143 @@ async function main() {
   assert.equal(failedNotices[0].title, 'Photo upload failed');
   assert.match(String(failedNotices[0].message), /Tap Save to Wardrobe to try again/);
   assert.equal(failTwiceEnv.saveInFlightRef.current, false);
+
+  for (const status of [400, 401, 403, 413, 415, 422]) {
+    let uploads = 0;
+    const messages: { title: string; message: string }[] = [];
+    const reports: Record<string, unknown>[] = [];
+    const rejection = new StorageStageError(
+      'upload', Object.assign(new Error('private message must never reach the report'), { code: 'REJECTED', status }),
+    );
+    const rejected = await execute(`${saveBody} saveConfirmed;`, {
+      ...addEnv, saveInFlightRef: ref(false),
+      uploadPreparedWardrobeImage: async () => { uploads++; throw rejection; },
+      addWardrobeItem: () => assert.fail('a rejected upload cannot insert a row'),
+      deleteWardrobeImage: async () => {},
+      dialog: { notify: (value: typeof messages[number]) => messages.push(value) },
+      reportSingleItemSaveFailure: (report: Record<string, unknown>) => reports.push(report),
+    });
+    await assert.rejects(rejected(), error => error === rejection);
+    assert.equal(uploads, 1, `${status}: permanent/auth rejection does not retry`);
+    assert.equal(messages.length, 1, `${status}: the button cannot silently reset`);
+    assert.doesNotMatch(messages[0].message, /connection/i);
+    assert.equal(reports[0].code, 'REJECTED');
+    assert.equal(reports[0].status, status);
+    assert.equal(reports[0].online, true);
+    assert.equal(reports[0].retryCount, 0);
+    assert.equal(reports[0].imageBytes, base64ByteLength('synthetic'));
+    assert.equal(typeof reports[0].elapsedMs, 'number');
+    assert(!JSON.stringify(reports).includes('private message'));
+    if (status === 401 || status === 403) assert.match(messages[0].message, /not authorised/);
+    if (status === 413) assert.match(messages[0].message, /too large/);
+  }
+
+  for (const failure of ['resize', 'auth', 'database', 'uncertain-database', 'guest-copy'] as const) {
+    let writes = 0;
+    let cleanupCount = 0;
+    let sourceCleanupCount = 0;
+    const messages: { title: string; message: string }[] = [];
+    const reports: Record<string, unknown>[] = [];
+    const error = Object.assign(new Error('synthetic failure'), {
+      code: failure === 'database' ? '22023' : undefined, status: failure === 'database' ? 400 : undefined,
+    });
+    const failedSave = await execute(`${saveBody} saveConfirmed;`, {
+      ...addEnv, saveInFlightRef: ref(false), isGuest: failure === 'guest-copy',
+      NetInfo: { fetch: async () => ({ isConnected: false, isInternetReachable: false }) },
+      supabase: { auth: { getSession: async () => ({ data: { session: failure === 'auth' || failure === 'guest-copy'
+        ? null : { user: { id: 'disposable-owner' } } } }) } },
+      prepareStorageUploadImage: async () => {
+        if (failure === 'resize') throw error;
+        return 'synthetic';
+      },
+      uploadPreparedWardrobeImage: async () =>
+        ({ signedUrl: 'https://fixture/photo', storagePath: 'disposable-owner/single-add-id.jpg' }),
+      saveGuestPhoto: async () => { throw error; },
+      addWardrobeItem: async () => { writes++; throw error; },
+      deleteWardrobeImage: async () => { cleanupCount++; },
+      cleanupStagedSelection: async () => { sourceCleanupCount++; },
+      dialog: { notify: (value: typeof messages[number]) => messages.push(value) },
+      reportSingleItemSaveFailure: (report: Record<string, unknown>) => reports.push(report),
+    });
+    await assert.rejects(failedSave());
+    assert.equal(messages.length, 1, `${failure}: every failure shows a message`);
+    assert.equal(sourceCleanupCount, 0, `${failure}: failed saves keep the selected photo`);
+    const databaseFailure = failure === 'database' || failure === 'uncertain-database';
+    assert.equal(writes, databaseFailure ? 1 : 0);
+    assert.equal(cleanupCount, failure === 'database' ? 1 : 0,
+      `${failure}: only a confirmed database rejection permits upload cleanup`);
+    assert.equal(reports[0].stage, failure === 'guest-copy' ? 'local-save' :
+      failure === 'resize' ? 'resize' : 'save');
+    if (failure === 'resize') assert.equal(messages[0].title, 'Could not prepare this photo');
+    else if (failure === 'guest-copy') assert.equal(messages[0].title, 'Could not save this photo');
+    else {
+      assert.equal(messages[0].title, 'Could not save to your wardrobe');
+      assert.match(messages[0].message, /Check your connection/);
+    }
+  }
+
+  let resolveUpload!: (result: { signedUrl: string; storagePath: string }) => void;
+  let uploadCount = 0;
+  let writeCount = 0;
+  const lockedSave = await execute(`${saveBody} saveConfirmed;`, {
+    ...addEnv, saveInFlightRef: ref(false),
+    uploadPreparedWardrobeImage: () => {
+      uploadCount++;
+      return new Promise(resolve => { resolveUpload = resolve; });
+    },
+    addWardrobeItem: async () => { writeCount++; },
+  });
+  const firstSave = lockedSave();
+  while (!resolveUpload) await Promise.resolve();
+  assert.equal(await lockedSave(), false, 'a rapid second tap is ignored while the upload is pending');
+  resolveUpload({ signedUrl: 'https://fixture/photo', storagePath: 'disposable-owner/single-add-id.jpg' });
+  await firstSave;
+  assert.equal(uploadCount, 1);
+  assert.equal(writeCount, 1);
+
+  let signedAttempts = 0;
+  let signedCommits = 0;
+  const signed = await execute(`${saveBody} saveConfirmed;`, {
+    ...addEnv, saveInFlightRef: ref(false),
+    uploadPreparedWardrobeImage: async (
+      _owner: string, _id: string, _mime: string, _base64: string, _onStage: unknown, cleanupEarly: boolean,
+    ) => {
+      assert.equal(cleanupEarly, false, 'the single-save caller owns cleanup across its retry');
+      if (++signedAttempts === 1) throw new StorageStageError('signed-url', { status: 503 });
+      return { signedUrl: 'https://fixture/photo', storagePath: 'disposable-owner/single-add-id.jpg' };
+    },
+    addWardrobeItem: async () => { signedCommits++; },
+  });
+  await signed();
+  assert.equal(signedAttempts, 2, 'a transient signed-URL failure also retries once');
+  assert.equal(signedCommits, 1);
+
+  const capacityMessages: unknown[] = [];
+  const capacity = await execute(`${saveBody} saveConfirmed;`, {
+    ...addEnv, saveInFlightRef: ref(false),
+    uploadPreparedWardrobeImage: async () =>
+      ({ signedUrl: 'https://fixture/photo', storagePath: 'disposable-owner/single-add-id.jpg' }),
+    addWardrobeItem: async () => {
+      throw Object.assign(new Error('full'), { code: 'WARDROBE_CAPACITY_REACHED' });
+    },
+    deleteWardrobeImage: async () => {},
+    dialog: {
+      alert: (...args: unknown[]) => capacityMessages.push(args),
+      notify: () => assert.fail('capacity retains its specific chooser dialog'),
+    },
+  });
+  await assert.rejects(capacity(), /full/);
+  assert.equal((capacityMessages[0] as unknown[])[0], 'Wardrobe is full');
+
+  const cleanupMessages: unknown[] = [];
+  const slowCleanup = await execute(`${saveBody} saveConfirmed;`, {
+    ...failTwiceEnv, saveInFlightRef: ref(false),
+    uploadPreparedWardrobeImage: async () => { throw new StorageStageError('upload', { status: 413 }); },
+    deleteWardrobeImage: () => new Promise(() => {}),
+    dialog: { notify: (message: unknown) => cleanupMessages.push(message) },
+  });
+  await assert.rejects(slowCleanup(), /Storage upload failed/);
+  assert.equal(cleanupMessages.length, 1, 'stuck cleanup cannot hide the failure message');
 
   console.log('addItemReplacementContract: routing, initialization, picker cancellation, upload failure and retry passed (fixtures)');
 }

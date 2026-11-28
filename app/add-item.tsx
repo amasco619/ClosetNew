@@ -45,6 +45,8 @@ import { isContentGuardrailError, classificationFailurePresentation } from '@/li
 import {
   UPLOAD_DIAGNOSTICS_ENABLED,
   isRetryablePhotoUploadError,
+  readSaveOnlineStatus,
+  reportSingleItemSaveFailure,
   reportUploadError,
   singleItemSaveFailureCopy,
   uploadErrorCode,
@@ -1079,16 +1081,10 @@ export default function AddItemScreen() {
     let uploadImageBytes: number | null = null;
     let autoRetryCount = 0;
     let lastReportedFailure: unknown;
-    let lastUploadFailureRetryable = true;
     let onlineWasRead = false;
     let onlineStatus: boolean | null = null;
     const readOnlineStatus = async (): Promise<boolean | null> => {
-      try {
-        const state = await NetInfo.fetch();
-        onlineStatus = state.isInternetReachable ?? state.isConnected ?? null;
-      } catch {
-        onlineStatus = null;
-      }
+      onlineStatus = await readSaveOnlineStatus(() => NetInfo.fetch());
       onlineWasRead = true;
       return onlineStatus;
     };
@@ -1100,7 +1096,7 @@ export default function AddItemScreen() {
       cleanupFailed = false,
     ) => {
       const online = await readOnlineStatus();
-      reportUploadError({
+      reportSingleItemSaveFailure({
         stage,
         code: uploadErrorCode(error),
         errorName: uploadErrorName(error),
@@ -1110,6 +1106,7 @@ export default function AddItemScreen() {
         imageBytes: uploadImageBytes,
         retryCount,
         cleanupFailed,
+        storageStage: storageUploadStage(error),
       });
     };
     try {
@@ -1184,7 +1181,6 @@ export default function AddItemScreen() {
               throw new Error('The photo could not be prepared for upload.', { cause: error });
             }
           }
-          setSaveStage('uploading');
           const uploadSource = (cachedCutout ? photoUri : uploadSourceUri) ?? undefined;
           let boundedBase64: string;
           try {
@@ -1193,6 +1189,7 @@ export default function AddItemScreen() {
             throw new Error('The photo could not be prepared for upload.', { cause: error });
           }
           uploadImageBytes = base64ByteLength(boundedBase64);
+          setSaveStage('uploading');
           const extension = uploadMime === 'image/jpeg' ? 'jpg' : 'png';
           const expectedStoragePath = `${session.user.id}/${itemId}.${extension}`;
           let uploaded: { signedUrl: string; storagePath: string } | undefined;
@@ -1202,28 +1199,20 @@ export default function AddItemScreen() {
             failureStageStartedAt = attemptStartedAt;
             try {
               uploaded = await uploadPreparedWardrobeImage(
-                session.user.id, itemId, uploadMime, boundedBase64,
+                session.user.id, itemId, uploadMime, boundedBase64, undefined, false,
               );
               break;
             } catch (error) {
               const retryable = isRetryablePhotoUploadError(error);
-              lastUploadFailureRetryable = retryable;
               lastReportedFailure = error;
               await logSaveFailure(error, 'upload', diagnosticNow() - attemptStartedAt, autoRetryCount);
               if (attempt === 0 && retryable && saveMountedRef.current) {
                 autoRetryCount = 1;
                 await new Promise<void>(resolve => setTimeout(resolve, 350));
-                continue;
+                if (saveMountedRef.current) continue;
               }
               if (storageUploadStage(error)) {
-                const cleanupStartedAt = diagnosticNow();
-                try {
-                  await deleteWardrobeImage(session.user.id, itemId, expectedStoragePath);
-                } catch (cleanupError) {
-                  await logSaveFailure(
-                    cleanupError, 'save', diagnosticNow() - cleanupStartedAt, autoRetryCount, true,
-                  );
-                }
+                uploadedPhoto = { userId: session.user.id, itemId, storagePath: expectedStoragePath };
               }
               throw error;
             }
@@ -1346,30 +1335,21 @@ export default function AddItemScreen() {
       return true;
     } catch (e) {
       stagedSaveActiveRef.current = false;
+      if (e !== lastReportedFailure) {
+        await logSaveFailure(e, failureStage, diagnosticNow() - failureStageStartedAt, autoRetryCount);
+      }
       // A lost RPC response does not prove the DB rolled back; do not delete
       // a photo that could belong to a committed row.
       const dbCode = (e as { code?: string })?.code;
       if (uploadedPhoto && (!dbStarted || (dbCode && dbCode !== 'INVALID_RPC_RESULT'))) {
         const cleanupStartedAt = diagnosticNow();
-        await deleteWardrobeImage(uploadedPhoto.userId, uploadedPhoto.itemId, uploadedPhoto.storagePath)
+        // Cleanup cannot delay the failure dialog if the device has lost connectivity.
+        void deleteWardrobeImage(uploadedPhoto.userId, uploadedPhoto.itemId, uploadedPhoto.storagePath)
           .catch(async cleanupError => {
             await logSaveFailure(
               cleanupError, 'save', diagnosticNow() - cleanupStartedAt, autoRetryCount, true,
             );
           });
-      }
-      if (e !== lastReportedFailure) {
-        if (!onlineWasRead) await readOnlineStatus();
-        reportUploadError({
-          stage: failureStage,
-          code: uploadErrorCode(e),
-          errorName: uploadErrorName(e),
-          status: storageUploadStatus(e),
-          online: onlineStatus,
-          elapsedMs: diagnosticNow() - failureStageStartedAt,
-          imageBytes: uploadImageBytes,
-          retryCount: autoRetryCount,
-        });
       }
       saveInFlightRef.current = false;
       setSaving(false);
@@ -1389,7 +1369,7 @@ export default function AddItemScreen() {
         const copy = singleItemSaveFailureCopy(
           failureStage,
           onlineStatus,
-          failureStage === 'upload' ? lastUploadFailureRetryable : true,
+          e,
         );
         dialog.notify(copy);
       }

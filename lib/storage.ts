@@ -100,6 +100,7 @@ export async function uploadPreparedWardrobeImage(
   mimeType: StorageImageMimeType,
   boundedBase64: string,
   onStage?: (stage: Exclude<GuestPhotoSyncStage, 'prepare'>) => void,
+  cleanupOnSignedUrlFailure = true,
 ): Promise<{ signedUrl: string; storagePath: string }> {
   const ext = mimeType === 'image/jpeg' ? 'jpg' : 'png'
   const storagePath = `${userId}/${itemId}.${ext}`
@@ -121,10 +122,12 @@ export async function uploadPreparedWardrobeImage(
   try {
     signedUrl = await getSignedWardrobeUrl(storagePath)
   } catch (signedUrlError) {
-    await deleteWardrobeImage(userId, itemId, storagePath).catch(cleanupError =>
-      console.warn('[uploadWardrobeImage] Could not clean up unsigned upload:', {
-        code: 'CLEANUP_FAILED', status: storageUploadStatus(cleanupError),
-      }))
+    if (cleanupOnSignedUrlFailure) {
+      await deleteWardrobeImage(userId, itemId, storagePath).catch(cleanupError =>
+        console.warn('[uploadWardrobeImage] Could not clean up unsigned upload:', {
+          code: 'CLEANUP_FAILED', status: storageUploadStatus(cleanupError),
+        }))
+    }
     throw new StorageStageError('signed-url', signedUrlError)
   }
   return { signedUrl, storagePath }

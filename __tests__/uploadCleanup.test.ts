@@ -5,6 +5,9 @@ import { classificationFailurePresentation, isContentGuardrailError } from '../l
 import { readCachedCutout } from '../lib/uploadPhotoSource';
 import {
   isRetryablePhotoUploadError,
+  readSaveOnlineStatus,
+  uploadErrorCode,
+  uploadErrorName,
   singleItemSaveFailureCopy,
 } from '../lib/uploadErrors';
 import { PermanentStorageUploadError, StorageStageError } from '../lib/storageUploadBounds';
@@ -63,6 +66,21 @@ async function main() {
     'upload', Object.assign(new Error('rejected'), { status: 413 }),
   )));
   assert(!isRetryablePhotoUploadError(new PermanentStorageUploadError('too-large')));
+  assert.equal(uploadErrorCode(new StorageStageError('upload', { name: 'StorageApiError', statusCode: 'AccessDenied', status: 403 })), 'AccessDenied');
+  const originalFailure = { name: 'TypeError', code: 'ECONNRESET' };
+  assert.equal(uploadErrorCode(new StorageStageError('upload', {
+    name: 'StorageUnknownError', originalError: originalFailure,
+  })), 'ECONNRESET');
+  assert.equal(uploadErrorName(new StorageStageError('upload', {
+    name: 'StorageUnknownError', originalError: originalFailure,
+  })), 'TypeError');
+  assert(!isRetryablePhotoUploadError(Object.assign(new Error('network request failed'), { status: 403 })));
+  assert.equal(await readSaveOnlineStatus(async () => ({ isConnected: false, isInternetReachable: null })), false);
+  assert.equal(await readSaveOnlineStatus(async () => ({ isConnected: true, isInternetReachable: null })), true);
+  assert.equal(await readSaveOnlineStatus(async () => ({ isConnected: true, isInternetReachable: false })), false);
+  assert.equal(await readSaveOnlineStatus(async () => { throw new Error('native read unavailable'); }), null);
+  assert.equal(await readSaveOnlineStatus(() => new Promise(() => {})), null,
+    'an unresponsive connectivity read cannot prevent the failure message');
   assert.equal(
     singleItemSaveFailureCopy('upload', true).message,
     'The photo could not be uploaded. Your photo is still here. Tap Save to Wardrobe to try again.',
@@ -121,14 +139,16 @@ async function main() {
       new Function('module', 'exports', 'console', built.outputFiles[0].text)(module, module.exports, { log: (...args: unknown[]) => logs.push(args) });
       module.exports.reportUploadError({ stage: 'upload', code: 'FAILED' });
       module.exports.reportUploadError({ stage: 'file:///private', code: 'email@example.test' });
-      module.exports.reportUploadError({
+      assert.equal(logs.length, dev && flag === '1' ? 2 : 0);
+      const beforeSaveReport = logs.length;
+      module.exports.reportSingleItemSaveFailure({
         stage: 'upload', code: 'ENOTFOUND', errorName: 'TypeError', status: 503,
         online: false, elapsedMs: 17.6, imageBytes: 1234, retryCount: 1, cleanupFailed: true,
       });
-      assert.equal(logs.length, dev && flag === '1' ? 3 : 0);
+      assert.equal(logs.length, beforeSaveReport + (dev ? flag === '1' ? 2 : 1 : 0));
       assert(!JSON.stringify(logs).includes('private') && !JSON.stringify(logs).includes('email@'));
-      if (dev && flag === '1') {
-        const report = (logs[2] as unknown[])[1] as Record<string, unknown>;
+      if (dev) {
+        const report = (logs[beforeSaveReport] as unknown[])[1] as Record<string, unknown>;
         assert.equal(report.code, 'ENOTFOUND');
         assert.equal(report.errorName, 'TypeError');
         assert.equal(report.status, 503);
@@ -138,7 +158,10 @@ async function main() {
         assert.equal(report.retryCount, 1);
         assert.equal(report.cleanupFailed, true);
       }
-      if (!dev) assert(!built.outputFiles[0].text.includes('[upload]'));
+      if (!dev) {
+        assert(!built.outputFiles[0].text.includes('[upload]'));
+        assert(!built.outputFiles[0].text.includes('[wardrobe-save-failure]'));
+      }
     }
   }
   const single = readFileSync('app/add-item.tsx', 'utf8');

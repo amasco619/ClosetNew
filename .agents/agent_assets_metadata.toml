@@ -1709,3 +1709,17 @@ mtime_ms = 1795788013777
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/66b1a3df-2044-4f03-8618-9173d086f6fc/d604eef0-e001-458f-b9b8-bb8f1b8d76b2"
 storage_version_token = "1795788147315495"
 content_type = "text/csv"
+
+[[outputs]]
+id = "OWdtz6OdIkTzdY6bF2HTp"
+uri = "file://docs/reports/r50-save-failures.md"
+type = "text"
+title = "R-50 save failure report"
+description = "Save-path trace, diagnostics, retry safety, exact error messages, test results and physical-device verification gaps."
+logical_id = "0559f917-3973-4eed-bdb0-49564955fb08"
+content_hash = "sha256:1bc9cf5e749646f8ccb5b80c1a265266e1e62c12a6321cbf867728107bfe656e"
+size = 18436
+mtime_ms = 1795860536434
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/0559f917-3973-4eed-bdb0-49564955fb08/b08909ae-bff6-4db5-a798-0ed9be2f8a16"
+storage_version_token = "1795860551908446"
+content_type = "text/markdown"
