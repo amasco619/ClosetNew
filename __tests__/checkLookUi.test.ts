@@ -7,6 +7,7 @@ import React from 'react';
 import type { WardrobeItem } from '../constants/types';
 import type { CheckLookDisplayResult } from '../lib/checkLookClient';
 import { CHECK_LOOK_DAILY_LIMIT_MESSAGE } from '../constants/checkLookConfig';
+import { UI_TOKENS } from '../constants/uiTokens';
 import { appButtonBoundary } from './helpers/appButtonBoundary';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -48,6 +49,8 @@ const mocks: Record<string, string> = {
           React.cloneElement(renderItem({item,index}),{key:keyExtractor?.(item,index)??String(index)})));
     export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),
       ScrollView=host('ScrollView'),Modal=host('Modal'),TextInput=host('TextInput');
+    export const AccessibilityInfo={setAccessibilityFocus:node=>globalThis.__CHECK_LOOK_FOCUS_CALLS__?.push(node)};
+    export const findNodeHandle=()=>1;
     export {FlatList};
     export const Keyboard={dismiss(){}};
     export const Platform={get OS(){return globalThis.__CHECK_LOOK_TEST_PLATFORM__||'web'},select:options=>options.default};
@@ -79,11 +82,13 @@ const plugin: Plugin = {
 
 async function main() {
   const layoutDurations: number[] = [];
+  const focusCalls: number[] = [];
   Object.assign(globalThis, {
     __CHECK_LOOK_TEST_PLATFORM__: 'ios',
     __CHECK_LOOK_REDUCED_MOTION__: false,
     __CHECK_LOOK_SAFE_AREA_INSETS__: { top: 0, bottom: 24, left: 0, right: 0 },
     __CHECK_LOOK_LAYOUT_ANIMATIONS__: layoutDurations,
+    __CHECK_LOOK_FOCUS_CALLS__: focusCalls,
   });
   const outfitsSource = readFileSync('app/(tabs)/outfits.tsx', 'utf8');
   assert.match(outfitsSource, /conciergeControls:\s*\{\s*gap:\s*20/);
@@ -148,7 +153,7 @@ async function main() {
         id: 'marked-set', relationshipType: 'coordinated_set',
         confirmationStatus: 'user_confirmed', members: [{ garmentId: 'test-top' }],
       }],
-      checking: false, weatherTemperatureC: null as number | null, result: { tier: 'free' as const, verdict: 'Almost' as const },
+      checking: false, weatherTemperatureC: null as number | null, result: null,
        onOpen() {}, onClose() { sheetCloseCalls++; }, onCheck(request) { checkCalls++; lastCheckRequest = request; },
       onRetryMembership() { membershipRetries++; },
       onUpgrade() { upgradeCalls++; }, onClearResult() {},
@@ -225,6 +230,23 @@ async function main() {
   const textContent = () => screen.root.findAllByType('Text').map(node =>
     node.children.map(child => typeof child === 'string' ? child : '').join(''),
   ).join(' ');
+  const verdictView = () => screen.root.findAllByType('AnimatedView')
+    .find(node => node.props.testID === 'check-my-look-verdict-view');
+  const feedbackView = () => screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-look-feedback');
+  const luminance = (hex: string) => {
+    const [red, green, blue] = hex.slice(1).match(/../g)!.map(value => parseInt(value, 16) / 255)
+      .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+  };
+  for (const color of [
+    UI_TOKENS.color.verdictWorks, UI_TOKENS.color.bronze, UI_TOKENS.color.bordeaux,
+    UI_TOKENS.color.navy, UI_TOKENS.color.muted,
+  ]) {
+    const foreground = luminance(color), background = luminance(UI_TOKENS.color.ivory);
+    const contrast = (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+    assert.ok(contrast >= 4.5, `${color} has at least 4.5:1 contrast on ivory (${contrast.toFixed(2)}:1)`);
+  }
   const text = textContent();
   const entry = pressable('check-my-look-entry');
   assert.ok(entry, 'Check my look entry is rendered');
@@ -233,7 +255,7 @@ async function main() {
   const entryStyle = (entry.props.style as (state: { pressed: boolean }) => unknown)({ pressed: false }) as Array<Record<string, unknown>>;
   assert.equal(entryStyle.some(style => style?.borderRadius === 24 && style?.paddingHorizontal === 20), true,
     'entry uses the larger card radius and padding');
-  assert.match(text, /Your verdict/);
+  assert.doesNotMatch(text, /Your verdict/);
   assert.match(text, /Free includes 5 look checks a day/);
   assert.doesNotMatch(text, /What works|Worth reconsidering|Possible swaps/);
   assert.ok(text.indexOf('Where are you wearing it?') < text.indexOf('Build your look'),
@@ -857,8 +879,204 @@ async function main() {
       }));
     });
     assert.ok(textContent().includes(result.verdict === 'Ask' ? 'One detail to confirm' : result.verdict),
-      `the normal result card renders ${result.verdict}`);
+      `the full-height verdict view renders ${result.verdict}`);
+    assert.ok(verdictView());
+    assert.ok(focusCalls.length > 0, 'the verdict header receives screen-reader focus when the view appears');
   }
+  const sheetStyle = screen.root.findAllByType('KeyboardAvoidingView')
+    .find(node => node.props.testID === 'check-my-look-sheet')?.props.style as Array<Record<string, unknown>>;
+  assert.ok(sheetStyle.some(style => style?.height === '100%'),
+    'the result replaces the form with a full-height view');
+  assert.ok(screen.root.findAllByType('KeyboardAwareScrollView')
+    .some(node => (node.props.style as Array<Record<string, unknown>>)
+      .some(style => style?.display === 'none')),
+  'the form stays mounted while hidden behind the verdict');
+  assert.ok(pressable('check-my-look-edit-header'), 'Edit this look stays in the verdict header');
+  assert.ok(pressable('check-my-look-another'), 'the sticky bar offers Check another look');
+  assert.ok(pressable('check-my-look-edit-action'), 'the sticky bar also offers Edit this look');
+
+  const askFacts = [
+    'denomination', 'assigned_set', 'announced_colours', 'hem_position',
+    'sleeve_lining', 'sleeve_length', 'back_strap_coverage', 'print_colours',
+  ] as const;
+  for (const missingFact of askFacts) {
+    const result = {
+      source: 'judge' as const, tier: 'premium' as const, verdict: 'Ask' as const,
+      question: `Question for ${missingFact}`, missingFact,
+    };
+    await React.act(async () => {
+      screen.update(React.createElement(Component, {
+        ...limitedProps, isPremium: true, freeRemaining: 5, error: null, result,
+      }));
+    });
+    assert.match(textContent(), new RegExp(`Question for ${missingFact}`));
+    assert.ok(screen.root.findAllByType('View').some(node => node.props.testID === 'check-my-look-ask'),
+      `Ask controls remain visible for ${missingFact}`);
+    assert.ok(screen.root.findAllByType('Icon').some(node => node.props.name === 'help-circle-outline'),
+      `Ask has its own icon for ${missingFact}`);
+    assert.equal(feedbackView(), undefined, 'Ask never shows thumbs');
+  }
+
+  for (const verdict of ['Works', 'Almost', 'Rethink'] as const) {
+    const result = {
+      source: 'judge' as const, tier: 'premium' as const, verdict,
+      reason: 'A private reason.', swapSuggestion: null, feedbackRequestId: `feedback-${verdict}`,
+    };
+    await React.act(async () => {
+      screen.update(React.createElement(Component, {
+        ...limitedProps, isPremium: true, freeRemaining: 5, error: null, result,
+      }));
+    });
+    assert.ok(feedbackView(), `${verdict} with a request ID keeps feedback`);
+  }
+  for (const [result, expectedUpsells] of [
+    [{ tier: 'free', verdict: 'Works', reason: 'must not render', feedbackRequestId: 'free-works' }, 1],
+    [{ tier: 'free', verdict: 'Almost', reason: 'must not render' }, 1],
+    [{ tier: 'free', verdict: 'Rethink', reason: 'must not render' }, 1],
+    [{ source: 'judge', tier: 'free', verdict: "Can't judge" }, 1],
+    [{ tier: 'free', verdict: 'Not judged', message: CHECK_LOOK_DAILY_LIMIT_MESSAGE }, 0],
+  ] as const) {
+    await React.act(async () => {
+      screen.update(React.createElement(Component, {
+        ...limitedProps, isPremium: false, freeRemaining: 5, error: null,
+        result: result as CheckLookDisplayResult,
+      }));
+    });
+    const upsells = screen.root.findAllByType('View')
+      .filter(node => node.props.testID === 'check-my-look-free-upsell');
+    assert.equal(upsells.length, expectedUpsells, 'Free sees one upgrade card, except Not judged');
+    if (result.verdict !== 'Not judged') {
+      assert.doesNotMatch(textContent(), /must not render|A private reason|swapSuggestion/,
+        'Free results never expose Premium reason or swap content');
+      assert.ok(pressable('check-my-look-see-premium'));
+    } else {
+      assert.match(textContent(), new RegExp(CHECK_LOOK_DAILY_LIMIT_MESSAGE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.equal(pressable('check-my-look-see-premium'), undefined);
+      assert.equal(feedbackView(), undefined);
+    }
+  }
+  const legacy = {
+    tier: 'premium' as const, verdict: 'Almost' as const,
+    working: ['Local: works'], clashes: ['Local: clash'], notes: ['Local: note'],
+    swaps: [
+      { replacesId: 'unknown-one', replacement: { id: 'legacy-swap-one', category: 'top', subType: 'blouse', colorFamily: 'blue' } as WardrobeItem },
+      { replacesId: 'unknown-two', replacement: { id: 'legacy-swap-two', category: 'bottom', subType: 'trousers', colorFamily: 'black' } as WardrobeItem },
+      { replacesId: 'unknown-three', replacement: { id: 'legacy-swap-three', category: 'shoes', subType: 'loafers', colorFamily: 'brown' } as WardrobeItem },
+    ],
+  };
+  await React.act(async () => {
+    screen.update(React.createElement(Component, {
+      ...limitedProps, isPremium: true, freeRemaining: 5, error: null, result: legacy,
+    }));
+  });
+  for (const copy of ['Local: works', 'Local: clash', 'Local: note', 'blouse', 'trousers', 'loafers']) {
+    assert.ok(textContent().includes(copy), `the local result retains ${copy}`);
+  }
+
+  const viewTop = {
+    id: 'view-top', photoUri: 'test://view-top', category: 'top', subType: 'blouse',
+    colorFamily: 'cream', fabric: 'chiffon', pattern: 'floral', sleeveLength: 'long',
+    occasionTags: [], seasonTags: [], createdAt: '',
+  } as WardrobeItem;
+  const viewReplacement = {
+    ...viewTop, id: 'view-replacement', photoUri: 'test://view-replacement',
+    subType: 'shirt', pattern: 'solid', fabric: 'cotton',
+  } as WardrobeItem;
+  const viewBottom = {
+    id: 'view-bottom', photoUri: 'test://view-bottom', category: 'bottom', subType: 'midi-skirt',
+    colorFamily: 'navy', fabric: 'cotton', pattern: 'solid', occasionTags: [], seasonTags: [], createdAt: '',
+  } as WardrobeItem;
+  let verdictCheckCalls = 0;
+  const viewProps = {
+    ...limitedProps,
+    items: [viewTop, viewReplacement, viewBottom],
+    isPremium: true,
+    freeRemaining: 5,
+    error: null,
+    result: null,
+    onCheck(request) { verdictCheckCalls++; lastCheckRequest = request; },
+  };
+  await React.act(async () => { screen.update(React.createElement(Component, viewProps)); });
+  await press('check-my-look-slot-top');
+  await press(`check-my-look-item-${viewTop.id}`);
+  await press('check-my-look-slot-bottom');
+  await press(`check-my-look-item-${viewBottom.id}`);
+  await press('check-my-look-occasion-church');
+  await press('check-my-look-brief-denomination');
+  await press('check-my-look-brief-denomination-anglican');
+  await press(`check-my-look-fact-${viewTop.id}-backAndStraps-field`);
+  await press(`check-my-look-fact-${viewTop.id}-backAndStraps-covered`);
+  assert.ok(pressable(`check-my-look-fact-${viewTop.id}-sleeveLining-field`),
+    'answering coverage advances to the next outstanding church fact');
+  const askForEdit: CheckLookDisplayResult = {
+    source: 'judge', tier: 'premium', verdict: 'Ask',
+    question: 'Confirm the denomination.', missingFact: 'denomination',
+  };
+  await React.act(async () => {
+    screen.update(React.createElement(Component, { ...viewProps, result: askForEdit }));
+  });
+  const board = () => screen.root.findAllByType('View').find(node =>
+    node.props.testID === 'check-my-look-outfit-board');
+  assert.ok(board(), 'the verdict view uses the read-only OutfitBoard');
+  assert.ok(textContent().includes('cream blouse') && textContent().includes('navy midi-skirt'));
+  await press('check-my-look-edit-header');
+  assert.equal(pressable('check-my-look-brief-denomination')?.props.accessibilityLabel,
+    'Denomination: Anglican', 'Edit returns to the form with the brief answer intact');
+  assert.ok(pressable(`check-my-look-fact-${viewTop.id}-sleeveLining-field`),
+    'Edit returns to the form with the selected garments and advances past the retained coverage answer');
+  await press('check-my-look-submit');
+  assert.equal(verdictCheckCalls, 1);
+  assert.deepEqual((lastCheckRequest as { selection: { itemIds: string[] } }).selection.itemIds,
+    [viewTop.id, viewBottom.id]);
+  assert.equal(
+    (lastCheckRequest as { garmentFacts: Record<string, { backOrStrapCoverage?: string }> })
+      .garmentFacts[viewTop.id].backOrStrapCoverage,
+    'covered',
+    'the retained answer is still included when the form is checked',
+  );
+
+  const swapResult: CheckLookDisplayResult = {
+    source: 'judge', tier: 'premium', verdict: 'Works', reason: 'A balanced look.',
+    swapSuggestion: { replacesId: viewTop.id, replacementId: viewReplacement.id },
+  };
+  await React.act(async () => {
+    screen.update(React.createElement(Component, { ...viewProps, result: swapResult }));
+  });
+  const swapCard = screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-swap-card');
+  assert.ok(swapCard);
+  assert.equal(swapCard.findAllByType('GarmentTile').length, 2, 'the swap card shows both pieces');
+  const checksBeforeSwap = verdictCheckCalls;
+  await press('check-my-look-try-swap');
+  assert.equal(verdictCheckCalls, checksBeforeSwap, 'Try this swap does not spend a look check');
+  assert.ok(screen.root.findAllByType('Text').some(node =>
+    node.props.accessibilityLabel?.includes('Selected pieces: cream shirt, navy midi-skirt')));
+  assert.equal(verdictView(), undefined);
+
+  const freeResult: CheckLookDisplayResult = { tier: 'free', verdict: 'Almost' };
+  await React.act(async () => {
+    screen.update(React.createElement(Component, {
+      ...viewProps, isPremium: false, result: freeResult,
+    }));
+  });
+  await press('check-my-look-another');
+  assert.equal(verdictView(), undefined,
+    'Check another look returns to the form');
+  assert.ok(screen.root.findAllByType('Text').some(node =>
+    node.props.accessibilityLabel === 'Selected pieces: none yet'),
+  'Check another look clears all selected pieces');
+  assert.equal(pressable('check-my-look-occasion-work')?.props.accessibilityState.selected, false,
+    'Check another look clears the previous occasion');
+
+  await React.act(async () => {
+    screen.update(React.createElement(Component, {
+      ...viewProps, isPremium: false, freeRemaining: 0,
+      result: { tier: 'free', verdict: 'Works' },
+    }));
+  });
+  assert.ok(pressable('check-my-look-daily-limit'),
+    'a newly reached daily limit replaces Check another look');
+  assert.equal(pressable('check-my-look-another'), undefined);
   await React.act(async () => { screen.unmount(); });
   console.log('Check My Look free verdict privacy, transient chip payloads and server-owned quota entry passed.');
 }

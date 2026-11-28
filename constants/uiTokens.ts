@@ -9,6 +9,7 @@ export const UI_TOKENS = {
     gold: '#B8935A',
     bronze: '#7A5C2E',
     bordeaux: '#6E2433',
+    verdictWorks: '#2F5D46',
     errorOnDark: '#F2B8BF',
     text: '#14161B',
     body: '#2E3138',

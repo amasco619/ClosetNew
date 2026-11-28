@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
+  findNodeHandle,
   Keyboard,
   LayoutAnimation,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, { SlideInDown, SlideOutDown, useReducedMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
@@ -23,6 +26,7 @@ import {
 import { AppButton } from '@/components/AppButton';
 import CheckLookFeedback from '@/components/CheckLookFeedback';
 import { CoOrdLinkControls } from '@/components/CoOrdLinkControls';
+import { GarmentTile } from '@/components/GarmentTile';
 import {
   OutfitBoard,
   OutfitPicker,
@@ -225,6 +229,15 @@ const EMPTY_SELECTION: LocalSelection = {
   headwear: null,
 };
 
+const VERDICT_PRESENTATION = {
+  Works: { icon: 'checkmark-circle-outline', color: UI_TOKENS.color.verdictWorks },
+  Almost: { icon: 'contrast-outline', color: UI_TOKENS.color.bronze },
+  Rethink: { icon: 'refresh-circle-outline', color: UI_TOKENS.color.bordeaux },
+  Ask: { icon: 'help-circle-outline', color: UI_TOKENS.color.navy },
+  'Not judged': { icon: 'remove-circle-outline', color: UI_TOKENS.color.muted },
+  "Can't judge": { icon: 'remove-circle-outline', color: UI_TOKENS.color.muted },
+} as const;
+
 function itemName(item: WardrobeItem): string {
   return wardrobeItemDisplayName(item.colorFamily, item.subType);
 }
@@ -235,20 +248,26 @@ function isHeadwear(item: WardrobeItem): boolean {
 }
 
 function ModalSafeAreaInsetReporter({
+  onTopInset,
   onBottomInset,
 }: {
+  onTopInset(inset: number): void;
   onBottomInset(inset: number): void;
 }) {
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   useEffect(() => {
+    onTopInset(top);
     onBottomInset(bottom);
-  }, [bottom, onBottomInset]);
+  }, [top, bottom, onTopInset, onBottomInset]);
   return null;
 }
 
 export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const reduceMotion = useReducedMotion();
+  const [modalTopInset, setModalTopInset] = useState(0);
   const [modalBottomInset, setModalBottomInset] = useState(0);
+  const [editingResult, setEditingResult] = useState<CheckLookDisplayResult | null>(null);
+  const verdictHeaderRef = useRef<Text>(null);
   const [selection, setSelection] = useState<LocalSelection>(EMPTY_SELECTION);
   const [occasion, setOccasion] = useState<OccasionTag>('casual');
   const [briefContext, setBriefContext] = useState<CheckLookBriefContext>('casual');
@@ -327,6 +346,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const dailyLimitReached = props.isPremium
     ? quotaError
     : props.freeRemaining <= 0 || quotaError;
+  const resultAllowed = !!props.result && (props.result.tier === 'free' || props.isPremium);
+  const showingVerdictView = resultAllowed && props.result !== editingResult;
   const detailsSummary = [
     venue && VENUE_OPTIONS.find(option => option.value === venue)?.label,
     dressCode && DRESS_CODE_OPTIONS.find(option => option.value === dressCode)?.label,
@@ -336,6 +357,37 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const visibleOccasions = pinnedOccasion
     ? [...PRIMARY_OCCASIONS, pinnedOccasion]
     : PRIMARY_OCCASIONS;
+
+  useEffect(() => {
+    if (!showingVerdictView) return;
+    const node = findNodeHandle(verdictHeaderRef.current);
+    if (node !== null) AccessibilityInfo.setAccessibilityFocus(node);
+  }, [showingVerdictView, props.result]);
+
+  const occasionLine = () => {
+    const brief = lastRequest?.brief;
+    const context = brief?.context ?? briefContext;
+    const line = context === 'date'
+      ? lastRequest?.selection.occasion === 'date-dressy' ? 'Date · evening' : 'Date · daytime'
+      : ({
+        work: 'Work',
+        interview: 'Interview',
+        casual: 'Casual',
+        travel: 'Travel',
+        event: 'Event',
+        wedding: 'Wedding',
+        church: 'Church',
+        funeral: 'Funeral',
+        'traditional-wedding': 'Traditional wedding',
+        owambe: 'Owambe',
+        'naming-ceremony': 'Naming ceremony',
+        'traditional-event': 'Traditional event',
+      } satisfies Record<CheckLookBriefContext, string>)[context];
+    const dressCodeLabel = brief?.dressCode
+      ? DRESS_CODE_OPTIONS.find(option => option.value === brief.dressCode)?.label
+      : undefined;
+    return [line, dressCodeLabel].filter(Boolean).join(' · ');
+  };
 
   const markedSets = useMemo(
     () => props.groups.filter(group =>
@@ -370,6 +422,17 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     if (slot === 'jewellery') return item.category === 'jewelry' && !isHeadwear(item);
     return item.category === OUTFIT_BOARD_SLOTS.find(config => config.key === slot)?.category;
   });
+  const judgeSwap = (() => {
+    const result = props.result;
+    if (!result || !('source' in result) || !('swapSuggestion' in result) || !result.swapSuggestion ||
+        !['Works', 'Almost', 'Rethink'].includes(result.verdict)) return null;
+    const original = props.items.find(item => item.id === result.swapSuggestion!.replacesId);
+    const replacement = props.items.find(item => item.id === result.swapSuggestion!.replacementId);
+    const slot = original && OUTFIT_BOARD_SLOTS.find(config => selection[config.key] === original.id);
+    if (!original || !replacement || !slot ||
+        !candidatesFor(slot.key).some(item => item.id === replacement.id)) return null;
+    return { original, replacement, slot: slot.key };
+  })();
   const activePickerSlot = activeSlot
     ? OUTFIT_BOARD_SLOTS.find(slot => slot.key === activeSlot)
     : undefined;
@@ -439,6 +502,40 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     setPrintColourAnswers({});
     setLastRequest(null);
     props.onClose();
+  };
+
+  const handleCheckAnotherLook = () => {
+    setSelection(EMPTY_SELECTION);
+    setOccasion('casual');
+    setBriefContext('casual');
+    setOccasionChosen(false);
+    setActiveOccasionLabel(null);
+    setDateChoice(null);
+    setMoreOccasionsOpen(false);
+    setDenomination(undefined);
+    setAnnouncedColours(undefined);
+    setFuneralGroupId(undefined);
+    setRole(undefined);
+    setTimeOfDay(undefined);
+    setAsoEbiGroupId(undefined);
+    setVenue(undefined);
+    setDressCode(undefined);
+    setExpandedBriefField(null);
+    setTemperatureOverride(null);
+    setActiveSlot(null);
+    setChurchFactAnswers({});
+    setPrintColourAnswers({});
+    setPrintColourSaveError(false);
+    setLastRequest(null);
+    setDetailsExpanded(false);
+    setEditingResult(props.result);
+    props.onClearResult();
+  };
+
+  const trySuggestedSwap = () => {
+    if (!judgeSwap || !props.result) return;
+    setEditingResult(props.result);
+    toggleItem(judgeSwap.slot, judgeSwap.replacement);
   };
 
   const chooseDateTime = (value: 'date-casual' | 'date-dressy') => {
@@ -896,7 +993,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     };
     return (
       <View testID="check-my-look-ask" style={styles.resultSection}>
-        <Text style={styles.resultLine}>{result.question}</Text>
+        <Text style={styles.judgeQuestion}>{result.question}</Text>
         <View style={styles.briefChips}>
           {choices.map(option => (
             <Pressable key={option.value} testID={`check-my-look-answer-${option.value}`}
@@ -1002,14 +1099,6 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
       onChanged={props.onClearResult}
     />
   ) : null;
-  const verdictColor = props.result?.verdict === 'Works'
-    ? Colors.success
-    : props.result?.verdict === 'Almost'
-      ? Colors.warning
-      : props.result?.verdict === 'Not judged' || props.result?.verdict === "Can't judge"
-        ? Colors.textSecondary
-        : Colors.error;
-
   return (
     <>
       <Pressable
@@ -1044,7 +1133,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
         }}
       >
         <SafeAreaProvider style={{ flex: 1 }}>
-          <ModalSafeAreaInsetReporter onBottomInset={setModalBottomInset} />
+          <ModalSafeAreaInsetReporter
+            onTopInset={setModalTopInset}
+            onBottomInset={setModalBottomInset}
+          />
           <View style={styles.stage}>
             <Pressable
               testID="check-my-look-backdrop"
@@ -1058,29 +1150,61 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               accessibilityViewIsModal
               behavior="padding"
               keyboardVerticalOffset={0}
-              style={[styles.sheet, { paddingBottom: 0 }]}
+              style={[
+                styles.sheet,
+                showingVerdictView && styles.verdictSheet,
+                showingVerdictView && { paddingTop: modalTopInset + 8 },
+                { paddingBottom: 0 },
+              ]}
             >
-            <View style={styles.handle} />
-            <View style={styles.header}>
-              <View style={styles.headerCopy}>
-                <Text accessibilityRole="header" style={[styles.title, { fontFamily: lookHeadingFontFamily(28) }]}>Check my look</Text>
-                <Text style={styles.intro}>A considered combination, from your wardrobe.</Text>
+            {showingVerdictView ? (
+              <View style={styles.verdictHeader}>
+                <Pressable
+                  testID="check-my-look-edit-header"
+                  accessibilityRole="button"
+                  onPress={() => props.result && setEditingResult(props.result)}
+                  style={styles.verdictHeaderEdit}
+                >
+                  <Text style={styles.verdictHeaderText}>Edit this look</Text>
+                </Pressable>
+                <Pressable
+                  testID="check-my-look-modal-close"
+                  accessibilityRole="button"
+                  accessibilityLabel="Close Check My Look"
+                  hitSlop={12}
+                  onPress={handleClose}
+                  style={styles.closeButton}
+                >
+                  <Text style={styles.closeText}>Close</Text>
+                </Pressable>
               </View>
-              <Pressable
-                testID="check-my-look-modal-close"
-                accessibilityRole="button"
-                accessibilityLabel="Close Check My Look"
-                hitSlop={12}
-                onPress={handleClose}
-                style={styles.closeButton}
-              >
-                <Text style={styles.closeText}>Close</Text>
-              </Pressable>
-            </View>
+            ) : (
+              <>
+                <View style={styles.handle} />
+                <View style={styles.header}>
+                  <View style={styles.headerCopy}>
+                    <Text accessibilityRole="header" style={[styles.title, { fontFamily: lookHeadingFontFamily(28) }]}>Check my look</Text>
+                    <Text style={styles.intro}>A considered combination, from your wardrobe.</Text>
+                  </View>
+                  <Pressable
+                    testID="check-my-look-modal-close"
+                    accessibilityRole="button"
+                    accessibilityLabel="Close Check My Look"
+                    hitSlop={12}
+                    onPress={handleClose}
+                    style={styles.closeButton}
+                  >
+                    <Text style={styles.closeText}>Close</Text>
+                  </Pressable>
+                </View>
+              </>
+            )}
 
             <KeyboardAwareScrollViewCompat
               testID="check-my-look-scroll"
-              style={styles.scroll}
+              style={[styles.scroll, showingVerdictView && styles.hiddenForm]}
+              accessibilityElementsHidden={showingVerdictView}
+              importantForAccessibility={showingVerdictView ? 'no-hide-descendants' : 'auto'}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.content}
@@ -1311,33 +1435,153 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   />
                 </View>
               )}
-              {props.result && (props.result.tier === 'free' || props.isPremium) && (
-                <View accessibilityLiveRegion="polite" style={styles.resultCard}>
-                  <Text style={styles.resultEyebrow}>{props.result.tier === 'premium' ? 'Amodka’s review' : 'Your verdict'}</Text>
-                  <Text style={[styles.verdict, { color: verdictColor, fontFamily: lookHeadingFontFamily(29) }]}>
-                    {props.result.verdict === 'Ask' ? 'One detail to confirm' : props.result.verdict}
+            </KeyboardAwareScrollViewCompat>
+            {showingVerdictView && props.result && (
+              <Animated.View
+                testID="check-my-look-verdict-view"
+                entering={reduceMotion ? undefined : SlideInDown.duration(250)}
+                exiting={reduceMotion ? undefined : SlideOutDown.duration(250)}
+                style={styles.verdictView}
+              >
+                <ScrollView
+                  testID="check-my-look-verdict-scroll"
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={styles.verdictContent}
+                >
+                  <Text style={styles.resultEyebrow}>
+                    {props.result.tier === 'premium' ? 'AMODKA’S REVIEW' : 'YOUR VERDICT'}
                   </Text>
+                  <View style={styles.verdictWordRow}>
+                    <Ionicons
+                      name={VERDICT_PRESENTATION[props.result.verdict].icon}
+                      size={25}
+                      color={VERDICT_PRESENTATION[props.result.verdict].color}
+                      accessibilityElementsHidden
+                    />
+                    <Text
+                      ref={verdictHeaderRef}
+                      testID="check-my-look-verdict-word"
+                      accessibilityRole="header"
+                      accessibilityLiveRegion="polite"
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.82}
+                      numberOfLines={2}
+                      style={[
+                        styles.verdict,
+                        {
+                          color: VERDICT_PRESENTATION[props.result.verdict].color,
+                          fontFamily: lookHeadingFontFamily(props.result.verdict === 'Ask' ? 28 : 44),
+                          fontSize: props.result.verdict === 'Ask' ? 28 : 44,
+                          lineHeight: props.result.verdict === 'Ask' ? 34 : 50,
+                        },
+                      ]}
+                    >
+                      {props.result.verdict === 'Ask' ? 'One detail to confirm' : props.result.verdict}
+                    </Text>
+                  </View>
+                  <Text testID="check-my-look-occasion-line" style={styles.occasionLine}>
+                    {occasionLine()}
+                  </Text>
+                  <OutfitBoard
+                    mode="view"
+                    items={props.items}
+                    selection={selection}
+                  />
+
                   {props.result.verdict === 'Not judged' ? (
-                    <Text style={styles.premiumQuiet}>{props.result.message}</Text>
+                    <>
+                      <Text style={styles.reasonText}>{props.result.message}</Text>
+                      <View style={styles.notJudgedEdit}>
+                        <Text style={styles.reasonText}>You can edit the look and check again.</Text>
+                        <AppButton
+                          testID="check-my-look-not-judged-edit"
+                          label="Edit this look"
+                          onPress={() => setEditingResult(props.result)}
+                          variant="primary"
+                          stitch={false}
+                          buttonStyle={styles.primaryButton}
+                        />
+                      </View>
+                    </>
                   ) : props.result.verdict === "Can't judge" ? (
-                    props.result.tier === 'premium'
-                      ? <Text style={styles.premiumQuiet}>{props.result.reason}</Text>
-                      : null
-                  ) : props.result.tier === 'free' ? null : props.result.verdict === 'Ask' ? (
+                    <>
+                      {props.result.tier === 'premium' && 'reason' in props.result && (
+                        <Text style={styles.reasonText}>{props.result.reason}</Text>
+                      )}
+                      {props.result.tier === 'free' && (
+                        <View testID="check-my-look-free-upsell" style={styles.upsellCard}>
+                          <Text style={styles.upsellTitle}>Premium can ask the one question that settles it.</Text>
+                          <AppButton
+                            testID="check-my-look-see-premium"
+                            label="See Premium"
+                            onPress={props.onUpgrade}
+                            variant="text"
+                            stitch={false}
+                            buttonStyle={styles.upsellButton}
+                          />
+                        </View>
+                      )}
+                    </>
+                  ) : props.result.tier === 'free' ? (
+                    <View testID="check-my-look-free-upsell" style={styles.upsellCard}>
+                      <Text style={styles.upsellTitle}>Want to know why?</Text>
+                      <Text style={styles.upsellBody}>
+                        Premium adds the reason and a safe swap from your own wardrobe.
+                      </Text>
+                      <AppButton
+                        testID="check-my-look-see-premium"
+                        label="See Premium"
+                        onPress={props.onUpgrade}
+                        variant="text"
+                        stitch={false}
+                        buttonStyle={styles.upsellButton}
+                      />
+                    </View>
+                  ) : props.result.verdict === 'Ask' ? (
                     renderedJudgeQuestion()
                   ) : 'source' in props.result ? (
                     <>
-                      <Text style={styles.resultLine}>{props.result.reason}</Text>
-                      {props.result.swapSuggestion && (() => {
-                        const swap = props.result.swapSuggestion;
-                        const original = props.items.find(item => item.id === swap.replacesId);
-                        const replacement = props.items.find(item => item.id === swap.replacementId);
-                        return original && replacement ? (
-                          <Text style={styles.resultLine}>
-                            {itemName(original)} · try {itemName(replacement)}
-                          </Text>
-                        ) : null;
-                      })()}
+                      {'reason' in props.result && (
+                        <Text style={styles.reasonText}>{props.result.reason}</Text>
+                      )}
+                      {judgeSwap && (
+                        <View testID="check-my-look-swap-card" style={styles.swapCard}>
+                          <View style={styles.swapPieces}>
+                            <View style={styles.swapPiece}>
+                              <Text style={styles.swapLabel}>SWAP OUT</Text>
+                              <GarmentTile
+                                uri={judgeSwap.original.photoUri}
+                                colorFamily={judgeSwap.original.colorFamily}
+                                variant="list"
+                                accessibilityLabel={`${itemName(judgeSwap.original)}, swap out`}
+                                style={styles.swapTile}
+                              />
+                              <Text style={styles.swapName}>{itemName(judgeSwap.original)}</Text>
+                            </View>
+                            <Ionicons name="arrow-forward" size={18} color={UI_TOKENS.color.muted} />
+                            <View style={styles.swapPiece}>
+                              <Text style={styles.swapLabel}>SWAP IN</Text>
+                              <GarmentTile
+                                uri={judgeSwap.replacement.photoUri}
+                                colorFamily={judgeSwap.replacement.colorFamily}
+                                variant="list"
+                                accessibilityLabel={`${itemName(judgeSwap.replacement)}, swap in`}
+                                style={styles.swapTile}
+                              />
+                              <Text style={styles.swapName}>{itemName(judgeSwap.replacement)}</Text>
+                            </View>
+                          </View>
+                          <AppButton
+                            testID="check-my-look-try-swap"
+                            label="Try this swap"
+                            onPress={trySuggestedSwap}
+                            variant="secondary"
+                            stitch={false}
+                            buttonStyle={styles.secondaryButton}
+                          />
+                          <Text style={styles.swapHint}>Then check the look again.</Text>
+                        </View>
+                      )}
                     </>
                   ) : (
                     <>
@@ -1351,7 +1595,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                       {props.result.swaps.length > 0 && (
                         <View style={styles.resultSection}>
                           <Text style={styles.resultSectionTitle}>Possible swaps</Text>
-                          {props.result.swaps.slice(0, 2).map((swap, index) => {
+                          {props.result.swaps.map((swap, index) => {
                             const original = props.items.find(item => item.id === swap.replacesId);
                             return (
                               <Text key={`${swap.replacesId}-${swap.replacement.id}-${index}`} style={styles.resultLine}>
@@ -1368,15 +1612,56 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                     <CheckLookFeedback key={props.result.feedbackRequestId}
                       requestId={props.result.feedbackRequestId} />
                   )}
-                </View>
-              )}
-
-            </KeyboardAwareScrollViewCompat>
+                </ScrollView>
+              </Animated.View>
+            )}
             <View
               testID="check-my-look-sticky-bar"
               style={[styles.stickyBar, { paddingBottom: Math.max(modalBottomInset, 16) + 12 }]}
             >
-              {dailyLimitReached ? (
+              {showingVerdictView ? (
+                <>
+                  {dailyLimitReached ? (
+                    <View testID="check-my-look-daily-limit" accessibilityLiveRegion="polite" style={styles.dailyLimitCard}>
+                      <Text style={[styles.limitTitle, { fontFamily: lookHeadingFontFamily(28) }]}>
+                        You’ve used today’s looks.
+                      </Text>
+                      <Text style={styles.limitBody}>
+                        {props.isPremium
+                          ? `Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} look checks a day. Your checks reset tomorrow.`
+                          : `Free includes ${CHECK_LOOK_FREE_VERDICTS_PER_DAY} look checks a day. Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY}. Your checks reset tomorrow.`}
+                      </Text>
+                      {!props.isPremium && (
+                        <AppButton
+                          testID="check-my-look-limit-upgrade"
+                          label="Upgrade to Premium"
+                          onPress={requestUpgrade}
+                          variant="primary"
+                          stitch={false}
+                          buttonStyle={styles.primaryButton}
+                        />
+                      )}
+                    </View>
+                  ) : (
+                    <AppButton
+                      testID="check-my-look-another"
+                      label="Check another look"
+                      onPress={handleCheckAnotherLook}
+                      variant="primary"
+                      stitch={false}
+                      buttonStyle={styles.primaryButton}
+                    />
+                  )}
+                  <AppButton
+                    testID="check-my-look-edit-action"
+                    label="Edit this look"
+                    onPress={() => props.result && setEditingResult(props.result)}
+                    variant="text"
+                    stitch={false}
+                    buttonStyle={styles.secondaryActionButton}
+                  />
+                </>
+              ) : dailyLimitReached ? (
                 <View testID="check-my-look-daily-limit" accessibilityLiveRegion="polite" style={styles.dailyLimitCard}>
                     <Text style={[styles.limitTitle, { fontFamily: lookHeadingFontFamily(28) }]}>
                       You’ve used today’s looks.
@@ -1497,6 +1782,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -4 },
     elevation: 14,
   },
+  verdictSheet: {
+    height: '100%',
+    maxHeight: '100%',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: UI_TOKENS.color.border, marginBottom: 16 },
   header: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 18 },
   headerCopy: { flex: 1 },
@@ -1504,7 +1795,20 @@ const styles = StyleSheet.create({
   intro: { marginTop: 3, color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13, lineHeight: 19 },
   closeButton: { minHeight: 48, justifyContent: 'center', paddingLeft: 14 },
   closeText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 13 },
+  verdictHeader: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: UI_TOKENS.color.border,
+  },
+  verdictHeaderEdit: { minHeight: 48, justifyContent: 'center', paddingRight: 14 },
+  verdictHeaderText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 14 },
   scroll: { flex: 1, flexShrink: 1 },
+  hiddenForm: { display: 'none' },
+  verdictView: { flex: 1, minHeight: 0 },
+  verdictContent: { paddingTop: 20, paddingBottom: 20 },
   content: { paddingBottom: 18 },
   sectionTitle: { color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 15, marginBottom: 4 },
   helper: { color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13, lineHeight: 19 },
@@ -1613,13 +1917,106 @@ const styles = StyleSheet.create({
   limitBody: { color: UI_TOKENS.color.body, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, lineHeight: 22 },
   limitClose: { minHeight: 48, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', paddingHorizontal: 16 },
   limitCloseText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 14 },
-  resultCard: { padding: 16, marginTop: 3, marginBottom: 15, borderRadius: 18, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.cardBackground },
-  resultEyebrow: { color: Colors.textSecondary, fontFamily: 'Inter_500Medium', fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' },
-  verdict: { marginTop: 4, marginBottom: 8, fontSize: 29, lineHeight: 35 },
-  premiumQuiet: { color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
+  resultEyebrow: {
+    color: UI_TOKENS.color.bronze,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 12,
+    letterSpacing: 1.2,
+  },
+  verdictWordRow: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 7 },
+  verdict: { flexShrink: 1, color: UI_TOKENS.color.ink, marginVertical: 0 },
+  occasionLine: {
+    marginTop: 4,
+    color: UI_TOKENS.color.muted,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  reasonText: {
+    marginTop: 16,
+    color: UI_TOKENS.color.ink,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  judgeQuestion: {
+    marginTop: 8,
+    marginBottom: 8,
+    color: UI_TOKENS.color.ink,
+    fontFamily: lookHeadingFontFamily(24),
+    fontSize: 24,
+    lineHeight: 30,
+  },
   resultSection: { marginTop: 10 },
-  resultSectionTitle: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 13, marginBottom: 4 },
-  resultLine: { color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 19 },
+  resultSectionTitle: {
+    color: UI_TOKENS.color.ink,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 13,
+    marginBottom: 4,
+  },
+  resultLine: {
+    color: UI_TOKENS.color.body,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  notJudgedEdit: { marginTop: 14, gap: 8 },
+  upsellCard: {
+    marginTop: 18,
+    padding: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: UI_TOKENS.color.border,
+    borderRadius: UI_TOKENS.radius.card,
+    backgroundColor: UI_TOKENS.color.sand,
+  },
+  upsellTitle: {
+    color: UI_TOKENS.color.ink,
+    fontFamily: lookHeadingFontFamily(24),
+    fontSize: 24,
+    lineHeight: 30,
+  },
+  upsellBody: {
+    color: UI_TOKENS.color.body,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  upsellButton: { minHeight: 48, alignSelf: 'flex-start', paddingHorizontal: 0 },
+  swapCard: {
+    marginTop: 16,
+    padding: 14,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: UI_TOKENS.color.border,
+    borderRadius: UI_TOKENS.radius.card,
+    backgroundColor: UI_TOKENS.color.sand,
+  },
+  swapPieces: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  swapPiece: { flex: 1, alignItems: 'center', gap: 5 },
+  swapLabel: {
+    color: UI_TOKENS.color.muted,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 13,
+    letterSpacing: 0.5,
+  },
+  swapTile: { width: 64, height: 64 },
+  swapName: {
+    minHeight: 36,
+    color: UI_TOKENS.color.ink,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  secondaryButton: { minHeight: 48, height: 48, borderRadius: UI_TOKENS.radius.button },
+  swapHint: {
+    color: UI_TOKENS.color.muted,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+  },
+  secondaryActionButton: { minHeight: 48, height: 48, alignSelf: 'center' },
   primaryButton: { width: '100%', minHeight: 54, height: 54, paddingHorizontal: 18, borderRadius: 16 },
   remainingCount: { marginTop: 8, textAlign: 'center', color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13 },
   pressed: { opacity: 0.82 },
