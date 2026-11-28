@@ -1756,14 +1756,14 @@ content_type = "text/markdown"
 id = "8NesiyP2uj809QxVuf18X"
 uri = "file://docs/reports/r48-set6/r48b/r48b-preflight-table.csv"
 type = "table"
-title = "R-48b full 84-row preflight"
-description = "Items, brief, constraints, guard, rule candidates and per-fact audit for both arms."
+title = "R-48b full preflight table"
+description = "84 rows of exported facts, guards and offline policy checks."
 logical_id = "de05170d-2c57-4c69-8758-30bae55f0ed0"
 content_hash = "sha256:79530e68e754d58c0b4262a0e71136936111328c4a9cfdcedffc9301bc2ce99a"
 size = 188425
 mtime_ms = 1795893366347
-storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/de05170d-2c57-4c69-8758-30bae55f0ed0/dd895caa-e902-4f65-8652-747c93cdbd7d"
-storage_version_token = "1795893407889801"
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/de05170d-2c57-4c69-8758-30bae55f0ed0/534c06a7-b548-4cee-a7bf-9982b833903f"
+storage_version_token = "1795900293504065"
 content_type = "text/csv"
 
 [[outputs]]
@@ -1806,4 +1806,60 @@ size = 2024
 mtime_ms = 1795893366427
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/70201a0c-02ee-4ed9-9e79-51f2682d16d7/48885a4c-9a7d-4d15-bc8c-31849fb9cd11"
 storage_version_token = "1795893410107641"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "lah-2vE0ofycw6veq37TQ"
+uri = "file://docs/reports/r48-set6/r48b/r48b-complete-report.md"
+type = "text"
+title = "R-48b complete report"
+description = "Configuration, hashes, all 42 verdict rows, instability and offline rule changes."
+logical_id = "f8682415-d2f4-4ceb-b891-977646345822"
+content_hash = "sha256:206adbea784cc6c982c167d75bfe24aefdff7e9e0dac494eedce3237666d6d3a"
+size = 9164
+mtime_ms = 1795900282566
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/f8682415-d2f4-4ceb-b891-977646345822/b11ca25d-7f1b-4b20-a2a1-5e37ecb6f275"
+storage_version_token = "1795900291433646"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "k0dZfNf_PNtnWflnPy9k1"
+uri = "file://docs/reports/r48-set6/r48b/r48b-complete-all-attempts.jsonl"
+type = "unspecified"
+title = "R-48b raw call records"
+description = "169 attempts, including the preserved 35 responses, interrupted attempt and labelled retry."
+logical_id = "da7537cd-2817-44a3-bef1-9983fc772441"
+content_hash = "sha256:1e586b2aafca107edb9f529704604fa0a21e50eca21171f0aae17a5f45f4346a"
+size = 275552
+mtime_ms = 1795900282551
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/da7537cd-2817-44a3-bef1-9983fc772441/beb49af3-d7d1-4235-b280-13305563a8c2"
+storage_version_token = "1795900292144310"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "WSd1Ij6s5GVjoDyqWtn1D"
+uri = "file://docs/reports/r48-set6/r48b/r48b-complete-verdicts.csv"
+type = "table"
+title = "R-48b verdict table"
+description = "168 recorded results with raw and final verdicts, parser and usage fields."
+logical_id = "0e01f4c3-9300-4ff0-87bb-cfa4ab3adaed"
+content_hash = "sha256:519a8ccaf8eb0b03c93fa2721e7c500d50cf30d68211e8a8a66445f37dfde319"
+size = 43001
+mtime_ms = 1795900282563
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/0e01f4c3-9300-4ff0-87bb-cfa4ab3adaed/a535dcd2-9257-4e7c-a322-c03ad1ed9e92"
+storage_version_token = "1795900292855149"
+content_type = "text/csv"
+
+[[outputs]]
+id = "THPBgWbKpv835CLsPNMIe"
+uri = "file://docs/reports/r48-set6/r48b/r48b-complete-manifest.json"
+type = "unspecified"
+title = "R-48b hashes and allowlists"
+description = "Verified named artifact hashes, named source integrity and read allowlists."
+logical_id = "e3b84cf4-9aef-437f-ae9d-457bf785007a"
+content_hash = "sha256:fc3c02d40015ea1d868c2362d0ea2088d56a6df44b2cf0b3da0f94b9ba19febb"
+size = 17369
+mtime_ms = 1795900282590
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/e3b84cf4-9aef-437f-ae9d-457bf785007a/b5e3eba1-ea07-4799-a876-0617e7fe9722"
+storage_version_token = "1795900294132124"
 content_type = "application/octet-stream"
