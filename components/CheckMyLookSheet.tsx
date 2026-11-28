@@ -13,7 +13,7 @@ import {
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useReducedMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
 import { UI_TOKENS } from '@/constants/uiTokens';
 import {
@@ -24,7 +24,13 @@ import {
 import { AppButton } from '@/components/AppButton';
 import CheckLookFeedback from '@/components/CheckLookFeedback';
 import { CoOrdLinkControls } from '@/components/CoOrdLinkControls';
-import { OutfitBoard, OUTFIT_BOARD_SLOTS, type OutfitBoardSelection, type OutfitBoardSlotKey } from '@/components/OutfitBoard';
+import {
+  OutfitBoard,
+  OutfitPicker,
+  OUTFIT_BOARD_SLOTS,
+  type OutfitBoardSelection,
+  type OutfitBoardSlotKey,
+} from '@/components/OutfitBoard';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { PrintColourChips } from '@/components/PrintColourChips';
 import type {
@@ -229,9 +235,21 @@ function isHeadwear(item: WardrobeItem): boolean {
   return isHeadwearSubtype(item.subType) || CHECK_LOOK_COVERING_SUBTYPES.has(subtype);
 }
 
+function ModalSafeAreaInsetReporter({
+  onBottomInset,
+}: {
+  onBottomInset(inset: number): void;
+}) {
+  const { bottom } = useSafeAreaInsets();
+  useEffect(() => {
+    onBottomInset(bottom);
+  }, [bottom, onBottomInset]);
+  return null;
+}
+
 export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
-  const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
+  const [modalBottomInset, setModalBottomInset] = useState(0);
   const [selection, setSelection] = useState<LocalSelection>(EMPTY_SELECTION);
   const [occasion, setOccasion] = useState<OccasionTag>('casual');
   const [briefContext, setBriefContext] = useState<CheckLookBriefContext>('casual');
@@ -358,6 +376,9 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     if (slot === 'jewellery') return item.category === 'jewelry' && !isHeadwear(item);
     return item.category === OUTFIT_BOARD_SLOTS.find(config => config.key === slot)?.category;
   });
+  const activePickerSlot = activeSlot
+    ? OUTFIT_BOARD_SLOTS.find(slot => slot.key === activeSlot)
+    : undefined;
 
   const toggleItem = (slot: SlotKey, item: WardrobeItem) => {
     const next = { ...selection };
@@ -403,6 +424,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   };
 
   const handleClose = () => {
+    setActiveSlot(null);
     setOccasion('casual');
     setBriefContext('casual');
     setOccasionChosen(false);
@@ -1033,26 +1055,32 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
         visible={props.visible}
         transparent
         statusBarTranslucent
+        navigationBarTranslucent
         presentationStyle="overFullScreen"
         animationType="slide"
-        onRequestClose={handleClose}
+        onRequestClose={() => {
+          if (activeSlot) setActiveSlot(null);
+          else handleClose();
+        }}
         onDismiss={handleModalDismiss}
       >
-        <View style={styles.stage}>
-          <Pressable
-            testID="check-my-look-backdrop"
-            accessibilityRole="button"
-            accessibilityLabel="Close Check My Look"
-            style={styles.scrim}
-            onPress={handleClose}
-          />
-          <KeyboardAvoidingView
-            testID="check-my-look-sheet"
-            accessibilityViewIsModal
-            behavior="padding"
-            keyboardVerticalOffset={0}
-            style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 18) + 12 }]}
-          >
+        <SafeAreaProvider style={{ flex: 1 }}>
+          <ModalSafeAreaInsetReporter onBottomInset={setModalBottomInset} />
+          <View style={styles.stage}>
+            <Pressable
+              testID="check-my-look-backdrop"
+              accessibilityRole="button"
+              accessibilityLabel="Close Check My Look"
+              style={styles.scrim}
+              onPress={handleClose}
+            />
+            <KeyboardAvoidingView
+              testID="check-my-look-sheet"
+              accessibilityViewIsModal
+              behavior="padding"
+              keyboardVerticalOffset={0}
+              style={[styles.sheet, { paddingBottom: 0 }]}
+            >
             <View style={styles.handle} />
             <View style={styles.header}>
               <View style={styles.headerCopy}>
@@ -1252,11 +1280,9 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 items={props.items}
                 selection={selection}
                 activeSlot={activeSlot}
-                candidatesFor={candidatesFor}
                 onToggleSlot={slot => {
                   setActiveSlot(activeSlot === slot ? null : slot);
                 }}
-                onToggleItem={toggleItem}
                 onRemove={toggleItem}
                 coOrdControls={renderCoOrdControls()}
               />
@@ -1367,7 +1393,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               )}
 
             </KeyboardAwareScrollViewCompat>
-            <View testID="check-my-look-sticky-bar" style={styles.stickyBar}>
+            <View
+              testID="check-my-look-sticky-bar"
+              style={[styles.stickyBar, { paddingBottom: Math.max(modalBottomInset, 16) + 12 }]}
+            >
               {dailyLimitReached ? (
                 <View testID="check-my-look-daily-limit" accessibilityLiveRegion="polite" style={styles.dailyLimitCard}>
                     <Text style={[styles.limitTitle, { fontFamily: lookHeadingFontFamily(28) }]}>
@@ -1399,6 +1428,11 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 </View>
               ) : (
                 <>
+                  <Text testID="check-my-look-remaining-count" style={styles.remainingCount}>
+                    {props.isPremium
+                      ? `Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} look checks a day`
+                      : `Free includes ${CHECK_LOOK_FREE_VERDICTS_PER_DAY} look checks a day`}
+                  </Text>
                   <AppButton
                     testID="check-my-look-submit"
                     accessibilityLabel="Check this look"
@@ -1411,16 +1445,22 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                     variant="primary"
                     buttonStyle={styles.primaryButton}
                   />
-                  <Text style={styles.remainingCount}>
-                    {props.isPremium
-                      ? `Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} look checks a day`
-                      : `Free includes ${CHECK_LOOK_FREE_VERDICTS_PER_DAY} look checks a day`}
-                  </Text>
                 </>
               )}
             </View>
-          </KeyboardAvoidingView>
-        </View>
+              {activePickerSlot && (
+                <OutfitPicker
+                  slot={activePickerSlot}
+                  candidates={candidatesFor(activePickerSlot.key)}
+                  selectedId={selection[activePickerSlot.key]}
+                  onSelect={toggleItem}
+                  onClear={toggleItem}
+                  onClose={() => setActiveSlot(null)}
+                />
+              )}
+            </KeyboardAvoidingView>
+          </View>
+        </SafeAreaProvider>
       </Modal>
     </>
   );

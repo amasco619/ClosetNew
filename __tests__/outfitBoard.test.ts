@@ -11,12 +11,29 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const mocks: Record<string, string> = {
   '@expo/vector-icons': `import React from 'react'; export const Ionicons=props=>React.createElement('Icon',props);`,
   '@/components/GarmentTile': `import React from 'react'; export const GarmentTile=props=>React.createElement('GarmentTile',props);`,
+  '@/constants/colors': `const Colors={overlay:'rgba(0,0,0,.4)'};export default Colors;`,
   '@/constants/wardrobeLabels': `export const wardrobeItemDisplayName=(colour,subtype)=>colour+' '+subtype;`,
   '@/lib/garmentImage': `export const isTransparentGarmentImage=uri=>uri.endsWith('.png');`,
-  'react-native-reanimated': `export const useReducedMotion=()=>false;`,
+  'react-native-svg': `import React from 'react';
+    const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const Svg=host('Svg');export default Svg;export const Path=host('Path');`,
+  'react-native-reanimated': `import React from 'react';
+    const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const transition=name=>({duration:ms=>({name,durationMs:ms})});
+    const Animated={View:host('AnimatedView')};
+    export default Animated;
+    export const FadeIn=transition('FadeIn'),FadeOut=transition('FadeOut'),
+      SlideInDown=transition('SlideInDown'),SlideOutDown=transition('SlideOutDown');
+    export const useReducedMotion=()=>false;`,
   'react-native': `import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);
-    export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),ScrollView=host('ScrollView');
+    const FlatList=({data=[],renderItem,keyExtractor,initialNumToRender=10,numColumns=1,...props})=>
+      React.createElement('FlatList',{...props,data,initialNumToRender,numColumns},
+        data.slice(0,initialNumToRender*numColumns).map((item,index)=>
+          React.cloneElement(renderItem({item,index}),{key:keyExtractor?.(item,index)??String(index)})));
+    export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),ScrollView=host('ScrollView'),
+      TextInput=host('TextInput');
+    export {FlatList};
     export const LayoutAnimation={configureNext(){}};
     export const StyleSheet={create:value=>value};`,
 };
@@ -53,15 +70,15 @@ async function main() {
     items: WardrobeItem[];
     selection: OutfitBoardSelection;
     activeSlot?: OutfitBoardSlotKey | null;
-    candidatesFor?(slot: OutfitBoardSlotKey): readonly WardrobeItem[];
     onToggleSlot?(slot: OutfitBoardSlotKey): void;
-    onToggleItem?(slot: OutfitBoardSlotKey, item: WardrobeItem): void;
     onRemove?(slot: OutfitBoardSlotKey, item: WardrobeItem): void;
   }>;
+  const OutfitPicker = module.exports.OutfitPicker as React.ComponentType<any>;
   const require = createRequire(path.join(process.cwd(), 'package.json'));
   const renderer = require('react-test-renderer') as {
     create(element: React.ReactElement): {
       root: { findAllByType(type: string): Array<{ props: Record<string, unknown>; children: unknown[] }> };
+      update(element: React.ReactElement): void;
       unmount(): void;
     };
   };
@@ -90,21 +107,21 @@ async function main() {
       items: [gown, heels, trousers],
       selection: { ...emptySelection, dress: gown.id },
       activeSlot: 'bottom',
-      candidatesFor: slot => slot === 'bottom' ? [trousers] : [],
     }));
   });
   const editPressables = edit.root.findAllByType('Pressable');
   assert.ok(editPressables.some(node => node.props.testID === 'check-my-look-slot-dress'));
-  assert.ok(editPressables.some(node => node.props.testID === 'check-my-look-item-trousers'));
+  assert.equal(editPressables.some(node => node.props.testID === 'check-my-look-item-trousers'), false,
+    'opening a slot no longer adds candidate rows to the board');
   assert.ok(editPressables.some(node => node.props.testID === 'check-my-look-remove-dress'));
   assert.equal(editPressables.find(node => node.props.testID === 'check-my-look-remove-dress')?.props.hitSlop, 2,
     'the 44 dp remove affordance has a 48 dp effective touch target');
   assert.ok(edit.root.findAllByType('GarmentTile').some(node =>
     node.props.accessibilityLabel === 'navy gown cut-out' && node.props.isCutout === true),
   'the selected board item shows its existing cut-out thumbnail');
-  assert.ok(edit.root.findAllByType('GarmentTile').some(node =>
-    node.props.accessibilityLabel === 'olive trousers cut-out'),
-  'picker candidates show a thumbnail beside their name');
+  assert.equal(edit.root.findAllByType('ScrollView')
+    .some(node => String(node.props.testID ?? '').startsWith('check-my-look-candidate-')), false,
+  'the board has no nested candidate list');
   await act(async () => { edit.unmount(); });
 
   let view!: ReturnType<typeof renderer.create>;
@@ -127,107 +144,207 @@ async function main() {
     ...trousers,
     id: `candidate-${index}`,
     category: 'top',
-    subType: 'blouse',
-    colorFamily: 'navy',
-    photoUri: '',
+    subType: index === 1 ? 'wide-leg' : 'blouse',
+    colorFamily: index === 0 ? 'olive' : index === 1 ? 'red' : 'navy',
+    photoUri: index % 2 === 0 ? `wardrobe://candidate-${index}.png` : `wardrobe://candidate-${index}.jpg`,
   }) as WardrobeItem;
-  const candidateSelection = (selectedId: string | null = null): OutfitBoardSelection => ({
-    ...emptySelection, top: selectedId,
-  });
-  const mountCandidates = async (items: WardrobeItem[], selectedId: string | null = null) => {
+  const threeHundredItems = Array.from({ length: 500 }, (_, index) => candidate(index));
+
+  const mountBoard = async (selection: OutfitBoardSelection, activeSlot: OutfitBoardSlotKey | null) => {
     let tree!: ReturnType<typeof renderer.create>;
     await act(async () => {
       tree = renderer.create(React.createElement(OutfitBoard, {
-        mode: 'edit',
-        items,
-        selection: candidateSelection(selectedId),
-        activeSlot: 'top',
-        candidatesFor: () => items,
-        onToggleSlot() {},
+        mode: 'edit', items: threeHundredItems, selection, activeSlot, onToggleSlot() {},
       }));
     });
     return tree;
   };
-  const candidateScroll = (tree: ReturnType<typeof renderer.create>) =>
-    tree.root.findAllByType('ScrollView')
-      .find(node => node.props.testID === 'check-my-look-candidate-scroll-top');
-  const candidateRows = (tree: ReturnType<typeof renderer.create>) =>
-    tree.root.findAllByType('Pressable')
-      .filter(node => String(node.props.testID ?? '').startsWith('check-my-look-item-candidate-'));
-  const candidateCountText = (tree: ReturnType<typeof renderer.create>) =>
-    tree.root.findAllByType('Text')
-      .find(node => node.props.testID === 'check-my-look-candidate-count-top')
-      ?.children.join('');
+  const boardItemStyle = (tree: ReturnType<typeof renderer.create>, id: string) => {
+    const node = tree.root.findAllByType('Pressable').find(item => item.props.testID === id);
+    const style = node?.props.style as (state: { pressed: boolean }) => unknown;
+    return style({ pressed: false });
+  };
+  const emptyBoard = await mountBoard(emptySelection, null);
+  const closedTileStyle = boardItemStyle(emptyBoard, 'check-my-look-slot-top');
+  const emptyTopTile = emptyBoard.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-remove-placeholder-top');
+  assert.equal((emptyTopTile?.props.style as { height?: number })?.height, 44,
+    'empty and filled slots reserve the same remove-control space');
+  const glyphLabels = new Set(emptyBoard.root.findAllByType('Svg')
+    .map(node => node.props.accessibilityLabel));
+  assert.deepEqual([...glyphLabels].sort(),
+    ['Bag', 'Bottom', 'Dress', 'Headwear', 'Jewellery', 'Layer', 'Shoes', 'Top'].sort(),
+    'all eight slot glyph labels render accessibly');
+  assert.equal(emptyBoard.root.findAllByType('Svg').every(node =>
+    node.props.width === 24 && node.props.height === 24 && node.props.viewBox === '0 0 24 24'), true,
+  'slot icons use the 24 dp line-art grid');
+  assert.equal(emptyBoard.root.findAllByType('Path').every(node =>
+    node.props.strokeWidth === 1.5 && node.props.strokeLinecap === 'round' &&
+    node.props.strokeLinejoin === 'round'), true,
+  'slot icons use consistent 1.5 dp rounded strokes');
 
-  const threeItems = [0, 1, 2].map(candidate);
-  const shortList = await mountCandidates(threeItems);
-  assert.equal(candidateRows(shortList).length, 3, 'three garments render without a window');
-  assert.equal(candidateScroll(shortList)?.props.scrollEnabled, false,
-    'three garments do not enable an inner scroll');
-  assert.equal(candidateScroll(shortList)?.props.style, undefined,
-    'three garments do not leave unused fixed-height space');
-  assert.equal(candidateCountText(shortList), undefined,
-    'short lists do not show an overflow count');
-  await act(async () => { shortList.unmount(); });
-
-  const sixItems = Array.from({ length: 6 }, (_, index) => candidate(index));
-  const sixList = await mountCandidates(sixItems);
-  assert.equal((candidateScroll(sixList)?.props.style as { height?: number })?.height, 264,
-    'six garments use the five-and-a-half-row viewport');
-  assert.equal(candidateScroll(sixList)?.props.scrollEnabled, true);
-  assert.equal(candidateScroll(sixList)?.props.nestedScrollEnabled, true,
-    'the inner scroll supports Android nested gesture dispatch');
-  assert.equal(candidateCountText(sixList), 'Showing 5 of 6, scroll for more');
-  await act(async () => { sixList.unmount(); });
-
-  const threeHundredItems = Array.from({ length: 300 }, (_, index) => candidate(index));
-  let toggled: { slot: OutfitBoardSlotKey; item: WardrobeItem } | undefined;
-  let largeList!: ReturnType<typeof renderer.create>;
   await act(async () => {
-    largeList = renderer.create(React.createElement(OutfitBoard, {
-      mode: 'edit',
-      items: threeHundredItems,
-      selection: candidateSelection('candidate-0'),
-      activeSlot: 'top',
-      candidatesFor: () => threeHundredItems,
-      onToggleItem: (slot, item) => { toggled = { slot, item }; },
+    emptyBoard.update(React.createElement(OutfitBoard, {
+      mode: 'edit', items: threeHundredItems, selection: emptySelection,
+      activeSlot: 'top', onToggleSlot() {},
     }));
   });
-  assert.equal(candidateRows(largeList).length, 8,
-    'a 300-item category mounts only the visible rows and a small buffer');
-  assert.equal(candidateCountText(largeList), 'Showing 5 of 300, scroll for more');
-  const selectedInitially = candidateRows(largeList)
-    .find(node => node.props.testID === 'check-my-look-item-candidate-0');
-  assert.equal((selectedInitially?.props.accessibilityState as { selected?: boolean })?.selected, true);
-  const largeScroll = candidateScroll(largeList);
+  assert.deepEqual(boardItemStyle(emptyBoard, 'check-my-look-slot-top'), closedTileStyle,
+    'opening a picker leaves the board tile layout unchanged');
+  const boardView = emptyBoard.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-outfit-board');
+  assert.ok(boardView);
+  assert.equal(emptyBoard.root.findAllByType('Pressable')
+    .some(node => String(node.props.testID ?? '').startsWith('check-my-look-item-')), false,
+  'candidate tiles are not rendered inside the board');
+  await act(async () => { emptyBoard.unmount(); });
+
+  const filledBoard = await mountBoard({ ...emptySelection, top: 'candidate-0' }, 'top');
+  const filledTileStyle = boardItemStyle(filledBoard, 'check-my-look-slot-top') as Array<Record<string, unknown>>;
+  const emptyTileStyle = closedTileStyle as Array<Record<string, unknown>>;
+  const tileHeight = (style: Array<Record<string, unknown>>) => style
+    .find(entry => typeof entry === 'object' && entry !== null && 'height' in entry)?.height;
+  assert.equal(tileHeight(filledTileStyle), 124);
+  assert.equal(tileHeight(emptyTileStyle), 124,
+    'empty and filled base tiles keep the same fixed height');
+  assert.ok(filledBoard.root.findAllByType('Pressable')
+    .some(node => node.props.testID === 'check-my-look-remove-top'));
+  await act(async () => { filledBoard.unmount(); });
+
+  let accessoryBoard!: ReturnType<typeof renderer.create>;
   await act(async () => {
-    (largeScroll?.props.onScroll as (event: unknown) => void)({
-      nativeEvent: { contentOffset: { y: 30 * 48 } },
-    });
+    accessoryBoard = renderer.create(React.createElement(OutfitBoard, {
+      mode: 'edit',
+      items: [heels],
+      selection: { ...emptySelection, shoes: heels.id },
+    }));
   });
-  assert.equal(candidateRows(largeList).length, 10,
-    'scrolling replaces the rendered window rather than mounting the full category');
-  assert.equal(candidateRows(largeList)
-    .some(node => node.props.testID === 'check-my-look-item-candidate-0'), false,
-  'the selected row can scroll out of the rendered window');
-  const largeSummary = largeList.root.findAllByType('Text')
-    .find(node => node.props.accessibilityLabel === 'Selected pieces: navy blouse');
-  assert.ok(largeSummary, 'the selected garment remains visible in the board summary');
-  const visibleCandidate = candidateRows(largeList)
-    .find(node => node.props.testID === 'check-my-look-item-candidate-30');
-  await act(async () => { (visibleCandidate?.props.onPress as () => void)(); });
-  assert.deepEqual(toggled, { slot: 'top', item: threeHundredItems[30] },
-    'selecting a row in the scrolled window uses the existing selection callback');
-  await act(async () => {
-    (largeScroll?.props.onScroll as (event: unknown) => void)({
-      nativeEvent: { contentOffset: { y: 0 } },
+  const accessoryName = accessoryBoard.root.findAllByType('Text')
+    .find(node => node.children.join('') === 'black heels');
+  assert.equal(accessoryName?.props.numberOfLines, 1);
+  assert.equal(accessoryName?.props.ellipsizeMode, 'tail');
+  assert.equal((accessoryName?.props.style as { width?: number; fontSize?: number }).width, 68,
+    'the accessory name fits exactly within its 68 dp tile width');
+  assert.equal((accessoryName?.props.style as { fontSize?: number }).fontSize, 12,
+    'accessory names stay readable at 12 dp');
+  await act(async () => { accessoryBoard.unmount(); });
+
+  const mountPicker = async (selectedId: string | null = 'candidate-0') => {
+    let tree!: ReturnType<typeof renderer.create>;
+    await act(async () => {
+      tree = renderer.create(React.createElement(OutfitPicker, {
+        slot: { key: 'top', label: 'Top', category: 'top' },
+        candidates: threeHundredItems,
+        selectedId,
+        onSelect() {},
+        onClear() {},
+        onClose() {},
+      }));
     });
-  });
-  const selectedAfterReturn = candidateRows(largeList)
+    return tree;
+  };
+  const picker = await mountPicker();
+  const flatList = () => picker.root.findAllByType('FlatList')[0];
+  assert.equal(flatList()?.props.numColumns, 3);
+  assert.equal(flatList()?.props.initialNumToRender, 12);
+  assert.equal(flatList()?.props.windowSize, 5);
+  assert.equal(flatList()?.props.removeClippedSubviews, true);
+  assert.equal((flatList()?.props.data as WardrobeItem[]).length, 500);
+  assert.equal(picker.root.findAllByType('Pressable')
+    .filter(node => String(node.props.testID ?? '').startsWith('check-my-look-item-candidate-')).length, 36,
+  '500 candidates mount only the initial 12 three-item rows in the list fixture');
+  assert.equal(
+    (flatList()?.props.getItemLayout as (data: unknown, index: number) => { length: number; offset: number })([], 2).offset,
+    344,
+    'the picker supplies a fixed row offset for virtualized scrolling',
+  );
+  assert.ok(picker.root.findAllByType('GarmentTile')
+    .some(node => node.props.accessibilityLabel === 'olive blouse cut-out'));
+  assert.ok(picker.root.findAllByType('Svg').some(node => node.props.accessibilityLabel === 'Top'),
+    'a non-cut-out colour tile uses the same category glyph set');
+  const pickerName = picker.root.findAllByType('Text')
+    .find(node => node.children.join('') === 'olive blouse');
+  assert.equal(pickerName?.props.numberOfLines, 2);
+  assert.equal((pickerName?.props.style as { fontSize?: number }).fontSize, 13);
+  const firstGridItem = picker.root.findAllByType('Pressable')
     .find(node => node.props.testID === 'check-my-look-item-candidate-0');
-  assert.equal((selectedAfterReturn?.props.accessibilityState as { selected?: boolean })?.selected, true,
-    'the selected row remains selected after scrolling back');
-  await act(async () => { largeList.unmount(); });
+  const gridStyle = (firstGridItem?.props.style as (state: { pressed: boolean }) => unknown)({
+    pressed: false,
+  }) as Array<Record<string, unknown>>;
+  assert.equal(gridStyle.some(style => style?.minWidth === 96), true);
+  const selectedCandidate = picker.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'check-my-look-item-candidate-0');
+  assert.equal((selectedCandidate?.props.accessibilityState as { selected?: boolean }).selected, true);
+  assert.ok(picker.root.findAllByType('Icon').some(node => node.props.name === 'checkmark'));
+  assert.equal(picker.root.findAllByType('Text')
+    .some(node => node.children.join('') === '500 pieces'), true);
+  const close = picker.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'check-my-look-picker-close');
+  assert.equal((close?.props.style as { minHeight?: number }).minHeight, 48);
+
+  let selectedCall: { slot: OutfitBoardSlotKey; item: WardrobeItem } | undefined;
+  let closeCalls = 0;
+  const selectedTree = await (async () => {
+    let tree!: ReturnType<typeof renderer.create>;
+    await act(async () => {
+      tree = renderer.create(React.createElement(OutfitPicker, {
+        slot: { key: 'top', label: 'Top', category: 'top' },
+        candidates: threeHundredItems,
+        selectedId: 'candidate-0',
+        onSelect: (slot: OutfitBoardSlotKey, item: WardrobeItem) => { selectedCall = { slot, item }; },
+        onClear() {},
+        onClose() { closeCalls++; },
+      }));
+    });
+    return tree;
+  })();
+  const selectedPress = selectedTree.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'check-my-look-item-candidate-0');
+  await act(async () => { (selectedPress?.props.onPress as () => void)(); });
+  assert.equal(selectedCall, undefined, 'tapping the selected piece does not deselect it');
+  assert.equal(closeCalls, 1, 'tapping the selected piece closes the picker');
+  const otherPress = selectedTree.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'check-my-look-item-candidate-1');
+  await act(async () => { (otherPress?.props.onPress as () => void)(); });
+  assert.deepEqual(selectedCall, { slot: 'top', item: threeHundredItems[1] });
+  assert.equal(closeCalls, 2, 'selecting a different piece closes the picker');
+
+  const search = picker.root.findAllByType('TextInput')
+    .find(node => node.props.testID === 'check-my-look-picker-search');
+  assert.equal(search?.props.placeholder, 'Search by name or colour');
+  await act(async () => { (search?.props.onChangeText as (value: string) => void)('olive'); });
+  assert.equal((flatList()?.props.data as WardrobeItem[]).length, 1,
+    'search filters candidates by colour');
+  assert.equal((flatList()?.props.data as WardrobeItem[])[0].id, 'candidate-0');
+  await act(async () => { (search?.props.onChangeText as (value: string) => void)('wide-leg'); });
+  assert.equal((flatList()?.props.data as WardrobeItem[])[0].id, 'candidate-1',
+    'search filters candidates by displayed garment name');
+  await act(async () => { (search?.props.onChangeText as (value: string) => void)('no match'); });
+  assert.equal(picker.root.findAllByType('FlatList').length, 0);
+  assert.ok(picker.root.findAllByType('Text')
+    .some(node => node.children.includes('No matching pieces.')));
+  await act(async () => { picker.unmount(); selectedTree.unmount(); });
+
+  let clearCall: { slot: OutfitBoardSlotKey; item: WardrobeItem } | undefined;
+  let clearCloseCalls = 0;
+  let clearTree!: ReturnType<typeof renderer.create>;
+  await act(async () => {
+    clearTree = renderer.create(React.createElement(OutfitPicker, {
+      slot: { key: 'top', label: 'Top', category: 'top' },
+      candidates: threeHundredItems,
+      selectedId: 'candidate-0',
+      onSelect() {},
+      onClear: (slot: OutfitBoardSlotKey, item: WardrobeItem) => { clearCall = { slot, item }; },
+      onClose() { clearCloseCalls++; },
+    }));
+  });
+  const clearButton = clearTree.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'check-my-look-picker-clear');
+  assert.ok(clearButton);
+  await act(async () => { (clearButton?.props.onPress as () => void)(); });
+  assert.deepEqual(clearCall, { slot: 'top', item: threeHundredItems[0] });
+  assert.equal(clearCloseCalls, 1);
+  await act(async () => { clearTree.unmount(); });
 
   console.log('Outfit board edit and non-interactive view modes passed.');
 }

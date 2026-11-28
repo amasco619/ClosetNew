@@ -23,22 +23,40 @@ const mocks: Record<string, string> = {
   '@expo/vector-icons': `import React from 'react'; export const Feather=props=>React.createElement('Icon',props);
     export const Ionicons=props=>React.createElement('Icon',props);`,
   '@/components/GarmentTile': `import React from 'react'; export const GarmentTile=props=>React.createElement('GarmentTile',props);`,
+  'react-native-svg': `import React from 'react';
+    const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const Svg=host('Svg');export default Svg;export const Path=host('Path');`,
   'react-native-keyboard-controller': `import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);
     export const KeyboardAvoidingView=host('KeyboardAvoidingView'),
       KeyboardAwareScrollView=host('KeyboardAwareScrollView');`,
-  'react-native-reanimated': `export const useReducedMotion=()=>false;`,
+  'react-native-reanimated': `import React from 'react';
+    const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const transition=name=>({duration:ms=>({name,durationMs:ms})});
+    const Animated={View:host('AnimatedView')};
+    export default Animated;
+    export const FadeIn=transition('FadeIn'),FadeOut=transition('FadeOut'),
+      SlideInDown=transition('SlideInDown'),SlideOutDown=transition('SlideOutDown');
+    export const useReducedMotion=()=>false;`,
   'react-native': `import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const FlatList=({data=[],renderItem,keyExtractor,initialNumToRender=10,numColumns=1,...props})=>
+      React.createElement('FlatList',{...props,data,initialNumToRender,numColumns},
+        data.slice(0,initialNumToRender*numColumns).map((item,index)=>
+          React.cloneElement(renderItem({item,index}),{key:keyExtractor?.(item,index)??String(index)})));
     export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),
       ScrollView=host('ScrollView'),Modal=host('Modal'),TextInput=host('TextInput');
+    export {FlatList};
     export const Keyboard={dismiss(){}};
     export const LayoutAnimation={configureNext(){}};
     export const AppState={currentState:'active',addEventListener(){return {remove(){}}}};
     export const Platform={OS:'web',select:options=>options.default};
     export const StyleSheet={create:value=>value,absoluteFill:{}};`,
   'expo-font': `export const isLoaded=()=>true;`,
-  'react-native-safe-area-context': `export const useSafeAreaInsets=()=>({top:0,bottom:0,left:0,right:0});`,
+  'react-native-safe-area-context': `import React from 'react';
+    const SafeAreaProvider=({children,...props})=>React.createElement('SafeAreaProvider',props,children);
+    export {SafeAreaProvider};
+    export const useSafeAreaInsets=()=>({top:0,bottom:0,left:0,right:0});`,
   '@/lib/lookCardPresentation': `export const isHeadwearSubtype=value=>['gele','hijab'].includes(value);`,
   './query-client': `export class ApiRequestError extends Error {
     constructor(message,kind,status,code){super(message);this.kind=kind;this.status=status;this.code=code}

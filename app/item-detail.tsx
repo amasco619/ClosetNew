@@ -16,19 +16,9 @@ import { PrintColourChips } from '@/components/PrintColourChips';
 import { AppButton } from '@/components/AppButton';
 import * as Haptics from 'expo-haptics';
 import { rs } from '../lib/responsive';
+import { COLOR_FAMILY_SWATCHES } from '@/constants/colorFamilyOptions';
 
 const NECKLINES: readonly Neckline[] = ['crew', 'v-neck', 'scoop', 'turtleneck', 'boat', 'square', 'halter', 'off-shoulder', 'collared'] as const;
-
-const colorDots: Record<string, string> = {
-  black: '#1a1a1a', white: '#f5f5f5', grey: '#8B8B8B', cream: '#FFFDD0',
-  beige: '#D4C5A9', camel: '#C19A6B', brown: '#6B4226', khaki: '#BDB76B',
-  mustard: '#C9A227', gold: '#C8A951', silver: '#BFC1C2',
-  red: '#C0392B', maroon: '#800000', burgundy: '#7D2027',
-  coral: '#FF7F50', orange: '#E67E22', yellow: '#F4C542',
-  olive: '#556B2F', green: '#27AE60', mint: '#98D8B9', teal: '#1F7A7A',
-  blue: '#3498DB', navy: '#1B2A4A',
-  lavender: '#B57EDC', purple: '#7D3C98', pink: '#E8A0BF',
-};
 
 function formatCPW(price: number, wears: number): string {
   if (wears === 0) return '—';
@@ -249,7 +239,7 @@ export default function ItemDetailScreen() {
             </View>
           )}
           <Pressable style={styles.metaRow} onPress={() => setEditingColor(v => !v)} hitSlop={6}>
-            <View style={[styles.dot, { backgroundColor: colorDots[item.colorFamily] || '#ccc' }]} />
+            <View style={[styles.dot, { backgroundColor: COLOR_FAMILY_SWATCHES[item.colorFamily] || '#ccc' }]} />
             <Text style={styles.metaText}>{wardrobeValueLabel(item.colorFamily)}</Text>
             <Text style={styles.metaDivider}>|</Text>
             <Text style={styles.metaText}>{wardrobeCategoryLabel(item.category, item.subType)}</Text>
@@ -266,7 +256,7 @@ export default function ItemDetailScreen() {
                     void saveCorrection({ colorFamily: cf }, () => setEditingColor(false));
                   }}
                 >
-                  <View style={[styles.editColorDot, { backgroundColor: colorDots[cf] || '#ccc' }]} />
+                  <View style={[styles.editColorDot, { backgroundColor: COLOR_FAMILY_SWATCHES[cf] || '#ccc' }]} />
                   <Text style={[styles.editChipText, item.colorFamily === cf && styles.editChipTextActive]}>{wardrobeValueLabel(cf)}</Text>
                 </Pressable>
               ))}

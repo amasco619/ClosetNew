@@ -30,22 +30,40 @@ const mocks: Record<string, string> = {
     };
     export {KeyboardAvoidingView};
     export const KeyboardAwareScrollView=host('KeyboardAwareScrollView');`,
-  'react-native-reanimated': `export const useReducedMotion=()=>globalThis.__CHECK_LOOK_REDUCED_MOTION__===true;`,
+  'react-native-reanimated': `import React from 'react';
+    const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const transition=name=>({duration:ms=>({name,durationMs:ms})});
+    const Animated={View:host('AnimatedView')};
+    export default Animated;
+    export const FadeIn=transition('FadeIn'),FadeOut=transition('FadeOut'),
+      SlideInDown=transition('SlideInDown'),SlideOutDown=transition('SlideOutDown');
+    export const useReducedMotion=()=>globalThis.__CHECK_LOOK_REDUCED_MOTION__===true;`,
   './query-client': `export class ApiRequestError extends Error {}
     export const authenticatedApiRequest=()=>{throw Error('Unexpected feedback request')};`,
   'react-native': `import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const FlatList=({data=[],renderItem,keyExtractor,initialNumToRender=10,numColumns=1,...props})=>
+      React.createElement('FlatList',{...props,data,initialNumToRender,numColumns},
+        data.slice(0,initialNumToRender*numColumns).map((item,index)=>
+          React.cloneElement(renderItem({item,index}),{key:keyExtractor?.(item,index)??String(index)})));
     export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),
       ScrollView=host('ScrollView'),Modal=host('Modal'),TextInput=host('TextInput');
+    export {FlatList};
     export const Keyboard={dismiss(){}};
     export const Platform={get OS(){return globalThis.__CHECK_LOOK_TEST_PLATFORM__||'web'},select:options=>options.default};
     export const LayoutAnimation={configureNext(config){globalThis.__CHECK_LOOK_LAYOUT_ANIMATIONS__?.push(config.duration)}};
     export const StyleSheet={create:value=>value,absoluteFill:{position:'absolute',top:0,right:0,bottom:0,left:0}};`,
   'expo-font': `export const isLoaded=()=>true;`,
-  'react-native-safe-area-context': `export const useSafeAreaInsets=()=>({top:0,bottom:0,left:0,right:0});`,
+  'react-native-safe-area-context': `import React from 'react';
+    const SafeAreaProvider=({children,...props})=>React.createElement('SafeAreaProvider',props,children);
+    export {SafeAreaProvider};
+    export const useSafeAreaInsets=()=>globalThis.__CHECK_LOOK_SAFE_AREA_INSETS__||{top:0,bottom:0,left:0,right:0};`,
   '@/constants/colors': `const Colors={primary:'#101826',secondary:'#D0B892',sage:'#8AA39B',background:'#F5F3F0',cardBackground:'#FFFFFF',textSecondary:'#626A73',textLight:'#9CA3AF',textOnDark:'#F5F3F0',border:'#E8E5E0',garmentStudioTop:'#F3F0EB',overlay:'rgba(16,24,38,.5)',success:'#6AAF7B',warning:'#E0A84D',error:'#D4605A'};export default Colors;`,
   '@/constants/wardrobeLabels': `export const wardrobeItemDisplayName=(colour,subtype)=>colour+' '+subtype;export const wardrobeValueLabel=value=>value;`,
   '@/lib/lookCardPresentation': `export const isHeadwearSubtype=value=>['gele','headwrap','head-scarf','headscarf','stole','hat','sunhat','cap'].includes(value);`,
+  'react-native-svg': `import React from 'react';
+    const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const Svg=host('Svg');export default Svg;export const Path=host('Path');`,
 };
 const plugin: Plugin = {
   name: 'check-look-native-fixtures',
@@ -64,6 +82,7 @@ async function main() {
   Object.assign(globalThis, {
     __CHECK_LOOK_TEST_PLATFORM__: 'ios',
     __CHECK_LOOK_REDUCED_MOTION__: false,
+    __CHECK_LOOK_SAFE_AREA_INSETS__: { top: 0, bottom: 24, left: 0, right: 0 },
     __CHECK_LOOK_LAYOUT_ANIMATIONS__: layoutDurations,
   });
   const outfitsSource = readFileSync('app/(tabs)/outfits.tsx', 'utf8');
@@ -116,6 +135,7 @@ async function main() {
   let checkCalls = 0;
   let lastCheckRequest: unknown;
   let membershipRetries = 0;
+  let sheetCloseCalls = 0;
   let screen!: {
     root: { findAllByType(type: string): Array<{ props: Record<string, unknown>; children: unknown[] }> };
     update(element: React.ReactElement): void;
@@ -129,7 +149,7 @@ async function main() {
         confirmationStatus: 'user_confirmed', members: [{ garmentId: 'test-top' }],
       }],
       checking: false, weatherTemperatureC: null as number | null, result: { tier: 'free' as const, verdict: 'Almost' as const },
-      onOpen() {}, onClose() {}, onCheck(request) { checkCalls++; lastCheckRequest = request; },
+       onOpen() {}, onClose() { sheetCloseCalls++; }, onCheck(request) { checkCalls++; lastCheckRequest = request; },
       onRetryMembership() { membershipRetries++; },
       onUpgrade() { upgradeCalls++; }, onClearResult() {},
       onSavePrintColours: async () => {},
@@ -174,6 +194,27 @@ async function main() {
   assert.equal(screen.root.findAllByType('View')
     .some(node => node.props.testID === 'check-my-look-sticky-bar'), true,
   'the action area is rendered as a separate sticky footer');
+  const initialModal = screen.root.findAllByType('Modal')[0];
+  assert.equal(initialModal?.props.navigationBarTranslucent, true,
+    'the modal allows the safe-area provider to measure behind Android navigation');
+  const stickyBar = screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-sticky-bar');
+  assert.equal((stickyBar?.props.style as Array<Record<string, unknown>>)
+    .some(style => style?.paddingBottom === 36), true,
+  'the sticky bar uses max(real bottom inset, 16) plus 12 dp');
+  const stickyTestIdOrder: string[] = [];
+  const collectTestIds = (node: { props: Record<string, unknown>; children: unknown[] }) => {
+    if (typeof node.props.testID === 'string') stickyTestIdOrder.push(node.props.testID);
+    for (const child of node.children) {
+      if (child && typeof child === 'object' && 'props' in child && 'children' in child) {
+        collectTestIds(child as { props: Record<string, unknown>; children: unknown[] });
+      }
+    }
+  };
+  if (stickyBar) collectTestIds(stickyBar);
+  assert.ok(stickyTestIdOrder.indexOf('check-my-look-remaining-count') >= 0 &&
+    stickyTestIdOrder.indexOf('check-my-look-remaining-count') < stickyTestIdOrder.indexOf('check-my-look-submit'),
+    'the daily allowance appears above the Check this look button');
   const keyboardScroll = screen.root.findAllByType('KeyboardAwareScrollView')[0];
   assert.equal(keyboardScroll.children.some(child =>
     !!child && typeof child === 'object' &&
@@ -348,12 +389,79 @@ async function main() {
       onLinkCoOrd: async () => {},
     }));
   });
+  const boardSlotStyles = () => ['dress', 'top', 'bottom', 'shoes', 'layer', 'bag', 'jewellery', 'headwear']
+    .map(slot => {
+      const style = pressable(`check-my-look-slot-${slot}`)?.props.style as
+        (state: { pressed: boolean }) => unknown;
+      return style({ pressed: false });
+    });
+  const closedBoardStyle = boardSlotStyles();
+  const boardLayoutAnimations = layoutDurations.length;
   await press('check-my-look-slot-top');
+  assert.ok(screen.root.findAllByType('AnimatedView')
+    .some(node => node.props.testID === 'check-my-look-picker'),
+  'opening a board slot presents the separate picker panel');
+  assert.deepEqual(boardSlotStyles(), closedBoardStyle,
+    'opening the picker leaves all eight board tile styles unchanged');
+  assert.equal(layoutDurations.length, boardLayoutAnimations,
+    'opening the picker does not trigger board layout animation');
+  const pickerHeader = screen.root.findAllByType('Text')
+    .find(node => node.children.join('') === 'Choose a top');
+  assert.ok(pickerHeader);
+  const pickerPanel = screen.root.findAllByType('AnimatedView')
+    .find(node => node.props.testID === 'check-my-look-picker');
+  assert.equal((pickerPanel?.props.entering as { name?: string; durationMs?: number }).name, 'SlideInDown');
+  assert.equal((pickerPanel?.props.entering as { durationMs?: number }).durationMs, 250);
+  assert.ok(pressable('check-my-look-picker-close'));
+  assert.ok(screen.root.findAllByType('TextInput')
+    .some(node => node.props.testID === 'check-my-look-picker-search'));
+  const candidateList = () => screen.root.findAllByType('FlatList')[0];
+  assert.equal(candidateList()?.props.numColumns, 3);
+  assert.equal(candidateList()?.props.initialNumToRender, 12);
+  assert.equal(candidateList()?.props.windowSize, 5);
+  let ancestor = (candidateList() as unknown as {
+    parent?: { props: Record<string, unknown>; parent?: unknown } | null;
+  })?.parent ?? null;
+  let nestedInFormScroll = false;
+  while (ancestor) {
+    if (ancestor.props.testID === 'check-my-look-scroll') nestedInFormScroll = true;
+    ancestor = (ancestor.parent as typeof ancestor) ?? null;
+  }
+  assert.equal(nestedInFormScroll, false,
+    'the virtualized grid is not nested inside the form ScrollView');
+  const pickerSearch = () => screen.root.findAllByType('TextInput')
+    .find(node => node.props.testID === 'check-my-look-picker-search');
+  await React.act(async () => { (pickerSearch()?.props.onChangeText as (value: string) => void)('navy'); });
+  assert.equal((candidateList()?.props.data as WardrobeItem[]).length, 1,
+    'picker search matches a garment colour');
+  await React.act(async () => { (pickerSearch()?.props.onChangeText as (value: string) => void)('blouse'); });
+  assert.equal((candidateList()?.props.data as WardrobeItem[])[0].id, 'test-top',
+    'picker search matches the displayed garment name');
+  await React.act(async () => { (pickerSearch()?.props.onChangeText as (value: string) => void)('no match'); });
+  assert.ok(screen.root.findAllByType('Text')
+    .some(node => node.children.join('') === 'No matching pieces.'));
+  await React.act(async () => { (pickerSearch()?.props.onChangeText as (value: string) => void)(''); });
   assert.ok(screen.root.findAllByType('GarmentTile').some(node =>
     node.props.accessibilityLabel === 'navy blouse cut-out' && node.props.isCutout === true),
-  'a stored transparent thumbnail is shown beside its picker name');
+  'a stored transparent thumbnail is shown in the picker');
   await press('check-my-look-item-test-top');
-  assert.equal(layoutDurations.at(-1), 200, 'board selection uses the requested 200 ms transition');
+  assert.equal(screen.root.findAllByType('AnimatedView')
+    .some(node => node.props.testID === 'check-my-look-picker'), false,
+  'selecting a new piece closes the picker');
+  assert.match(textContent(), /navy blouse/,
+    'the selected piece remains visible in the board summary');
+  await press('check-my-look-slot-top');
+  await press('check-my-look-item-test-top');
+  assert.match(textContent(), /navy blouse/,
+    'tapping the selected piece again closes the picker without deselecting it');
+  await press('check-my-look-slot-top');
+  await press('check-my-look-picker-clear');
+  assert.equal(screen.root.findAllByType('Text')
+    .find(node => String(node.props.accessibilityLabel ?? '').startsWith('Selected pieces:'))
+    ?.props.accessibilityLabel, 'Selected pieces: none yet',
+    'Clear empties the selected board slot');
+  await press('check-my-look-slot-top');
+  await press('check-my-look-item-test-top');
   await press('check-my-look-slot-bottom');
   await press('check-my-look-item-test-bottom');
   assert.equal(pressable('co-ord-yes')?.props.accessibilityLabel, 'Wearing these as a matching set?',
@@ -545,6 +653,7 @@ async function main() {
     }));
   });
   await press('check-my-look-occasion-church');
+  await press('check-my-look-slot-dress');
   await press('check-my-look-item-test-unknown-dress');
   await press('check-my-look-brief-denomination');
   await press('check-my-look-brief-denomination-anglican');
@@ -593,6 +702,18 @@ async function main() {
     'traditional event keeps its existing brief-field behavior');
   assert.equal(pressable('check-my-look-brief-aso-ebi-set'), undefined);
   assert.equal(pressable('check-my-look-brief-time-of-day'), undefined);
+  const closesBeforeBack = sheetCloseCalls;
+  await press('check-my-look-slot-shoes');
+  const backModal = screen.root.findAllByType('Modal')[0];
+  await React.act(async () => { (backModal?.props.onRequestClose as () => void)(); });
+  assert.equal(screen.root.findAllByType('AnimatedView')
+    .some(node => node.props.testID === 'check-my-look-picker'), false,
+  'Android back closes the piece panel first');
+  assert.equal(sheetCloseCalls, closesBeforeBack,
+    'closing the piece panel does not close the Check my look sheet');
+  await React.act(async () => { (screen.root.findAllByType('Modal')[0]?.props.onRequestClose as () => void)(); });
+  assert.equal(sheetCloseCalls, closesBeforeBack + 1,
+    'the next Android back closes the main sheet');
   await React.act(async () => { screen.unmount(); });
 
   const shortsTop = {
@@ -695,6 +816,11 @@ async function main() {
   });
   await press('check-my-look-add-details');
   await press('check-my-look-slot-top');
+  const reducedMotionPicker = screen.root.findAllByType('AnimatedView')
+    .find(node => node.props.testID === 'check-my-look-picker');
+  assert.equal(reducedMotionPicker?.props.entering, undefined);
+  assert.equal(reducedMotionPicker?.props.exiting, undefined,
+    'the picker panel does not animate when reduced motion is requested');
   await press(`check-my-look-item-${shortsTop.id}`);
   assert.equal(layoutDurations.length, durationCount,
     'the details expansion and board changes do not animate when reduced motion is requested');
