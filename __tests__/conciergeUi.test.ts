@@ -429,14 +429,19 @@ async function main() {
 
   const originalSetTimeout = globalThis.setTimeout;
   const originalClearTimeout = globalThis.clearTimeout;
-  const upgradeTimers: Array<{ id: number; callback: () => void; delay: number; cleared: boolean }> = [];
+  const upgradeTimers: Array<{ id: number; callback: () => void; delay: number; cleared: boolean; fired: boolean }> = [];
   let timerId = 0;
   globalThis.setTimeout = ((callback: TimerHandler, delay = 0) => {
-    const timer = {
+    const timer: typeof upgradeTimers[number] = {
       id: ++timerId,
-      callback: typeof callback === 'function' ? callback as () => void : () => {},
+      callback: () => {},
       delay,
       cleared: false,
+      fired: false,
+    };
+    if (typeof callback === 'function') timer.callback = () => {
+      timer.fired = true;
+      callback();
     };
     upgradeTimers.push(timer);
     return { testTimerId: timer.id } as unknown as ReturnType<typeof setTimeout>;
@@ -455,7 +460,7 @@ async function main() {
       const onPress = upgradeButton.props.onPress as () => Promise<void>;
       await Promise.all([onPress(), onPress()]);
     });
-    const firstUpgradeTimer = upgradeTimers.find(timer => timer.delay === 400 && !timer.cleared);
+    const firstUpgradeTimer = upgradeTimers.find(timer => timer.delay === 400 && !timer.cleared && !timer.fired);
     assert.ok(firstUpgradeTimer, 'the Looks screen owns a 400 ms dismissal timer');
     assert.equal(navigation.filter(route => route === '/premium').length, premiumRoutesBefore,
       'navigation waits until after the sheet-close delay');
@@ -475,7 +480,7 @@ async function main() {
       .find(node => node.props.testID === 'check-my-look-limit-upgrade');
     assert.ok(secondUpgradeButton, 'the limit can be reached again in the mounted fixture');
     await click('check-my-look-limit-upgrade');
-    const secondUpgradeTimer = upgradeTimers.find(timer => timer.delay === 400 && !timer.cleared);
+    const secondUpgradeTimer = upgradeTimers.find(timer => timer.delay === 400 && !timer.cleared && !timer.fired);
     assert.ok(secondUpgradeTimer);
     await React.act(async () => { screen.unmount(); });
     assert.equal(secondUpgradeTimer.cleared, true, 'unmounting the Looks screen clears its pending navigation');
