@@ -483,6 +483,8 @@ export default function OutfitsScreen() {
   const checkLookMembershipAttempt = useRef(0);
   const checkLookVisibleRef = useRef(false);
   const checkLookOwnerRef = useRef<string | null>(null);
+  const checkLookUpgradeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkLookUpgradePending = useRef(false);
   const checkLookToast = useToast();
   const {
     checking: checkLookChecking, result: checkLookResult, error: checkLookError,
@@ -583,6 +585,17 @@ export default function OutfitsScreen() {
     cancelCheckLook();
   }, [cancelCheckLook]);
 
+  const requestCheckLookUpgrade = useCallback(() => {
+    if (checkLookUpgradePending.current) return;
+    checkLookUpgradePending.current = true;
+    closeCheckMyLook();
+    checkLookUpgradeTimer.current = setTimeout(() => {
+      checkLookUpgradeTimer.current = null;
+      checkLookUpgradePending.current = false;
+      router.push('/premium');
+    }, 400);
+  }, [closeCheckMyLook]);
+
   const runCheckMyLook = useCallback(async ({ selection, brief, garmentFacts }: CheckLookRequest) => {
     if (checkLookChecking ||
         checkLookMembershipLoading ||
@@ -625,6 +638,9 @@ export default function OutfitsScreen() {
     clearCheckLookResult();
   }, [wardrobeItems, clearCheckLookResult]);
   useEffect(() => () => {
+    if (checkLookUpgradeTimer.current) clearTimeout(checkLookUpgradeTimer.current);
+    checkLookUpgradeTimer.current = null;
+    checkLookUpgradePending.current = false;
     ++checkLookRequest.current;
     checkLookVisibleRef.current = false;
   }, []);
@@ -1031,7 +1047,7 @@ export default function OutfitsScreen() {
           await updateWardrobeItem(itemId, { printColors });
         }}
         onRetryMembership={retryCheckLookMemberships}
-        onUpgrade={() => router.push('/premium')}
+        onUpgrade={requestCheckLookUpgrade}
         onClearResult={clearCheckLookResult}
       />
       <View style={styles.planningRow}>

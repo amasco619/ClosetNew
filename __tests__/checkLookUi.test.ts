@@ -828,30 +828,17 @@ async function main() {
   Object.assign(globalThis, { __CHECK_LOOK_TEST_PLATFORM__: 'ios' });
   await mountLimit({ freeRemaining: 0, isPremium: false, error: null });
   await press('check-my-look-limit-upgrade');
-  assert.equal(closeCalls, 1);
-  assert.equal(upgradeAfterCloseCalls, 0,
-    'iOS navigation waits for the Modal dismissal callback');
+  assert.equal(closeCalls, 0, 'the sheet delegates closing to its parent');
+  assert.equal(upgradeAfterCloseCalls, 1, 'the sheet immediately delegates the upgrade request');
   const iosModal = screen.root.findAllByType('Modal')[0];
-  await React.act(async () => {
-    screen.update(React.createElement(Component, { ...limitedProps, visible: false, freeRemaining: 0 }));
-  });
-  assert.equal(screen.root.findAllByType('Modal')[0]?.props.visible, false);
-  await React.act(async () => { (iosModal.props.onDismiss as () => void)(); });
-  assert.equal(upgradeAfterCloseCalls, 1,
-    'the iOS Modal dismissal triggers the upgrade navigation');
+  assert.equal(iosModal.props.visible, true, 'the sheet does not dismiss itself');
+  assert.equal(iosModal.props.onDismiss, undefined, 'the sheet has no dismissal-driven navigation');
 
   Object.assign(globalThis, { __CHECK_LOOK_TEST_PLATFORM__: 'android' });
   await mountLimit({ freeRemaining: 0, isPremium: false, error: null });
   await press('check-my-look-limit-upgrade');
-  assert.equal(closeCalls, 2);
-  assert.equal(upgradeAfterCloseCalls, 1,
-    'Android waits for the short sheet-dismissal delay');
-  await React.act(async () => {
-    screen.update(React.createElement(Component, { ...limitedProps, visible: false, freeRemaining: 0 }));
-    await new Promise(resolve => setTimeout(resolve, 370));
-  });
-  assert.equal(upgradeAfterCloseCalls, 2,
-    'Android navigates after the sheet has dismissed');
+  assert.equal(closeCalls, 0);
+  assert.equal(upgradeAfterCloseCalls, 2, 'Android delegates through the same parent-owned handoff');
   await React.act(async () => { screen.unmount(); });
 
   const premiumResults: CheckLookDisplayResult[] = [

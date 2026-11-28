@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Keyboard,
   LayoutAnimation,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -275,8 +274,6 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const [lastRequest, setLastRequest] = useState<CheckLookRequest | null>(null);
   const [linkingCoOrd, setLinkingCoOrd] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
-  const upgradeAfterDismiss = useRef(false);
-  const upgradeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectedIds = useMemo(
     () => OUTFIT_BOARD_SLOTS.map(slot => selection[slot.key])
@@ -340,9 +337,6 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     ? [...PRIMARY_OCCASIONS, pinnedOccasion]
     : PRIMARY_OCCASIONS;
 
-  useEffect(() => () => {
-    if (upgradeTimer.current) clearTimeout(upgradeTimer.current);
-  }, []);
   const markedSets = useMemo(
     () => props.groups.filter(group =>
       group.relationshipType === 'coordinated_set' &&
@@ -468,20 +462,6 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   };
 
   const requestUpgrade = () => {
-    upgradeAfterDismiss.current = true;
-    handleClose();
-    if (Platform.OS === 'ios') return;
-    if (upgradeTimer.current) clearTimeout(upgradeTimer.current);
-    upgradeTimer.current = setTimeout(() => {
-      upgradeTimer.current = null;
-      upgradeAfterDismiss.current = false;
-      props.onUpgrade();
-    }, 350);
-  };
-
-  const handleModalDismiss = () => {
-    if (Platform.OS !== 'ios' || !upgradeAfterDismiss.current) return;
-    upgradeAfterDismiss.current = false;
     props.onUpgrade();
   };
 
@@ -1062,7 +1042,6 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
           if (activeSlot) setActiveSlot(null);
           else handleClose();
         }}
-        onDismiss={handleModalDismiss}
       >
         <SafeAreaProvider style={{ flex: 1 }}>
           <ModalSafeAreaInsetReporter onBottomInset={setModalBottomInset} />

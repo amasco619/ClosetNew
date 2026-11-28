@@ -110,25 +110,45 @@ const fixture = {
 Object.assign(globalThis, { __conciergeUi: fixture, __lookExportEvents: exportEvents, IS_REACT_ACT_ENVIRONMENT: true });
 const mocks: Record<string, string> = {
   '@/components/AppButton': appButtonBoundary,
-  '../../hooks/useCheckLookReview': `const noop=()=>{};export const useCheckLookReview=()=>({checking:false,result:null,error:null,run:async()=>{},clear:noop,cancel:noop});`,
+  '../../hooks/useCheckLookReview': `import React from 'react';
+    export const useCheckLookReview=({localCheck})=>{
+      const [result,setResult]=React.useState(null),[error,setError]=React.useState(null),[checking,setChecking]=React.useState(false);
+      const clear=React.useCallback(()=>{setResult(null);setError(null)},[]);
+      const run=async request=>{setChecking(true);clear();try{await localCheck(request)}catch(failure){setError(failure?.message??String(failure))}finally{setChecking(false)}};
+      return {checking,result,error,run,clear,cancel:clear};
+    };`,
   '../../lib/checkLookClient': `export class CheckLookClientError extends Error {}`,
   '../../components/TravelPlanner': `export default ()=>null;`,
-  '@/components/CheckMyLookSheet': `export const CheckMyLookSheet=()=>null;`,
+  '@/components/CheckLookFeedback': `export default ()=>null;`,
+  '@react-native-async-storage/async-storage': `const store=new Map();
+    export default {getItem:async key=>key.includes('@amodka_check_look_free_v1')?'5':store.get(key)??null,
+      setItem:async(key,value)=>store.set(key,value)};`,
   '../../components/LockedLookSilhouettes': `import React from 'react';export default ()=>React.createElement('Svg');`,
   '@/contexts/LuxuryFeedbackContext': `export const useDialog=()=>({confirm:async()=>false,notify:()=>{},alert:()=>{}});export const useToast=()=>({show:()=>{}});`,
   '@/components/GarmentTile': `import React from 'react';export const GarmentTile=({uri,...props})=>React.createElement('Image',{...props,source:{uri}});`,
   'react-native': `import React from 'react';const host=n=>({children,...p})=>React.createElement(n,p,children);
-    const FlatListMock=({data=[],renderItem,...props})=>React.createElement('FlatList',props,data.map((item,index)=>React.cloneElement(renderItem({item,index}),{key:index})));
-    export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),Image=host('Image'),
+    const FlatListMock=({data=[],renderItem,keyExtractor,initialNumToRender=10,numColumns=1,...props})=>
+      React.createElement('FlatList',{...props,data,numColumns},data.slice(0,initialNumToRender*numColumns)
+        .map((item,index)=>React.cloneElement(renderItem({item,index}),{key:keyExtractor?.(item,index)??String(index)})));
+    export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),Image=host('Image'),TextInput=host('TextInput'),
     ScrollView=host('ScrollView'),ActivityIndicator=host('ActivityIndicator'),Modal=host('Modal'),FlatList=FlatListMock,
+    Keyboard={dismiss(){}},LayoutAnimation={configureNext(){}},
+    StyleSheet={create:value=>value,absoluteFill:{position:'absolute',top:0,right:0,bottom:0,left:0}},
     useWindowDimensions=()=>({width:400,height:800});
-    export const Platform={OS:'web',select:o=>o.default},StyleSheet={create:s=>s},Alert={alert:()=>{}};`,
+    export const Platform={OS:'web',select:o=>o.default},Alert={alert:()=>{}};`,
   'react-native-reanimated': `import React from 'react';const chain={delay:()=>chain,duration:()=>chain};
     const fade=name=>({duration:milliseconds=>({name,duration:milliseconds})});
     export const FadeInDown=chain,FadeInUp=chain,FadeIn=fade('fade-in'),FadeOut=fade('fade-out');
+    export const SlideInDown=fade('slide-in'),SlideOutDown=fade('slide-out');
     export const useReducedMotion=()=>globalThis.__conciergeUi.reduceMotion;
     export default {View:({children,...p})=>React.createElement('AnimatedView',p,children)};`,
-  'react-native-safe-area-context': `export const useSafeAreaInsets=()=>({top:24,bottom:20});`,
+  'react-native-safe-area-context': `import React from 'react';
+    export const SafeAreaProvider=({children,...props})=>React.createElement('SafeAreaProvider',props,children);
+    export const useSafeAreaInsets=()=>({top:24,bottom:20,left:0,right:0});`,
+  'react-native-keyboard-controller': `import React from 'react';const host=n=>({children,...p})=>React.createElement(n,p,children);
+    export const KeyboardAvoidingView=host('KeyboardAvoidingView'),KeyboardAwareScrollView=host('KeyboardAwareScrollView');`,
+  'react-native-svg': `import React from 'react';const host=n=>({children,...p})=>React.createElement(n,p,children);
+    const Svg=host('Svg');export default Svg;export const Path=host('Path');`,
   'expo-router': `import React from 'react';export const router={push:globalThis.__conciergeUi.push};
     export const useFocusEffect=cb=>React.useEffect(()=>{const cleanup=cb();globalThis.__conciergeUi.focus(cleanup);return cleanup;},[cb]);`,
   '@expo/vector-icons': `import React from 'react';export const Ionicons=props=>React.createElement('Ionicons',props);`,
@@ -394,7 +414,78 @@ async function main() {
   assert.equal(undoHapticCalls.at(-1), 'light');
   assert.equal(undoEntryIds.at(-1), entryToUndo.id, 'Undo invokes the same wear-log handler with its entry ID');
 
-  await React.act(async () => screen.unmount());
-  console.log('Mounted Looks: typography fallback, heading tokens, Undo haptic/handler, outlined states, reduced-motion transition and planner checks passed');
+  model.premium = false;
+  model.dataFailure = false;
+  model.total = model.items.length;
+  await rerender();
+  await click('check-my-look-entry');
+  await click('check-my-look-slot-dress');
+  await click('check-my-look-item-western-dress');
+  await click('check-my-look-occasion-casual');
+  await click('check-my-look-submit');
+  assert.ok(screen.root.findAllByType('View').some(node =>
+    node.props.testID === 'check-my-look-daily-limit'),
+  'the real CheckMyLookSheet reaches its daily-limit state');
+
+  const originalSetTimeout = globalThis.setTimeout;
+  const originalClearTimeout = globalThis.clearTimeout;
+  const upgradeTimers: Array<{ id: number; callback: () => void; delay: number; cleared: boolean }> = [];
+  let timerId = 0;
+  globalThis.setTimeout = ((callback: TimerHandler, delay = 0) => {
+    const timer = {
+      id: ++timerId,
+      callback: typeof callback === 'function' ? callback as () => void : () => {},
+      delay,
+      cleared: false,
+    };
+    upgradeTimers.push(timer);
+    return { testTimerId: timer.id } as unknown as ReturnType<typeof setTimeout>;
+  }) as unknown as typeof setTimeout;
+  globalThis.clearTimeout = ((handle: ReturnType<typeof setTimeout>) => {
+    const id = (handle as unknown as { testTimerId?: number }).testTimerId;
+    const timer = upgradeTimers.find(value => value.id === id);
+    if (timer) timer.cleared = true;
+  }) as unknown as typeof clearTimeout;
+  try {
+    const premiumRoutesBefore = navigation.filter(route => route === '/premium').length;
+    const upgradeButton = screen.root.findAllByType('Pressable')
+      .find(node => node.props.testID === 'check-my-look-limit-upgrade');
+    assert.ok(upgradeButton, 'the Free daily-limit card offers Premium');
+    await React.act(async () => {
+      const onPress = upgradeButton.props.onPress as () => Promise<void>;
+      await Promise.all([onPress(), onPress()]);
+    });
+    const firstUpgradeTimer = upgradeTimers.find(timer => timer.delay === 400 && !timer.cleared);
+    assert.ok(firstUpgradeTimer, 'the Looks screen owns a 400 ms dismissal timer');
+    assert.equal(navigation.filter(route => route === '/premium').length, premiumRoutesBefore,
+      'navigation waits until after the sheet-close delay');
+    assert.equal(screen.root.findAllByType('Modal')
+      .find(node => node.props.testID === 'check-my-look-modal')?.props.visible, false,
+    'the sheet is closed before navigation');
+    await React.act(async () => { firstUpgradeTimer.callback(); });
+    assert.equal(navigation.filter(route => route === '/premium').length, premiumRoutesBefore + 1,
+      'double pressing the upgrade button navigates exactly once');
+
+    await click('check-my-look-entry');
+    await click('check-my-look-slot-dress');
+    await click('check-my-look-item-western-dress');
+    await click('check-my-look-occasion-casual');
+    await click('check-my-look-submit');
+    const secondUpgradeButton = screen.root.findAllByType('Pressable')
+      .find(node => node.props.testID === 'check-my-look-limit-upgrade');
+    assert.ok(secondUpgradeButton, 'the limit can be reached again in the mounted fixture');
+    await click('check-my-look-limit-upgrade');
+    const secondUpgradeTimer = upgradeTimers.find(timer => timer.delay === 400 && !timer.cleared);
+    assert.ok(secondUpgradeTimer);
+    await React.act(async () => { screen.unmount(); });
+    assert.equal(secondUpgradeTimer.cleared, true, 'unmounting the Looks screen clears its pending navigation');
+    assert.equal(navigation.filter(route => route === '/premium').length, premiumRoutesBefore + 1,
+      'unmounting before the timer fires does not navigate');
+  } finally {
+    globalThis.setTimeout = originalSetTimeout;
+    globalThis.clearTimeout = originalClearTimeout;
+  }
+
+  console.log('Mounted Looks: typography, planner and wear actions, real CheckMyLookSheet upgrade handoff, dismissal timing and unmount cleanup passed');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
