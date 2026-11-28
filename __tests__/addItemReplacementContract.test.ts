@@ -4,6 +4,14 @@ import { runInNewContext } from 'node:vm';
 import { transform } from 'esbuild';
 import { serializeRecommendationSemantics } from '../lib/wardrobeSemantics';
 import { selectedSingleAsset } from '../lib/imagePickerSelection';
+import { StorageStageError } from '../lib/storageUploadBounds';
+import {
+  isRetryablePhotoUploadError,
+  singleItemSaveFailureCopy,
+  uploadErrorCode,
+  uploadErrorName,
+} from '../lib/uploadErrors';
+import { base64ByteLength, storageUploadStage, storageUploadStatus } from '../lib/storageUploadBounds';
 import type { WardrobeItem } from '../constants/types';
 
 const source = readFileSync('app/add-item.tsx', 'utf8');
@@ -32,7 +40,7 @@ const noop = () => {};
 const ref = <T>(current: T) => ({ current });
 async function execute(code: string, env: Record<string, unknown>) {
   const compiled = await transform(code, { loader: 'ts', target: 'es2022' });
-  return runInNewContext(compiled.code, env);
+  return runInNewContext(compiled.code, { setTimeout, ...env });
 }
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 
@@ -118,9 +126,20 @@ async function main() {
     bulkPhotoIndex: undefined, returnToBulk: undefined,
     Crypto: { randomUUID: () => 'new-photo-object' },
     supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: 'disposable-owner' } } } }) } },
+    NetInfo: { fetch: async () => ({ isConnected: true, isInternetReachable: true }) },
+    FileSystem: { getInfoAsync: async () => ({ exists: true, size: 456 }) },
     readCachedCutout: async () => null,
     ImageManipulator: { SaveFormat: { JPEG: 'jpeg' }, manipulateAsync: async () => ({ base64: 'synthetic' }) },
-    uploadWardrobeImage: async () => {
+    prepareStorageUploadImage: async (base64: string) => base64,
+    base64ByteLength,
+    storageUploadStage,
+    storageUploadStatus,
+    isRetryablePhotoUploadError,
+    uploadErrorCode,
+    uploadErrorName,
+    singleItemSaveFailureCopy,
+    UPLOAD_DIAGNOSTICS_ENABLED: false,
+    uploadPreparedWardrobeImage: async () => {
       if (failUpload) throw new Error('injected upload failure');
       return { signedUrl: 'https://fixture/photo', storagePath: 'disposable-owner/new-photo-object.jpg' };
     },
@@ -136,8 +155,9 @@ async function main() {
     asNeckline: (v: unknown) => v, asSleeve: (v: unknown) => v,
     asRise: (v: unknown) => v, asWarmth: (v: unknown) => v, colorFamilies: ['navy', 'white'],
   };
-  const save = await execute(`${source.slice(source.indexOf('const saveConfirmed = async'),
-    source.indexOf('const handleSave ='))} saveConfirmed;`, saveEnv);
+  const saveBody = source.slice(source.indexOf('const saveConfirmed = async'),
+    source.indexOf('const handleSave ='));
+  const save = await execute(`${saveBody} saveConfirmed;`, saveEnv);
   await assert.rejects(save(), /injected upload failure/);
   assert.equal(replacements.length, 0, 'upload failure never starts replacement');
   assert.equal(backs, 0, 'failed upload stays retryable on screen');
@@ -154,6 +174,68 @@ async function main() {
     assert.deepEqual(plain(replacements[0].item[key as keyof WardrobeItem]),
       plain(original[key as keyof WardrobeItem]), `save preserves ${key}`);
   }
+
+  const addAttempts: string[] = [];
+  const addedItems: Record<string, unknown>[] = [];
+  const addEnv = {
+    ...saveEnv,
+    replaceItemId: undefined,
+    replacementItem: undefined,
+    Crypto: { randomUUID: () => 'single-add-id' },
+    saveInFlightRef: ref(false),
+    saveMountedRef: ref(true),
+    stagedSaveActiveRef: ref(false),
+    uploadPreparedWardrobeImage: async (_userId: string, itemId: string) => {
+      addAttempts.push(itemId);
+      if (addAttempts.length === 1) {
+        throw new StorageStageError(
+          'upload', Object.assign(new Error('network request failed'), { code: 'ECONNRESET', status: 503 }),
+        );
+      }
+      return { signedUrl: 'https://fixture/photo', storagePath: 'disposable-owner/single-add-id.jpg' };
+    },
+    addWardrobeItem: async (item: Record<string, unknown>) => { addedItems.push(item); },
+    replaceWardrobeItem: () => assert.fail('single add must not replace an item'),
+    deleteWardrobeImage: async () => assert.fail('successful retry must not delete its photo'),
+    queueAddedLooksPrompt: noop,
+  };
+  const add = await execute(`${saveBody} saveConfirmed;`, addEnv);
+  await add();
+  assert.deepEqual(addAttempts, ['single-add-id', 'single-add-id'],
+    'the automatic upload retry reuses the same storage object ID');
+  assert.equal(addedItems.length, 1, 'the database insert happens once after upload succeeds');
+  assert.equal(addedItems[0].id, 'single-add-id');
+
+  const failedAttempts: string[] = [];
+  const cleanupPaths: string[] = [];
+  const failedNotices: Record<string, unknown>[] = [];
+  const failTwiceEnv = {
+    ...addEnv,
+    Crypto: { randomUUID: () => 'failed-upload-id' },
+    saveInFlightRef: ref(false),
+    uploadPreparedWardrobeImage: async (_userId: string, itemId: string) => {
+      failedAttempts.push(itemId);
+      throw new StorageStageError(
+        'upload', Object.assign(new Error('network request failed'), { code: 'ECONNRESET', status: 503 }),
+      );
+    },
+    addWardrobeItem: async () => assert.fail('failed upload must never reach the database'),
+    deleteWardrobeImage: async (userId: string, itemId: string, path: string) => {
+      cleanupPaths.push(`${userId}/${itemId}:${path}`);
+    },
+    dialog: { notify: (value: Record<string, unknown>) => failedNotices.push(value) },
+  };
+  const failTwice = await execute(`${saveBody} saveConfirmed;`, failTwiceEnv);
+  await assert.rejects(failTwice(), /Storage upload failed/);
+  assert.deepEqual(failedAttempts, ['failed-upload-id', 'failed-upload-id']);
+  assert.deepEqual(cleanupPaths, [
+    'disposable-owner/failed-upload-id:disposable-owner/failed-upload-id.jpg',
+  ], 'exhausted upload attempts clean the deterministic object path before showing failure');
+  assert.equal(failedNotices.length, 1, 'every failed save shows a message');
+  assert.equal(failedNotices[0].title, 'Photo upload failed');
+  assert.match(String(failedNotices[0].message), /Tap Save to Wardrobe to try again/);
+  assert.equal(failTwiceEnv.saveInFlightRef.current, false);
+
   console.log('addItemReplacementContract: routing, initialization, picker cancellation, upload failure and retry passed (fixtures)');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

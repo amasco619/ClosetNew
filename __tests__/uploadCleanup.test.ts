@@ -3,6 +3,11 @@ import { readFileSync } from 'node:fs';
 import { build, transform } from 'esbuild';
 import { classificationFailurePresentation, isContentGuardrailError } from '../lib/classificationRefusal';
 import { readCachedCutout } from '../lib/uploadPhotoSource';
+import {
+  isRetryablePhotoUploadError,
+  singleItemSaveFailureCopy,
+} from '../lib/uploadErrors';
+import { PermanentStorageUploadError, StorageStageError } from '../lib/storageUploadBounds';
 import { classificationWaitMs, runSerialUploadRetries } from '../lib/uploadRetry';
 import { runSaveAll, runClassifyUri, selectBulkProgress, type BulkItemCore, type SaveAllDeps } from '../lib/bulkClassifyCore';
 import { getClassifierModelOrder } from '../server/classifierReliability';
@@ -51,6 +56,23 @@ async function main() {
   assert.equal(classificationFailurePresentation({ kind: 'network' }).kind, 'network');
   assert.equal(classificationFailurePresentation({ kind: 'timeout' }).kind, 'busy');
   assert.equal(classificationFailurePresentation(new Error('unknown')).title, "We couldn't analyse this photo");
+  assert(isRetryablePhotoUploadError(new StorageStageError(
+    'upload', Object.assign(new Error('request failed'), { status: 503, code: 'ECONNRESET' }),
+  )));
+  assert(!isRetryablePhotoUploadError(new StorageStageError(
+    'upload', Object.assign(new Error('rejected'), { status: 413 }),
+  )));
+  assert(!isRetryablePhotoUploadError(new PermanentStorageUploadError('too-large')));
+  assert.equal(
+    singleItemSaveFailureCopy('upload', true).message,
+    'The photo could not be uploaded. Your photo is still here. Tap Save to Wardrobe to try again.',
+  );
+  assert.match(singleItemSaveFailureCopy('upload', false).message, /Check your connection/);
+  assert.doesNotMatch(singleItemSaveFailureCopy('upload', null).message, /connection/i);
+  assert.equal(singleItemSaveFailureCopy('save', true).title, 'Could not save to your wardrobe');
+  assert.doesNotMatch(singleItemSaveFailureCopy('save', true).message, /connection/i);
+  assert.match(singleItemSaveFailureCopy('save', false).message, /Check your connection/);
+  assert.equal(singleItemSaveFailureCopy('local-save', false).title, 'Could not save this photo');
   const refusal = Object.assign(new Error('422: {"error":"content_guardrail"}'), { status: 422 });
   assert(isContentGuardrailError(refusal));
   for (const cache of ['present', 'missing']) {
@@ -99,8 +121,23 @@ async function main() {
       new Function('module', 'exports', 'console', built.outputFiles[0].text)(module, module.exports, { log: (...args: unknown[]) => logs.push(args) });
       module.exports.reportUploadError({ stage: 'upload', code: 'FAILED' });
       module.exports.reportUploadError({ stage: 'file:///private', code: 'email@example.test' });
-      assert.equal(logs.length, dev && flag === '1' ? 2 : 0);
+      module.exports.reportUploadError({
+        stage: 'upload', code: 'ENOTFOUND', errorName: 'TypeError', status: 503,
+        online: false, elapsedMs: 17.6, imageBytes: 1234, retryCount: 1, cleanupFailed: true,
+      });
+      assert.equal(logs.length, dev && flag === '1' ? 3 : 0);
       assert(!JSON.stringify(logs).includes('private') && !JSON.stringify(logs).includes('email@'));
+      if (dev && flag === '1') {
+        const report = (logs[2] as unknown[])[1] as Record<string, unknown>;
+        assert.equal(report.code, 'ENOTFOUND');
+        assert.equal(report.errorName, 'TypeError');
+        assert.equal(report.status, 503);
+        assert.equal(report.online, false);
+        assert.equal(report.elapsedMs, 18);
+        assert.equal(report.imageBytes, 1234);
+        assert.equal(report.retryCount, 1);
+        assert.equal(report.cleanupFailed, true);
+      }
       if (!dev) assert(!built.outputFiles[0].text.includes('[upload]'));
     }
   }
