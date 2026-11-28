@@ -21,6 +21,13 @@ const mocks: Record<string, string> = {
   '@/components/GarmentTile': `import React from 'react'; export const GarmentTile=props=>React.createElement('GarmentTile',props);`,
   'react-native-keyboard-controller': `import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const scrollHost=name=>React.forwardRef((props,ref)=>{
+      React.useImperativeHandle(ref,()=>({
+        scrollTo:options=>globalThis.__CHECK_LOOK_SCROLL_CALLS__?.push({id:props.testID,...options}),
+        flashScrollIndicators:()=>globalThis.__CHECK_LOOK_FLASH_CALLS__?.push(props.testID),
+      }),[props.testID]);
+      return React.createElement(name,props,props.children);
+    });
     const KeyboardAvoidingView=({children,...props})=>{
       const [keyboardHeight,setKeyboardHeight]=React.useState(0);
       React.useEffect(()=>{
@@ -31,7 +38,7 @@ const mocks: Record<string, string> = {
       return React.createElement('KeyboardAvoidingView',{...props,testKeyboardPadding:keyboardHeight},children);
     };
     export {KeyboardAvoidingView};
-    export const KeyboardAwareScrollView=host('KeyboardAwareScrollView');`,
+    export const KeyboardAwareScrollView=scrollHost('KeyboardAwareScrollView');`,
   'react-native-reanimated': `import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);
     const transition=name=>({duration:ms=>({name,durationMs:ms})});
@@ -44,12 +51,25 @@ const mocks: Record<string, string> = {
     export const authenticatedApiRequest=()=>{throw Error('Unexpected feedback request')};`,
   'react-native': `import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);
+    const measuredHost=React.forwardRef((props,ref)=>{
+      React.useImperativeHandle(ref,()=>({
+        measureLayout:(_relative,onSuccess)=>onSuccess(0,120),
+      }),[]);
+      return React.createElement('View',props,props.children);
+    });
+    const scrollHost=React.forwardRef((props,ref)=>{
+      React.useImperativeHandle(ref,()=>({
+        scrollTo:options=>globalThis.__CHECK_LOOK_SCROLL_CALLS__?.push({id:props.testID,...options}),
+        flashScrollIndicators:()=>globalThis.__CHECK_LOOK_FLASH_CALLS__?.push(props.testID),
+      }),[props.testID]);
+      return React.createElement('ScrollView',props,props.children);
+    });
     const FlatList=({data=[],renderItem,keyExtractor,initialNumToRender=10,numColumns=1,...props})=>
       React.createElement('FlatList',{...props,data,initialNumToRender,numColumns},
         data.slice(0,initialNumToRender*numColumns).map((item,index)=>
           React.cloneElement(renderItem({item,index}),{key:keyExtractor?.(item,index)??String(index)})));
-    export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),
-      ScrollView=host('ScrollView'),Modal=host('Modal'),TextInput=host('TextInput');
+    export const View=measuredHost,Text=host('Text'),Pressable=host('Pressable'),
+      ScrollView=scrollHost,Modal=host('Modal'),TextInput=host('TextInput');
     export const AccessibilityInfo={setAccessibilityFocus:node=>globalThis.__CHECK_LOOK_FOCUS_CALLS__?.push(node)};
     export const findNodeHandle=()=>1;
     export {FlatList};
@@ -84,14 +104,28 @@ const plugin: Plugin = {
 async function main() {
   const layoutDurations: number[] = [];
   const focusCalls: number[] = [];
+  const scrollCalls: Array<Record<string, unknown>> = [];
+  const flashCalls: string[] = [];
   Object.assign(globalThis, {
     __CHECK_LOOK_TEST_PLATFORM__: 'ios',
     __CHECK_LOOK_REDUCED_MOTION__: false,
     __CHECK_LOOK_SAFE_AREA_INSETS__: { top: 0, bottom: 24, left: 0, right: 0 },
     __CHECK_LOOK_LAYOUT_ANIMATIONS__: layoutDurations,
     __CHECK_LOOK_FOCUS_CALLS__: focusCalls,
+    __CHECK_LOOK_SCROLL_CALLS__: scrollCalls,
+    __CHECK_LOOK_FLASH_CALLS__: flashCalls,
+    requestAnimationFrame: (callback: (time: number) => void) => { callback(0); return 1; },
+    cancelAnimationFrame: () => {},
   });
   const outfitsSource = readFileSync('app/(tabs)/outfits.tsx', 'utf8');
+  const parentUpgradeStart = outfitsSource.indexOf('const requestCheckLookUpgrade = useCallback');
+  const parentUpgradeEnd = outfitsSource.indexOf('const runCheckMyLook', parentUpgradeStart);
+  const parentUpgrade = outfitsSource.slice(parentUpgradeStart, parentUpgradeEnd);
+  assert.ok(parentUpgradeStart >= 0 && parentUpgradeEnd > parentUpgradeStart);
+  assert.ok(parentUpgrade.indexOf('closeCheckMyLook();') < parentUpgrade.indexOf("router.push('/premium')"),
+    'the real Looks screen closes the sheet before navigating to Premium');
+  assert.match(outfitsSource, /onUpgrade=\{requestCheckLookUpgrade\}/,
+    'the mounted sheet remains connected to the real Looks screen upgrade hand-off');
   assert.match(outfitsSource, /conciergeControls:\s*\{\s*gap:\s*20/);
   assert.match(outfitsSource, /conciergeControlsEmpty:\s*\{\s*marginTop:\s*20/);
   assert.match(outfitsSource, /CHECK_LOOK_DAILY_LIMIT_MESSAGE/,
@@ -295,6 +329,10 @@ async function main() {
     .filter(node => node.props.testID === 'check-my-look-occasion-travel').length, 1,
   'the selected hidden occasion is pinned into the visible row, not duplicated');
   await press('check-my-look-occasion-date-select');
+  const dateTimeStyle = screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-date-time')?.props.style as Record<string, unknown>;
+  assert.equal(dateTimeStyle.borderStyle, undefined,
+    'Date and time has no stray dashed border');
   assert.equal(screen.root.findAllByType('Pressable')
     .filter(node => node.props.testID === 'check-my-look-occasion-date')
     .every(node => (node.props.accessibilityState as { selected?: boolean }).selected === false), true,
@@ -315,6 +353,11 @@ async function main() {
   'church garment questions stay hidden before an occasion is chosen');
   await press('check-my-look-occasion-church');
   assert.match(textContent(), /Denomination/);
+  const denominationField = screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-brief-field-denomination');
+  assert.ok(denominationField, 'Denomination keeps its compact field');
+  assert.equal((denominationField.props.style as Record<string, unknown>).borderStyle, undefined);
+  assert.equal((denominationField.props.style as Record<string, unknown>).height, undefined);
   assert.doesNotMatch(textContent(), /Announced colours|Your role|Assigned aso-ebi/);
   const churchChip = pressable('check-my-look-occasion-church');
   assert.equal((churchChip?.props.accessibilityState as { selected?: boolean })?.selected, true);
@@ -348,6 +391,11 @@ async function main() {
   assert.equal(layoutDurations.at(-1), 200, 'Add details expands with the requested 200 ms motion');
   assert.ok(pressable('check-my-look-brief-venue'));
   assert.ok(pressable('check-my-look-brief-dress-code'));
+  const dressCodeField = screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-brief-field-dress-code');
+  assert.ok(dressCodeField, 'Dress code keeps the same compact field style');
+  assert.equal((dressCodeField.props.style as Record<string, unknown>).borderStyle, undefined);
+  assert.equal((dressCodeField.props.style as Record<string, unknown>).height, undefined);
   assert.doesNotMatch(textContent(), /Denomination/);
   await press('check-my-look-brief-occasion-role');
   for (const value of ['guest', 'family', 'host', 'bridal-party', 'not-sure']) {
@@ -637,21 +685,47 @@ async function main() {
   await press('check-my-look-item-test-church-dress');
   await press('check-my-look-brief-denomination');
   await press('check-my-look-brief-denomination-anglican');
-  assert.ok(pressable('check-my-look-fact-test-church-dress-hemPosition-field'));
-  await press('check-my-look-fact-test-church-dress-hemPosition-field');
+  const assertInlineFactQuestion = (itemId: string, fact: string, label: string) => {
+    const container = screen.root.findAllByType('View')
+      .find(node => node.props.testID === `check-my-look-fact-question-${itemId}-${fact}`);
+    const questionLabel = screen.root.findAllByType('Text')
+      .find(node => node.props.testID === `check-my-look-fact-question-label-${itemId}-${fact}`);
+    const options = screen.root.findAllByType('View')
+      .find(node => node.props.testID === `check-my-look-fact-question-options-${itemId}-${fact}`);
+    assert.ok(container, `${fact} question container is visible`);
+    assert.ok(questionLabel, `${fact} question label is visible`);
+    assert.ok(options, `${fact} answer chips are shown directly under the label`);
+    assert.equal(questionLabel.children.join(''), label);
+    assert.equal((container.children[0] as { props: Record<string, unknown> }).props.testID,
+      `check-my-look-fact-question-label-${itemId}-${fact}`);
+    assert.equal((container.children[1] as { props: Record<string, unknown> }).props.testID,
+      `check-my-look-fact-question-options-${itemId}-${fact}`);
+    const style = Array.isArray(container.props.style) ? container.props.style : [container.props.style];
+    assert.equal(style.some(value => value?.borderStyle === 'dashed'), false,
+      `${fact} question has no dashed border`);
+    assert.equal(style.some(value => value?.height !== undefined ||
+      value?.minHeight !== undefined || value?.flex === 1 || value?.flexGrow !== undefined), false,
+    `${fact} question has no fixed or stretched height`);
+    const descendants = screen.root.findAllByType('Pressable')
+      .filter(node => String(node.props.testID ?? '').startsWith(`check-my-look-fact-${itemId}-${fact}-`));
+    assert.ok(descendants.length > 0, `${fact} question exposes answer controls without expanding a row`);
+  };
+  assertInlineFactQuestion('test-church-dress', 'hemPosition', 'Where does the hem fall on navy gown?');
+  assert.ok(scrollCalls.some(call => call.id === 'check-my-look-scroll' && call.y === 108),
+    'a newly appeared church fact scrolls into view');
   assert.ok(pressable('check-my-look-fact-test-church-dress-hemPosition-above-knee'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-hemPosition-at-knee'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-hemPosition-below-knee'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-hemPosition-floor-length'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-hemPosition-not-sure'));
   await press('check-my-look-fact-test-church-dress-hemPosition-at-knee');
-  await press('check-my-look-fact-test-church-dress-backAndStraps-field');
+  assertInlineFactQuestion('test-church-dress', 'backAndStraps', 'Is the back or strap exposed on navy gown?');
   assert.ok(pressable('check-my-look-fact-test-church-dress-backAndStraps-covered'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-backAndStraps-covered-layer'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-backAndStraps-no-cover'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-backAndStraps-not-sure'));
   await press('check-my-look-fact-test-church-dress-backAndStraps-covered');
-  await press('check-my-look-fact-test-church-dress-sleeveLining-field');
+  assertInlineFactQuestion('test-church-dress', 'sleeveLining', 'Is navy gown lined?');
   assert.ok(pressable('check-my-look-fact-test-church-dress-sleeveLining-lined'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-sleeveLining-sheer'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-sleeveLining-not-sure'));
@@ -680,11 +754,11 @@ async function main() {
   await press('check-my-look-item-test-unknown-dress');
   await press('check-my-look-brief-denomination');
   await press('check-my-look-brief-denomination-anglican');
-  await press('check-my-look-fact-test-unknown-dress-hemPosition-field');
+  assertInlineFactQuestion('test-unknown-dress', 'hemPosition', 'Where does the hem fall on navy gown?');
   await press('check-my-look-fact-test-unknown-dress-hemPosition-not-sure');
-  await press('check-my-look-fact-test-unknown-dress-backAndStraps-field');
+  assertInlineFactQuestion('test-unknown-dress', 'backAndStraps', 'Is the back or strap exposed on navy gown?');
   await press('check-my-look-fact-test-unknown-dress-backAndStraps-not-sure');
-  await press('check-my-look-fact-test-unknown-dress-sleeveLining-field');
+  assertInlineFactQuestion('test-unknown-dress', 'sleeveLining', 'Is navy gown lined?');
   await press('check-my-look-fact-test-unknown-dress-sleeveLining-not-sure');
   await press('check-my-look-submit');
   assert.equal(checkCalls, 6, 'Not sure allows the server to ask, without fabricating garment facts');
@@ -760,11 +834,9 @@ async function main() {
   await press('check-my-look-occasion-church');
   await press('check-my-look-brief-denomination');
   await press('check-my-look-brief-denomination-anglican');
-  await press(`check-my-look-fact-${shortsTop.id}-backAndStraps-field`);
+  assertInlineFactQuestion(shortsTop.id, 'backAndStraps', 'Is the back or strap exposed on navy blouse?');
   await press(`check-my-look-fact-${shortsTop.id}-backAndStraps-not-sure`);
-  assert.ok(pressable(`check-my-look-fact-${shortsBottom.id}-hemPosition-field`),
-    'shorts expose the church hem question');
-  await press(`check-my-look-fact-${shortsBottom.id}-hemPosition-field`);
+  assertInlineFactQuestion(shortsBottom.id, 'hemPosition', 'Where does the hem fall on black shorts?');
   for (const value of ['above-knee', 'at-knee', 'below-knee', 'floor-length', 'not-sure']) {
     assert.ok(pressable(`check-my-look-fact-${shortsBottom.id}-hemPosition-${value}`),
       `${value} hem choice is shown for shorts`);
@@ -919,6 +991,55 @@ async function main() {
   assert.ok(pressable('check-my-look-edit-header'), 'Edit this look stays in the verdict header');
   assert.ok(pressable('check-my-look-another'), 'the sticky bar offers Check another look');
   assert.ok(pressable('check-my-look-edit-action'), 'the sticky bar also offers Edit this look');
+  const verdictScroll = () => screen.root.findAllByType('ScrollView')
+    .find(node => node.props.testID === 'check-my-look-verdict-scroll');
+  const verdictTextNodes = (verdictScroll() as unknown as {
+    findAllByType(type: string): Array<{ props: Record<string, unknown> }>;
+  }).findAllByType('Text');
+  console.log('verdict text order', verdictTextNodes.map(node => node.props.testID ?? node.props.children));
+  assert.equal(verdictTextNodes[0]?.props.testID, 'check-my-look-verdict-eyebrow',
+    'the first verdict text begins at the top, with no spacer before it');
+  const verdictContentStyle = verdictScroll()?.props.contentContainerStyle as Record<string, unknown>;
+  assert.equal(verdictContentStyle.flexGrow, 1);
+  assert.equal(verdictContentStyle.justifyContent, 'flex-start');
+  assert.equal(verdictScroll()?.props.showsVerticalScrollIndicator, true);
+  assert.ok(flashCalls.includes('check-my-look-verdict-scroll'),
+    'the result scroll indicator flashes on first show');
+  const containsTestId = (node: { children: unknown[]; props?: Record<string, unknown> }, testID: string): boolean =>
+    node.children.some(child => {
+      if (child === null || typeof child !== 'object') return false;
+      const candidate = child as { children?: unknown[]; props?: Record<string, unknown> };
+      return candidate.props?.testID === testID ||
+        !!candidate.children && containsTestId(candidate as { children: unknown[]; props?: Record<string, unknown> }, testID);
+    });
+  await React.act(async () => {
+    screen.update(React.createElement(Component, {
+      ...limitedProps, isPremium: false, freeRemaining: 5, error: null,
+      result: { tier: 'free', verdict: 'Works', feedbackRequestId: undefined },
+    }));
+  });
+  assert.ok(verdictScroll() && containsTestId(verdictScroll() as { children: unknown[]; props?: Record<string, unknown> },
+    'check-my-look-free-upsell'), 'the Free Premium card stays inside the verdict scroll content');
+  for (const [platform, bottomInset] of [['ios', 34], ['android', 24]] as const) {
+    Object.assign(globalThis, {
+      __CHECK_LOOK_TEST_PLATFORM__: platform,
+      __CHECK_LOOK_SAFE_AREA_INSETS__: { top: 24, bottom: bottomInset, left: 0, right: 0 },
+    });
+    await mountLimit({
+      isPremium: true, freeRemaining: 5, error: null,
+      result: { source: 'judge', tier: 'premium', verdict: 'Works', reason: 'Action bar check.', swapSuggestion: null },
+    });
+    assert.ok(pressable('check-my-look-another'), `${platform} renders Check another look`);
+    const editAction = pressable('check-my-look-edit-action');
+    assert.ok(editAction, `${platform} renders Edit this look below the primary action`);
+    const editStyle = editAction.props.buttonStyle as Record<string, unknown>;
+    assert.equal(editStyle.minHeight, 48);
+    const actionBarStyle = screen.root.findAllByType('View')
+      .find(node => node.props.testID === 'check-my-look-sticky-bar')?.props.style as Array<Record<string, unknown>>;
+    assert.ok(actionBarStyle.some(style => style?.gap === 12), `${platform} keeps the 12 dp button gap`);
+    assert.ok(actionBarStyle.some(style => style?.paddingBottom === Math.max(bottomInset, 16) + 12),
+      `${platform} applies the safe-area/gesture-bar inset beneath both buttons`);
+  }
   assert.deepEqual(verdictView()?.props.entering, { name: 'SlideInDown', durationMs: 250 });
   assert.deepEqual(verdictView()?.props.exiting, { name: 'SlideOutDown', durationMs: 250 });
   Object.assign(globalThis, { __CHECK_LOOK_REDUCED_MOTION__: true });
@@ -1047,9 +1168,10 @@ async function main() {
   await press('check-my-look-occasion-church');
   await press('check-my-look-brief-denomination');
   await press('check-my-look-brief-denomination-anglican');
-  await press(`check-my-look-fact-${viewTop.id}-backAndStraps-field`);
+  assertInlineFactQuestion(viewTop.id, 'backAndStraps', 'Is the back or strap exposed on cream blouse?');
   await press(`check-my-look-fact-${viewTop.id}-backAndStraps-covered`);
-  assert.ok(pressable(`check-my-look-fact-${viewTop.id}-sleeveLining-field`),
+  assertInlineFactQuestion(viewTop.id, 'sleeveLining', 'Is cream blouse lined?');
+  assert.ok(pressable(`check-my-look-fact-${viewTop.id}-sleeveLining-lined`),
     'answering coverage advances to the next outstanding church fact');
   const askForEdit: CheckLookDisplayResult = {
     source: 'judge', tier: 'premium', verdict: 'Ask',
@@ -1065,7 +1187,7 @@ async function main() {
   await press('check-my-look-edit-header');
   assert.equal(pressable('check-my-look-brief-denomination')?.props.accessibilityLabel,
     'Denomination: Anglican', 'Edit returns to the form with the brief answer intact');
-  assert.ok(pressable(`check-my-look-fact-${viewTop.id}-sleeveLining-field`),
+  assert.ok(pressable(`check-my-look-fact-${viewTop.id}-sleeveLining-lined`),
     'Edit returns to the form with the selected garments and advances past the retained coverage answer');
   await press('check-my-look-submit');
   assert.equal(verdictCheckCalls, 1);

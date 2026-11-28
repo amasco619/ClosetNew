@@ -36,6 +36,7 @@ import {
 } from '@/components/OutfitBoard';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { PrintColourChips } from '@/components/PrintColourChips';
+import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import type {
   Constraints, GarmentGroup, OccasionTag, WardrobeItem,
 } from '@/constants/types';
@@ -268,6 +269,9 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const [modalBottomInset, setModalBottomInset] = useState(0);
   const [editingResult, setEditingResult] = useState<CheckLookDisplayResult | null>(null);
   const verdictHeaderRef = useRef<Text>(null);
+  const verdictScrollRef = useRef<ScrollView>(null);
+  const checkLookScrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+  const churchQuestionRef = useRef<View>(null);
   const [selection, setSelection] = useState<LocalSelection>(EMPTY_SELECTION);
   const [occasion, setOccasion] = useState<OccasionTag>('casual');
   const [briefContext, setBriefContext] = useState<CheckLookBriefContext>('casual');
@@ -325,6 +329,9 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
       return questions;
     });
   }, [occasionChosen, briefContext, venue, selectedItems, churchFactAnswers]);
+  const churchQuestionKey = churchQuestions[0]
+    ? `${churchQuestions[0].item.id}-${churchQuestions[0].fact}`
+    : null;
   const selectedCategories = new Set(selectedItems.map(item => item.category));
   const hasBaseLook = selectedCategories.has('dress') ||
     (selectedCategories.has('top') && selectedCategories.has('bottom'));
@@ -363,6 +370,30 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     const node = findNodeHandle(verdictHeaderRef.current);
     if (node !== null) AccessibilityInfo.setAccessibilityFocus(node);
   }, [showingVerdictView, props.result]);
+
+  useEffect(() => {
+    if (!showingVerdictView) return;
+    const frame = requestAnimationFrame(() => {
+      verdictScrollRef.current?.scrollTo({ y: 0, animated: false });
+      verdictScrollRef.current?.flashScrollIndicators();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showingVerdictView, props.result]);
+
+  useEffect(() => {
+    if (!churchQuestionKey || showingVerdictView) return;
+    const frame = requestAnimationFrame(() => {
+      const scroll = checkLookScrollRef.current;
+      const scrollNode = scroll && findNodeHandle(scroll);
+      if (!scroll || scrollNode == null) return;
+      churchQuestionRef.current?.measureLayout(
+        scrollNode,
+        (_x, y) => scroll.scrollTo({ y: Math.max(0, y - 12), animated: !reduceMotion }),
+        () => {},
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [churchQuestionKey, reduceMotion, showingVerdictView]);
 
   const occasionLine = () => {
     const brief = lastRequest?.brief;
@@ -654,7 +685,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     options: { value: string; label: string }[],
     onChoose: (value: string) => void,
   ) => (
-    <View style={styles.briefField} key={id}>
+    <View testID={`check-my-look-brief-field-${id}`} style={styles.briefField} key={id}>
       <Pressable
         testID={`check-my-look-brief-${id}`}
         accessibilityRole="button"
@@ -838,11 +869,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     const options = question?.fact === 'hemPosition' ? HEM_OPTIONS
       : question?.fact === 'backAndStraps' ? BACK_STRAP_OPTIONS
         : question?.fact === 'sleeveLining' ? SLEEVE_LINING_OPTIONS : [];
-    const questionId = question ? `fact-${question.item.id}-${question.fact}` : '';
     const selectedAnswer = question ? churchFactAnswers[question.item.id]?.[question.fact] : undefined;
-    const answerLabel = question
-      ? options.find(option => option.id === selectedAnswer)?.label ?? 'Choose an answer'
-      : '';
     return (
       <View style={styles.briefBlock}>
         {renderChoiceField(
@@ -850,53 +877,47 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
           value => setDenomination(value as CheckLookDenomination),
         )}
         {question && (
-          <View testID={`check-my-look-fact-question-${question.item.id}-${question.fact}`} style={styles.factQuestion}>
-            <Pressable
-              testID={`check-my-look-${questionId}-field`}
-              accessibilityRole="button"
-              accessibilityLabel={`${question.fact === 'hemPosition'
+          <View
+            ref={churchQuestionRef}
+            testID={`check-my-look-fact-question-${question.item.id}-${question.fact}`}
+            style={styles.factQuestion}
+          >
+            <Text
+              testID={`check-my-look-fact-question-label-${question.item.id}-${question.fact}`}
+              accessibilityRole="text"
+              style={styles.factQuestionLabel}
+            >
+              {question.fact === 'hemPosition'
                 ? `Where does the hem fall on ${itemName(question.item)}?`
                 : question.fact === 'backAndStraps'
                   ? `Is the back or strap exposed on ${itemName(question.item)}?`
-                  : `Is ${itemName(question.item)} lined?`}: ${answerLabel}`}
-              accessibilityState={{ expanded: expandedBriefField === questionId }}
-              onPress={() => setExpandedBriefField(expandedBriefField === questionId ? null : questionId)}
-              style={styles.briefFieldHeader}
+                  : `Is ${itemName(question.item)} lined?`}
+            </Text>
+            <View
+              testID={`check-my-look-fact-question-options-${question.item.id}-${question.fact}`}
+              style={styles.factQuestionChips}
             >
-              <Text style={styles.briefFieldLabel}>
-                {question.fact === 'hemPosition'
-                  ? `Where does the hem fall on ${itemName(question.item)}?`
-                  : question.fact === 'backAndStraps'
-                    ? `Is the back or strap exposed on ${itemName(question.item)}?`
-                    : `Is ${itemName(question.item)} lined?`}
-              </Text>
-              <Text style={styles.briefFieldValue}>{answerLabel}</Text>
-            </Pressable>
-            {expandedBriefField === questionId && (
-              <View style={styles.briefChips}>
-                {options.map(option => (
-                  <Pressable
-                    key={option.id}
-                    testID={`check-my-look-fact-${question.item.id}-${question.fact}-${option.id}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: selectedAnswer === option.id }}
-                    onPress={() => {
-                      setChurchFactAnswers(current => ({
-                        ...current,
-                        [question.item.id]: { ...current[question.item.id], [question.fact]: option.id },
-                      }));
-                      setExpandedBriefField(null);
-                      props.onClearResult();
-                    }}
-                    style={[styles.briefChip, selectedAnswer === option.id && styles.briefChipSelected]}
-                  >
-                    <Text style={[styles.briefChipText, selectedAnswer === option.id && styles.briefChipTextSelected]}>
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
+              {options.map(option => (
+                <Pressable
+                  key={option.id}
+                  testID={`check-my-look-fact-${question.item.id}-${question.fact}-${option.id}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: selectedAnswer === option.id }}
+                  onPress={() => {
+                    setChurchFactAnswers(current => ({
+                      ...current,
+                      [question.item.id]: { ...current[question.item.id], [question.fact]: option.id },
+                    }));
+                    props.onClearResult();
+                  }}
+                  style={[styles.briefChip, selectedAnswer === option.id && styles.briefChipSelected]}
+                >
+                  <Text style={[styles.briefChipText, selectedAnswer === option.id && styles.briefChipTextSelected]}>
+                    {option.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         )}
       </View>
@@ -1206,6 +1227,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
             )}
 
             <KeyboardAwareScrollViewCompat
+              ref={checkLookScrollRef}
               testID="check-my-look-scroll"
               style={[styles.scroll, showingVerdictView && styles.hiddenForm]}
               accessibilityElementsHidden={showingVerdictView}
@@ -1815,7 +1837,12 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, flexShrink: 1 },
   hiddenForm: { display: 'none' },
   verdictView: { flex: 1, minHeight: 0 },
-  verdictContent: { paddingTop: 20, paddingBottom: 20 },
+  verdictContent: {
+    flexGrow: 1,
+    justifyContent: 'flex-start',
+    paddingTop: 8,
+    paddingBottom: 20,
+  },
   content: { paddingBottom: 18 },
   sectionTitle: { color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 15, marginBottom: 4 },
   helper: { color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13, lineHeight: 19 },
@@ -1846,11 +1873,18 @@ const styles = StyleSheet.create({
   moreOccasionsText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 14 },
   briefBlock: { marginTop: 8, gap: 8 },
   factQuestion: {
-    gap: 9,
-    paddingVertical: 9,
+    gap: 8,
+    paddingVertical: 8,
     borderTopWidth: 1,
     borderTopColor: UI_TOKENS.color.border,
   },
+  factQuestionLabel: {
+    color: UI_TOKENS.color.ink,
+    fontFamily: UI_TOKENS.type.ui.semibold,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  factQuestionChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   briefField: {
     borderWidth: 1,
     borderColor: UI_TOKENS.color.border,
@@ -1918,7 +1952,14 @@ const styles = StyleSheet.create({
   noticeText: { color: UI_TOKENS.color.body, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, lineHeight: 22 },
   retryButton: { alignSelf: 'flex-start', height: 48, minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 },
   retryText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 13 },
-  stickyBar: { paddingTop: 10, borderTopWidth: 1, borderTopColor: UI_TOKENS.color.border, backgroundColor: UI_TOKENS.color.ivory },
+  stickyBar: {
+    flexShrink: 0,
+    gap: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: UI_TOKENS.color.border,
+    backgroundColor: UI_TOKENS.color.ivory,
+  },
   dailyLimitCard: { gap: 10, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: UI_TOKENS.color.border, backgroundColor: UI_TOKENS.color.sand },
   limitTitle: { color: UI_TOKENS.color.ink, fontSize: 28, lineHeight: 34 },
   limitBody: { color: UI_TOKENS.color.body, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, lineHeight: 22 },
