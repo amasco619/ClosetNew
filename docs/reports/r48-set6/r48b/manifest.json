@@ -1,0 +1,24 @@
+{
+  "sha256": {
+    "README.md": "e4920f84b1bff2b2f54c5c62ee10413d8101b8a1981c3e25480f04b0aac46444",
+    "preflight-manifest.json": "37d55894552d66ae0cb281b8cd5aeaabcdf6f7b6eba1a1e4427821fa6351c86a",
+    "r48b-all-attempts.jsonl": "be667e0b86b28bdf51ff757b30dca369685541c3404c01e9386c407d6d3a3e9d",
+    "r48b-fact-audit.json": "4a1c8a4278418e69c754f95a3a3a4e12443f2b93fec41686ec1cc493e6f55279",
+    "r48b-interrupted-attempts.json": "4cef2e20bdd1b76a498cbaf5b9196cbffb8b4fb144e704bed3dd243578f98925",
+    "r48b-preflight-table.csv": "79530e68e754d58c0b4262a0e71136936111328c4a9cfdcedffc9301bc2ce99a",
+    "r48b-preflight.csv": "83195715b5716df7db19e5eca23df5ae59e8c329ebedd2222e1833bcac35becb",
+    "r48b-preflight.json": "661de46ea343d409e39844fdf3b32b0d1186eaea4528742e07d42acf5aa2f3d1",
+    "r48b-project-before.json": "2c633d8d5683c5b9105ef6af6ac503846b0f9540dee0fca7c2efb54bcec5cef1",
+    "r48b-report.md": "3e63d14fd3876934a0d6446665f6dcd0260a85fe7587781f6e631556fa4767ac",
+    "r48b-request-starts.jsonl": "d4dad0352a069c6ba0634159b352d6de529c0b6745b4d9bb03da7a478152449a",
+    "r48b-results.json": "41e82e06d9394a65abeb18bd3c5b682111c337f0edbeef37f74d6d9953783bff",
+    "r48b-run-configuration.json": "9bf1e2e3276db92e27331ac9c7147a9e404e14579ae795277c04e122ffc8a7a3",
+    "r48b-run.jsonl": "aecf72737cf386247fd5fccd1955298c23b08f6ad6e65199726c8dad509e8702",
+    "r48b-summary.json": "239edae5444ccd9319bcd760fa34e2626a4ce45a803ff381073a660a13b312b3",
+    "r48b-token-preflight.json": "e01ecde7cb9d0cb8a6fc388789303d6bca51785460fb4c913c64b3ebad9d6da5",
+    "r48b-verdicts.csv": "083cd60a557bcc5c0b3e52fdcb0abc928f8ee398fda976416019003502b61396",
+    "report-r48b-stopped.mjs": "1e40c9ce1c7daa12395ae3f4f939b0f10082d593b888e35fe93d66a578ddfb60",
+    "run-r48b.mjs": "31466969c6223330842f96cd00a55ff78f2a7787cb93506e4b1a2eda4fd74649"
+  },
+  "note": "All saved R-48b files except this self-referential manifest. The initial preflight-manifest is a historical snapshot; use this manifest for current artifact hashes."
+}

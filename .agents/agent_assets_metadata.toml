@@ -1737,3 +1737,73 @@ mtime_ms = 1795881033750
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/7688f720-0d27-4216-bb77-c54226912163/ecb8f50f-622c-4c11-a5ed-e4b58ac604d2"
 storage_version_token = "1795881070782710"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "dimiymTIA7V3ZKzHkOOgd"
+uri = "file://docs/reports/r48-set6/r48b/r48b-report.md"
+type = "text"
+title = "R-48b stopped-run report"
+description = "Complete preflight, partial metrics and verdict table, plus the read-boundary incident and interruption accounting."
+logical_id = "28591cd8-a798-48f7-8d5d-5126008e1c00"
+content_hash = "sha256:3e63d14fd3876934a0d6446665f6dcd0260a85fe7587781f6e631556fa4767ac"
+size = 7372
+mtime_ms = 1795893366353
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/28591cd8-a798-48f7-8d5d-5126008e1c00/ae0728ed-4358-4715-892e-9e175b10e7a3"
+storage_version_token = "1795893407158094"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "8NesiyP2uj809QxVuf18X"
+uri = "file://docs/reports/r48-set6/r48b/r48b-preflight-table.csv"
+type = "table"
+title = "R-48b full 84-row preflight"
+description = "Items, brief, constraints, guard, rule candidates and per-fact audit for both arms."
+logical_id = "de05170d-2c57-4c69-8758-30bae55f0ed0"
+content_hash = "sha256:79530e68e754d58c0b4262a0e71136936111328c4a9cfdcedffc9301bc2ce99a"
+size = 188425
+mtime_ms = 1795893366347
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/de05170d-2c57-4c69-8758-30bae55f0ed0/dd895caa-e902-4f65-8652-747c93cdbd7d"
+storage_version_token = "1795893407889801"
+content_type = "text/csv"
+
+[[outputs]]
+id = "BEb9IvzEn0Sfo5lG39Bh3"
+uri = "file://docs/reports/r48-set6/r48b/r48b-all-attempts.jsonl"
+type = "unspecified"
+title = "R-48b recorded attempts"
+description = "35 complete responses plus one explicitly interrupted attempt with unknown outcome; full raw response text retained."
+logical_id = "bbf4703c-b9b5-4629-8963-3697caa169cb"
+content_hash = "sha256:be667e0b86b28bdf51ff757b30dca369685541c3404c01e9386c407d6d3a3e9d"
+size = 57884
+mtime_ms = 1795893366328
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/bbf4703c-b9b5-4629-8963-3697caa169cb/f6755946-9984-4ec7-a0b6-c3d5da29f93d"
+storage_version_token = "1795893408565864"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "8uWp_SMzdqR4uw-LRPWKk"
+uri = "file://docs/reports/r48-set6/r48b/r48b-verdicts.csv"
+type = "table"
+title = "R-48b partial verdicts"
+description = "Recorded raw and offline final verdicts; not a completed comparison."
+logical_id = "63b2336b-4f72-43ac-9665-d78f10f69e3a"
+content_hash = "sha256:083cd60a557bcc5c0b3e52fdcb0abc928f8ee398fda976416019003502b61396"
+size = 8122
+mtime_ms = 1795893366338
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/63b2336b-4f72-43ac-9665-d78f10f69e3a/caeb6ffc-e781-4bae-a448-de18fadc0af5"
+storage_version_token = "1795893409250834"
+content_type = "text/csv"
+
+[[outputs]]
+id = "rTltI9uQZmU_c54n3Yybf"
+uri = "file://docs/reports/r48-set6/r48b/manifest.json"
+type = "unspecified"
+title = "R-48b artifact hashes"
+description = "SHA-256 manifest for the saved reports and logs."
+logical_id = "70201a0c-02ee-4ed9-9e79-51f2682d16d7"
+content_hash = "sha256:d7d13b2b1f402a5045ecb7bae01c584069273de2b90185edc2ad2b956084dba4"
+size = 2024
+mtime_ms = 1795893366427
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/70201a0c-02ee-4ed9-9e79-51f2682d16d7/48885a4c-9a7d-4d15-bc8c-31849fb9cd11"
+storage_version_token = "1795893410107641"
+content_type = "application/octet-stream"

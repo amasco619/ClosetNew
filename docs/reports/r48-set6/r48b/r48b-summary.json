@@ -1,0 +1,79 @@
+{
+  "status": "stopped_incomplete_read_boundary_incident",
+  "completed": false,
+  "stopped_at": "2026-11-28T19:16:06.335Z",
+  "planned_calls": 168,
+  "generation_attempts_started": 36,
+  "responses_recorded": 35,
+  "interrupted_unknown_outcome": 1,
+  "summaries": [
+    {
+      "arm": "F",
+      "attempts_started": 36,
+      "responses_recorded": 35,
+      "accepted_responses": 35,
+      "request_failures": 0,
+      "parse_failures": 0,
+      "timeouts": 0,
+      "retries": 0,
+      "interrupted_unknown": 1,
+      "p50_latency_ms": 1271,
+      "p95_latency_ms": 2052,
+      "input_tokens": 85207,
+      "candidate_tokens": 1096,
+      "thinking_tokens": 0,
+      "output_tokens": 1096,
+      "usage_estimated_cost_usd": 0.06801525,
+      "accounted_cost_usd": 0.07405425,
+      "served_models": [
+        "gemini-3.6-flash"
+      ]
+    },
+    {
+      "arm": "D",
+      "attempts_started": 0,
+      "responses_recorded": 0,
+      "accepted_responses": 0,
+      "request_failures": 0,
+      "parse_failures": 0,
+      "timeouts": 0,
+      "retries": 0,
+      "interrupted_unknown": 0,
+      "p50_latency_ms": null,
+      "p95_latency_ms": null,
+      "input_tokens": 0,
+      "candidate_tokens": 0,
+      "thinking_tokens": 0,
+      "output_tokens": 0,
+      "usage_estimated_cost_usd": 0,
+      "accounted_cost_usd": 0,
+      "served_models": []
+    }
+  ],
+  "accounted_cost_usd": 0.07405425,
+  "usage_reported_estimated_cost_usd": 0.06801525,
+  "unknown_request_full_reservation_usd": 0.006039,
+  "token_count_requests": 84,
+  "hashes_before": {
+    "fixture": "b8c2390322bc7f6f168ca075583df50f6608af54dea0f2f8c2bff5a28506879c",
+    "draft": "a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001",
+    "frozen": "e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf"
+  },
+  "hashes_after_stop": {
+    "fixture": "b8c2390322bc7f6f168ca075583df50f6608af54dea0f2f8c2bff5a28506879c",
+    "draft": "a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001",
+    "frozen": "e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf"
+  },
+  "raw_instability": {
+    "assessed": false,
+    "reason": "No look has two completed runs in either arm."
+  },
+  "rule_changes": [],
+  "read_boundary_incident": {
+    "cause": "projectSnapshot used git ls-files and readFileSync over tracked files rather than a limited approved-source allowlist.",
+    "known": "This check read file bytes for SHA-256 before generation. Those bytes were not displayed or included in judge requests.",
+    "uncertainty": "The procedure cannot be certified to have avoided prohibited ratings/gold/expectations/sheet-order/rating-sheet files. No search for those files was performed to investigate.",
+    "action": "Stopped the generation process. Did not run the second repository snapshot or resume generation.",
+    "approval_required_before_further_calls": true
+  }
+}

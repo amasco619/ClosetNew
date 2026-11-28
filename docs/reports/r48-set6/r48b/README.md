@@ -1,6 +1,6 @@
 # R-48b Set 6 preflight and judge run
 
-Preflight status: **passed**. The 84-row per-arm table and fact audit are in r48b-preflight.json and r48b-preflight.csv. Eighty-four countTokens requests completed; no judge-generation request has been sent yet.
+Preflight passed; **run stopped incomplete after a read-boundary incident**. 36 requests started, 35 responses recorded, 1 request outcome unknown. See r48b-report.md before using these results.
 
 ## Inputs and hashes
 
@@ -34,4 +34,4 @@ These are the only source facts missing from exported text in both arms. The cor
 - All floor switches ON. Temperature 0, minimal thinking, JSON schema, max output 1,024 tokens, 6-second request timeout, 5-second spacing. Requested model gemini-3.5-flash.
 - Two serial runs per arm, L01 to L42 in each run: 168 planned calls. Hard caps: 220 judge-generation calls and US$1.00 estimated cost. No cache.
 - At the historical standard-rate basis used in prior judge regressions, reserving 1,024 output tokens for every planned request would total US$1.114409. The runner will check before each request that its input plus full output-token reserve cannot push observed estimated spend above US$1.00, and will stop before crossing either cap.
-- No database writes, persistent environment edits, prompts or application files changed; no ratings/gold/expectations/sheet-order/rating-sheet files opened.
+- No database writes, persistent environment edits, prompt or application edits. A whole-repository SHA-256 integrity check may have opened prohibited files; the run was stopped, and compliance with the no-open restriction cannot be certified. No rating text was displayed or sent in judge requests.

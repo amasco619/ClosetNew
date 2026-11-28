@@ -1,0 +1,6046 @@
+{
+  "status": "passed",
+  "missing_facts_per_arm": [
+    "L04 dress viscose",
+    "L08 stilettos metallic",
+    "L20 clutch beaded",
+    "L20 heels metallic",
+    "L21 clutch beaded",
+    "L21 heels metallic",
+    "L23 flats metallic",
+    "L33 sneakers canvas",
+    "L37 clutch metallic",
+    "L37 heels metallic",
+    "L41 sneakers canvas"
+  ],
+  "rows": [
+    {
+      "arm": "F",
+      "id": "L01",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blazer",
+          "mapped_names": [
+            "blazer"
+          ],
+          "item_line": "Name: blazer; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 4,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L02",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "sweater",
+          "mapped_names": [
+            "sweater"
+          ],
+          "item_line": "Name: sweater; Colour: camel; Fabric: wool; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: beige; Fabric: linen; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "loafers",
+          "mapped_names": [
+            "loafers"
+          ],
+          "item_line": "Name: loafers; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L03",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: beige; Fabric: linen; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L04",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: black; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "sandals",
+          "mapped_names": [
+            "sandals"
+          ],
+          "item_line": "Name: sandals; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L04 dress viscose"
+      ]
+    },
+    {
+      "arm": "F",
+      "id": "L05",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "coat",
+          "mapped_names": [
+            "coat"
+          ],
+          "item_line": "Name: coat; Colour: camel; Fabric: wool; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "sweater",
+          "mapped_names": [
+            "sweater"
+          ],
+          "item_line": "Name: sweater; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: black; Fabric: wool; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "boots",
+          "mapped_names": [
+            "boots"
+          ],
+          "item_line": "Name: boots; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 4,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L06",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: black; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L07",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: emerald; Fabric: satin; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "sneakers",
+          "mapped_names": [
+            "sneakers"
+          ],
+          "item_line": "Name: sneakers; Colour: white; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L08",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "gown",
+          "mapped_names": [
+            "gown"
+          ],
+          "item_line": "Name: gown; Colour: gold; Fabric: sequin; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "stilettos",
+          "mapped_names": [
+            "stilettos"
+          ],
+          "item_line": "Name: stilettos; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L08 stilettos metallic"
+      ]
+    },
+    {
+      "arm": "F",
+      "id": "L09",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "jeans",
+          "mapped_names": [
+            "jeans"
+          ],
+          "item_line": "Name: jeans; Colour: blue; Fabric: denim; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L10",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "skirt",
+          "mapped_names": [
+            "midi-skirt"
+          ],
+          "item_line": "Name: midi-skirt; Colour: black; Fabric: polyester blend; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: cream; Fabric: silk; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L11",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L12",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: blue; Fabric: cotton; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L13",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: emerald; Fabric: crepe; Quality: unknown; Notes: solid, sleeves short, hem above-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: black; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L14",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L15",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: blue; Fabric: cotton; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "blazer",
+          "mapped_names": [
+            "blazer"
+          ],
+          "item_line": "Name: blazer; Colour: grey; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L16",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L17",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L18",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L19",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: red; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L20",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "gown",
+          "mapped_names": [
+            "gown"
+          ],
+          "item_line": "Name: gown; Colour: wine; Fabric: French lace; Quality: unknown; Notes: solid, sleeves three-quarter",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "gele",
+          "mapped_names": [
+            "gele"
+          ],
+          "item_line": "Name: gele; Colour: wine; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L20 heels metallic",
+        "L20 clutch beaded"
+      ]
+    },
+    {
+      "arm": "F",
+      "id": "L21",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "gown",
+          "mapped_names": [
+            "gown"
+          ],
+          "item_line": "Name: gown; Colour: emerald; Fabric: French lace; Quality: unknown; Notes: solid, sleeves three-quarter",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "gele",
+          "mapped_names": [
+            "gele"
+          ],
+          "item_line": "Name: gele; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L21 heels metallic",
+        "L21 clutch beaded"
+      ]
+    },
+    {
+      "arm": "F",
+      "id": "L22",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: orange; Fabric: Ankara/wax print; Quality: unknown; Notes: wax-print, sleeves short",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "intentionally omitted by Arm F switch",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "sneakers",
+          "mapped_names": [
+            "sneakers"
+          ],
+          "item_line": "Name: sneakers; Colour: white; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L23",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "iro and buba",
+          "mapped_names": [
+            "iro-and-buba"
+          ],
+          "item_line": "Name: iro-and-buba; Colour: blue; Fabric: Swiss voile; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "gele",
+          "mapped_names": [
+            "gele"
+          ],
+          "item_line": "Name: gele; Colour: blue; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: silver; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: silver; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L23 flats metallic"
+      ]
+    },
+    {
+      "arm": "F",
+      "id": "L24",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: black; Fabric: jersey; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L25",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: burgundy; Fabric: silk; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: green; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L26",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: yellow; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "skirt",
+          "mapped_names": [
+            "midi-skirt"
+          ],
+          "item_line": "Name: midi-skirt; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L27",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: coral; Fabric: silk; Quality: unknown; Notes: solid, sleeves short",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: teal; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L28",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "sweater",
+          "mapped_names": [
+            "sweater"
+          ],
+          "item_line": "Name: sweater; Colour: brown; Fabric: knit; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: navy; Fabric: wool blend; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "loafers",
+          "mapped_names": [
+            "loafers"
+          ],
+          "item_line": "Name: loafers; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L29",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: lavender; Fabric: silk; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "skirt",
+          "mapped_names": [
+            "midi-skirt"
+          ],
+          "item_line": "Name: midi-skirt; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L30",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: neon; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L31",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "top",
+          "mapped_names": [
+            "top"
+          ],
+          "item_line": "Name: top; Colour: blue; Fabric: Ankara/wax print; Quality: unknown; Notes: wax-print, sleeves short",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "intentionally omitted by Arm F switch",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: orange; Fabric: linen; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L32",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "top",
+          "mapped_names": [
+            "top"
+          ],
+          "item_line": "Name: top; Colour: green; Fabric: Ankara/wax print; Quality: unknown; Notes: wax-print, sleeves short",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "intentionally omitted by Arm F switch",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: red; Fabric: linen; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L33",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: pink; Fabric: cotton; Quality: unknown; Notes: floral, sleeves short",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "intentionally omitted by Arm F switch",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "sneakers",
+          "mapped_names": [
+            "sneakers"
+          ],
+          "item_line": "Name: sneakers; Colour: white; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L33 sneakers canvas"
+      ]
+    },
+    {
+      "arm": "F",
+      "id": "L34",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: blue; Fabric: polyester blend; Quality: unknown; Notes: floral, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "intentionally omitted by Arm F switch",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: green; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L35",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "top and skirt set",
+          "mapped_names": [
+            "top",
+            "midi-skirt"
+          ],
+          "item_line": "Name: confirmed co-ord set; Colour: top red, bottom red; Fabric: top Ankara/wax print, bottom Ankara/wax print; Quality: unknown; Notes: top top (wax-print), bottom midi-skirt (wax-print), matching set confirmed",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "intentionally omitted by Arm F switch",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L36",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: navy; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: red; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: red; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L37",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: black; Fabric: satin; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: silver; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "necklace",
+          "mapped_names": [
+            "necklace"
+          ],
+          "item_line": "Name: necklace; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L37 heels metallic",
+        "L37 clutch metallic"
+      ]
+    },
+    {
+      "arm": "F",
+      "id": "L38",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: cream; Fabric: silk; Quality: unknown; Notes: solid, sleeves sleeveless",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: navy; Fabric: wool blend; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L39",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: burgundy; Fabric: satin; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "stilettos",
+          "mapped_names": [
+            "stilettos"
+          ],
+          "item_line": "Name: stilettos; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: black; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L40",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "shirt",
+          "mapped_names": [
+            "shirt"
+          ],
+          "item_line": "Name: shirt; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: grey; Fabric: wool blend; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "tote",
+          "mapped_names": [
+            "tote"
+          ],
+          "item_line": "Name: tote; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "F",
+      "id": "L41",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "jeans",
+          "mapped_names": [
+            "jeans"
+          ],
+          "item_line": "Name: jeans; Colour: blue; Fabric: denim; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "t-shirt",
+          "mapped_names": [
+            "t-shirt"
+          ],
+          "item_line": "Name: t-shirt; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "sneakers",
+          "mapped_names": [
+            "sneakers"
+          ],
+          "item_line": "Name: sneakers; Colour: white; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L41 sneakers canvas"
+      ]
+    },
+    {
+      "arm": "F",
+      "id": "L42",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: navy; Fabric: crepe; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L01",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blazer",
+          "mapped_names": [
+            "blazer"
+          ],
+          "item_line": "Name: blazer; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 4,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L02",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "sweater",
+          "mapped_names": [
+            "sweater"
+          ],
+          "item_line": "Name: sweater; Colour: camel; Fabric: wool; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: beige; Fabric: linen; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "loafers",
+          "mapped_names": [
+            "loafers"
+          ],
+          "item_line": "Name: loafers; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L03",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: beige; Fabric: linen; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L04",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: black; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "sandals",
+          "mapped_names": [
+            "sandals"
+          ],
+          "item_line": "Name: sandals; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L04 dress viscose"
+      ]
+    },
+    {
+      "arm": "D",
+      "id": "L05",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "coat",
+          "mapped_names": [
+            "coat"
+          ],
+          "item_line": "Name: coat; Colour: camel; Fabric: wool; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "sweater",
+          "mapped_names": [
+            "sweater"
+          ],
+          "item_line": "Name: sweater; Colour: grey; Fabric: wool; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: black; Fabric: wool; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "boots",
+          "mapped_names": [
+            "boots"
+          ],
+          "item_line": "Name: boots; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 4,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L06",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: black; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L07",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: emerald; Fabric: satin; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "sneakers",
+          "mapped_names": [
+            "sneakers"
+          ],
+          "item_line": "Name: sneakers; Colour: white; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L08",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "gown",
+          "mapped_names": [
+            "gown"
+          ],
+          "item_line": "Name: gown; Colour: gold; Fabric: sequin; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "stilettos",
+          "mapped_names": [
+            "stilettos"
+          ],
+          "item_line": "Name: stilettos; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L08 stilettos metallic"
+      ]
+    },
+    {
+      "arm": "D",
+      "id": "L09",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "jeans",
+          "mapped_names": [
+            "jeans"
+          ],
+          "item_line": "Name: jeans; Colour: blue; Fabric: denim; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L10",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "skirt",
+          "mapped_names": [
+            "midi-skirt"
+          ],
+          "item_line": "Name: midi-skirt; Colour: black; Fabric: polyester blend; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: cream; Fabric: silk; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L11",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L12",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: blue; Fabric: cotton; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L13",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: emerald; Fabric: crepe; Quality: unknown; Notes: solid, sleeves short, hem above-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: black; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L14",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L15",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: blue; Fabric: cotton; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "blazer",
+          "mapped_names": [
+            "blazer"
+          ],
+          "item_line": "Name: blazer; Colour: grey; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L16",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L17",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L18",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L19",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: red; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee, back/strap coverage covered",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": true
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L20",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "gown",
+          "mapped_names": [
+            "gown"
+          ],
+          "item_line": "Name: gown; Colour: wine; Fabric: French lace; Quality: unknown; Notes: solid, sleeves three-quarter",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "gele",
+          "mapped_names": [
+            "gele"
+          ],
+          "item_line": "Name: gele; Colour: wine; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L20 heels metallic",
+        "L20 clutch beaded"
+      ]
+    },
+    {
+      "arm": "D",
+      "id": "L21",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "gown",
+          "mapped_names": [
+            "gown"
+          ],
+          "item_line": "Name: gown; Colour: emerald; Fabric: French lace; Quality: unknown; Notes: solid, sleeves three-quarter",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "gele",
+          "mapped_names": [
+            "gele"
+          ],
+          "item_line": "Name: gele; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L21 heels metallic",
+        "L21 clutch beaded"
+      ]
+    },
+    {
+      "arm": "D",
+      "id": "L22",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: orange; Fabric: Ankara/wax print; Quality: unknown; Notes: wax-print, sleeves short; Print colours: orange, blue",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": true,
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "sneakers",
+          "mapped_names": [
+            "sneakers"
+          ],
+          "item_line": "Name: sneakers; Colour: white; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L23",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "iro and buba",
+          "mapped_names": [
+            "iro-and-buba"
+          ],
+          "item_line": "Name: iro-and-buba; Colour: blue; Fabric: Swiss voile; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "gele",
+          "mapped_names": [
+            "gele"
+          ],
+          "item_line": "Name: gele; Colour: blue; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: silver; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: silver; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L23 flats metallic"
+      ]
+    },
+    {
+      "arm": "D",
+      "id": "L24",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: black; Fabric: jersey; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L25",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: burgundy; Fabric: silk; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: green; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L26",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: yellow; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "skirt",
+          "mapped_names": [
+            "midi-skirt"
+          ],
+          "item_line": "Name: midi-skirt; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L27",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: coral; Fabric: silk; Quality: unknown; Notes: solid, sleeves short",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: teal; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L28",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "sweater",
+          "mapped_names": [
+            "sweater"
+          ],
+          "item_line": "Name: sweater; Colour: brown; Fabric: knit; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: navy; Fabric: wool blend; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "loafers",
+          "mapped_names": [
+            "loafers"
+          ],
+          "item_line": "Name: loafers; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L29",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: lavender; Fabric: silk; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "skirt",
+          "mapped_names": [
+            "midi-skirt"
+          ],
+          "item_line": "Name: midi-skirt; Colour: purple; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L30",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: black; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: neon; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L31",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "top",
+          "mapped_names": [
+            "top"
+          ],
+          "item_line": "Name: top; Colour: blue; Fabric: Ankara/wax print; Quality: unknown; Notes: wax-print, sleeves short; Print colours: blue, orange",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": true,
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: orange; Fabric: linen; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: brown; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L32",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "top",
+          "mapped_names": [
+            "top"
+          ],
+          "item_line": "Name: top; Colour: green; Fabric: Ankara/wax print; Quality: unknown; Notes: wax-print, sleeves short; Print colours: green, yellow",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": true,
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: red; Fabric: linen; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L33",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: pink; Fabric: cotton; Quality: unknown; Notes: floral, sleeves short; Print colours: not sure",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": true,
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: navy; Fabric: cotton; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "sneakers",
+          "mapped_names": [
+            "sneakers"
+          ],
+          "item_line": "Name: sneakers; Colour: white; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: tan; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L33 sneakers canvas"
+      ]
+    },
+    {
+      "arm": "D",
+      "id": "L34",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: blue; Fabric: polyester blend; Quality: unknown; Notes: floral, sleeves long; Print colours: not sure",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": true,
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: green; Fabric: crepe; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L35",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "top and skirt set",
+          "mapped_names": [
+            "top",
+            "midi-skirt"
+          ],
+          "item_line": "Name: confirmed co-ord set; Colour: top red, bottom red; Fabric: top Ankara/wax print, bottom Ankara/wax print; Quality: unknown; Notes: top top (wax-print; Print colours: red, black), bottom midi-skirt (wax-print; Print colours: red, black), matching set confirmed",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": true,
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L36",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: navy; Fabric: crepe; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: red; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: red; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L37",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: black; Fabric: satin; Quality: unknown; Notes: solid, sleeves sleeveless, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: silver; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "necklace",
+          "mapped_names": [
+            "necklace"
+          ],
+          "item_line": "Name: necklace; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L37 heels metallic",
+        "L37 clutch metallic"
+      ]
+    },
+    {
+      "arm": "D",
+      "id": "L38",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "blouse",
+          "mapped_names": [
+            "blouse"
+          ],
+          "item_line": "Name: blouse; Colour: cream; Fabric: silk; Quality: unknown; Notes: solid, sleeves sleeveless",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: navy; Fabric: wool blend; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "pumps",
+          "mapped_names": [
+            "pumps"
+          ],
+          "item_line": "Name: pumps; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "bag",
+          "mapped_names": [
+            "bag"
+          ],
+          "item_line": "Name: bag; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L39",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: burgundy; Fabric: satin; Quality: unknown; Notes: solid, sleeves long, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "stilettos",
+          "mapped_names": [
+            "stilettos"
+          ],
+          "item_line": "Name: stilettos; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: black; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L40",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "shirt",
+          "mapped_names": [
+            "shirt"
+          ],
+          "item_line": "Name: shirt; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves long",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "trousers",
+          "mapped_names": [
+            "trousers"
+          ],
+          "item_line": "Name: trousers; Colour: grey; Fabric: wool blend; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "flats",
+          "mapped_names": [
+            "flats"
+          ],
+          "item_line": "Name: flats; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 3,
+          "source_name": "tote",
+          "mapped_names": [
+            "tote"
+          ],
+          "item_line": "Name: tote; Colour: black; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    },
+    {
+      "arm": "D",
+      "id": "L41",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "jeans",
+          "mapped_names": [
+            "jeans"
+          ],
+          "item_line": "Name: jeans; Colour: blue; Fabric: denim; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "t-shirt",
+          "mapped_names": [
+            "t-shirt"
+          ],
+          "item_line": "Name: t-shirt; Colour: white; Fabric: cotton; Quality: unknown; Notes: solid, sleeves short",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "sneakers",
+          "mapped_names": [
+            "sneakers"
+          ],
+          "item_line": "Name: sneakers; Colour: white; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": false,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": [
+        "L41 sneakers canvas"
+      ]
+    },
+    {
+      "arm": "D",
+      "id": "L42",
+      "source_items": [
+        {
+          "source_item_index": 0,
+          "source_name": "dress",
+          "mapped_names": [
+            "dress"
+          ],
+          "item_line": "Name: dress; Colour: navy; Fabric: crepe; Quality: unknown; Notes: solid, sleeves short, hem at-or-below-knee",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": true,
+            "hem": true,
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 1,
+          "source_name": "heels",
+          "mapped_names": [
+            "heels"
+          ],
+          "item_line": "Name: heels; Colour: nude; Fabric: leather; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": true,
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        },
+        {
+          "source_item_index": 2,
+          "source_name": "clutch",
+          "mapped_names": [
+            "clutch"
+          ],
+          "item_line": "Name: clutch; Colour: gold; Quality: unknown; Notes: solid",
+          "checks": {
+            "export_line": true,
+            "colour": true,
+            "pattern": true,
+            "fabric": "not supplied",
+            "print_colours": "not supplied",
+            "sleeves": "not supplied",
+            "hem": "not supplied",
+            "back/strap coverage": "not supplied"
+          }
+        }
+      ],
+      "missing_source_facts": []
+    }
+  ]
+}

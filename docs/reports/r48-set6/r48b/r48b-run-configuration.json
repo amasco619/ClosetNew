@@ -1,0 +1,31 @@
+{
+  "started_at": "2026-11-28T19:11:32.139Z",
+  "requested_model": "gemini-3.5-flash",
+  "planned_calls": 168,
+  "order": "F run 1 L01-L42, F run 2 L01-L42, D run 1 L01-L42, D run 2 L01-L42",
+  "caps": {
+    "generation_calls": 220,
+    "estimated_usd": 1
+  },
+  "settings": {
+    "temperature": 0,
+    "thinkingLevel": "minimal",
+    "maxOutputTokens": 1024,
+    "timeout_ms": 6000,
+    "spacing_ms": 5000
+  },
+  "pricing": {
+    "input_usd_per_million": 0.75,
+    "output_usd_per_million": 3.75,
+    "basis": "Historical standard-rate estimate used in R-44; not a provider invoice or newly verified model-specific price."
+  },
+  "retries": "At most one per logical request, transport timeout or rejected null/empty Ask only; no retry for another verdict, HTTP error, other transport error or other parse failure.",
+  "retry_null_ask": "Production parser R-46 first; when unresolved, retry with Ask disabled and the production non-Ask instruction.",
+  "cap_enforcement": "Before every call, spend so far plus counted input (512-token retry buffer) and full 1,024 output-token reserve must remain <= US$1.00. Unknown usage consumes the full reservation.",
+  "hashes_before": {
+    "fixture": "b8c2390322bc7f6f168ca075583df50f6608af54dea0f2f8c2bff5a28506879c",
+    "draft": "a170bec37d8a7d565514f7119db46dcae639251cb86d5845d5d28113e9478001",
+    "frozen": "e1f1f2497b0227c93633747bc1c0273171bcae47631bc0a6927319c0bb412ebf"
+  },
+  "token_count_requests": 84
+}
