@@ -1,0 +1,9 @@
+{
+  "sha256": {
+    "r48b-preflight.json": "661de46ea343d409e39844fdf3b32b0d1186eaea4528742e07d42acf5aa2f3d1",
+    "r48b-preflight.csv": "83195715b5716df7db19e5eca23df5ae59e8c329ebedd2222e1833bcac35becb",
+    "README.md": "8497865c08bd42eab55341a6ffa434a579e00f5a8396aa981f94ca429691dfd4",
+    "r48b-token-preflight.json": "e01ecde7cb9d0cb8a6fc388789303d6bca51785460fb4c913c64b3ebad9d6da5"
+  },
+  "note": "Preflight and token-count artifacts saved before any generation request."
+}
