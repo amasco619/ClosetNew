@@ -1471,11 +1471,12 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 style={styles.verdictView}
               >
                 <ScrollView
+                  ref={verdictScrollRef}
                   testID="check-my-look-verdict-scroll"
-                  showsVerticalScrollIndicator={false}
+                  showsVerticalScrollIndicator
                   contentContainerStyle={styles.verdictContent}
                 >
-                  <Text style={styles.resultEyebrow}>
+                  <Text testID="check-my-look-verdict-eyebrow" style={styles.resultEyebrow}>
                     {props.result.tier === 'premium' ? 'AMODKA’S REVIEW' : 'YOUR VERDICT'}
                   </Text>
                   <View style={styles.verdictWordRow}>

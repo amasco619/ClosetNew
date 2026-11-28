@@ -996,7 +996,6 @@ async function main() {
   const verdictTextNodes = (verdictScroll() as unknown as {
     findAllByType(type: string): Array<{ props: Record<string, unknown> }>;
   }).findAllByType('Text');
-  console.log('verdict text order', verdictTextNodes.map(node => node.props.testID ?? node.props.children));
   assert.equal(verdictTextNodes[0]?.props.testID, 'check-my-look-verdict-eyebrow',
     'the first verdict text begins at the top, with no spacer before it');
   const verdictContentStyle = verdictScroll()?.props.contentContainerStyle as Record<string, unknown>;

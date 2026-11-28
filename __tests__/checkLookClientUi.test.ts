@@ -9,7 +9,12 @@ import { getCheckLookLocalPreflightReason } from '../lib/checkLook';
 import { judgeRequestSchema } from '../server/checkLookJudgeInput';
 import { appButtonBoundary } from './helpers/appButtonBoundary';
 
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, __DEV__: true });
+Object.assign(globalThis, {
+  IS_REACT_ACT_ENVIRONMENT: true,
+  __DEV__: true,
+  requestAnimationFrame: (callback: (time: number) => void) => { callback(0); return 1; },
+  cancelAnimationFrame: () => {},
+});
 const judgeDevLogs: Array<Record<string, unknown>> = [];
 const originalConsoleInfo = console.info;
 console.info = (...args: unknown[]) => {

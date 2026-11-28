@@ -108,7 +108,13 @@ const fixture = {
   }),
   setCheckLookResult: undefined as ((result: unknown) => void) | undefined,
 };
-Object.assign(globalThis, { __conciergeUi: fixture, __lookExportEvents: exportEvents, IS_REACT_ACT_ENVIRONMENT: true });
+Object.assign(globalThis, {
+  __conciergeUi: fixture,
+  __lookExportEvents: exportEvents,
+  IS_REACT_ACT_ENVIRONMENT: true,
+  requestAnimationFrame: (callback: (time: number) => void) => { callback(0); return 1; },
+  cancelAnimationFrame: () => {},
+});
 const mocks: Record<string, string> = {
   '@/components/AppButton': appButtonBoundary,
   '../../hooks/useCheckLookReview': `import React from 'react';
