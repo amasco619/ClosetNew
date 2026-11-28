@@ -106,6 +106,7 @@ const fixture = {
     profileCompleteness: 1, shouldShowProfileNudge: false, dismissProfileNudge: () => mutations.push('profile'),
     missingDimensions: [], getItemWearCount: () => 0,
   }),
+  setCheckLookResult: undefined as ((result: unknown) => void) | undefined,
 };
 Object.assign(globalThis, { __conciergeUi: fixture, __lookExportEvents: exportEvents, IS_REACT_ACT_ENVIRONMENT: true });
 const mocks: Record<string, string> = {
@@ -113,6 +114,7 @@ const mocks: Record<string, string> = {
   '../../hooks/useCheckLookReview': `import React from 'react';
     export const useCheckLookReview=({localCheck})=>{
       const [result,setResult]=React.useState(null),[error,setError]=React.useState(null),[checking,setChecking]=React.useState(false);
+      globalThis.__conciergeUi.setCheckLookResult=setResult;
       const clear=React.useCallback(()=>{setResult(null);setError(null)},[]);
       const run=async request=>{setChecking(true);clear();try{await localCheck(request)}catch(failure){setError(failure?.message??String(failure))}finally{setChecking(false)}};
       return {checking,result,error,run,clear,cancel:clear};
@@ -132,6 +134,7 @@ const mocks: Record<string, string> = {
         .map((item,index)=>React.cloneElement(renderItem({item,index}),{key:keyExtractor?.(item,index)??String(index)})));
     export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),Image=host('Image'),TextInput=host('TextInput'),
     ScrollView=host('ScrollView'),ActivityIndicator=host('ActivityIndicator'),Modal=host('Modal'),FlatList=FlatListMock,
+    AccessibilityInfo={setAccessibilityFocus(){}},findNodeHandle=()=>1,
     Keyboard={dismiss(){}},LayoutAnimation={configureNext(){}},
     StyleSheet={create:value=>value,absoluteFill:{position:'absolute',top:0,right:0,bottom:0,left:0}},
     useWindowDimensions=()=>({width:400,height:800});
@@ -472,6 +475,25 @@ async function main() {
       'double pressing the upgrade button navigates exactly once');
 
     await click('check-my-look-entry');
+    assert.equal(typeof fixture.setCheckLookResult, 'function',
+      'the mounted Looks route exposes its live result state to the fixture');
+    await React.act(async () => {
+      fixture.setCheckLookResult?.({ tier: 'free', verdict: 'Works' });
+    });
+    const verdictUpgradeRoutesBefore = navigation.filter(route => route === '/premium').length;
+    await click('check-my-look-see-premium');
+    const verdictUpgradeTimer = upgradeTimers.find(timer =>
+      timer.delay === 400 && !timer.cleared && !timer.fired);
+    assert.ok(verdictUpgradeTimer, 'the Free verdict delegates the hand-off to the Looks screen');
+    assert.equal(screen.root.findAllByType('Modal')
+      .find(node => node.props.testID === 'check-my-look-modal')?.props.visible, false,
+    'the verdict sheet closes before navigation');
+    assert.equal(navigation.filter(route => route === '/premium').length, verdictUpgradeRoutesBefore);
+    await React.act(async () => { verdictUpgradeTimer.callback(); });
+    assert.equal(navigation.filter(route => route === '/premium').length, verdictUpgradeRoutesBefore + 1,
+      'See Premium navigates once after the verdict sheet closes');
+
+    await click('check-my-look-entry');
     await click('check-my-look-slot-dress');
     await click('check-my-look-item-western-dress');
     await click('check-my-look-occasion-casual');
@@ -484,7 +506,7 @@ async function main() {
     assert.ok(secondUpgradeTimer);
     await React.act(async () => { screen.unmount(); });
     assert.equal(secondUpgradeTimer.cleared, true, 'unmounting the Looks screen clears its pending navigation');
-    assert.equal(navigation.filter(route => route === '/premium').length, premiumRoutesBefore + 1,
+    assert.equal(navigation.filter(route => route === '/premium').length, premiumRoutesBefore + 2,
       'unmounting before the timer fires does not navigate');
   } finally {
     globalThis.setTimeout = originalSetTimeout;

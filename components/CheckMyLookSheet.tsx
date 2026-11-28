@@ -372,6 +372,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
       : ({
         work: 'Work',
         interview: 'Interview',
+        date: 'Date',
         casual: 'Casual',
         travel: 'Travel',
         event: 'Event',
@@ -1016,12 +1017,15 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
           ))}
         </View>
         {fact === 'announced_colours' && announcedColours?.kind === 'colours' && (
-          <Pressable testID="check-my-look-answer-colours-confirm" accessibilityRole="button"
-            disabled={props.checking || announcedColours.values.length === 0}
+          <AppButton
+            testID="check-my-look-answer-colours-confirm"
+            label="Check with these colours"
             onPress={() => answerJudgeQuestion(fact, 'colours', undefined, announcedColours.values)}
-            style={styles.retryButton}>
-            <Text style={styles.retryText}>Check with these colours</Text>
-          </Pressable>
+            disabled={announcedColours.values.length === 0}
+            busy={props.checking}
+            variant="secondary"
+            buttonStyle={styles.secondaryButton}
+          />
         )}
         {(fact === 'hem_position' || fact === 'sleeve_lining' ||
           fact === 'sleeve_length' || fact === 'back_strap_coverage') && targets.map(item => (
@@ -1070,16 +1074,17 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
         {fact === 'print_colours' && (
           <>
             {printColourSaveError && <Text style={styles.helper}>The print colours were not saved. Please try again.</Text>}
-            <Pressable
+            <AppButton
               testID="check-my-look-save-print-colours"
-              accessibilityRole="button"
-              disabled={props.checking || savingPrintColours || !targets.length ||
-                targets.some(item => !printColourAnswers[item.id]?.answered)}
+              label="Save colours and check"
+              loadingLabel="Saving…"
               onPress={() => { void savePrintColourAnswers(); }}
-              style={styles.retryButton}
-            >
-              <Text style={styles.retryText}>{savingPrintColours ? 'Saving…' : 'Save colours and check'}</Text>
-            </Pressable>
+              disabled={!targets.length ||
+                targets.some(item => !printColourAnswers[item.id]?.answered)}
+              busy={savingPrintColours || props.checking}
+              variant="secondary"
+              buttonStyle={styles.secondaryButton}
+            />
           </>
         )}
       </View>
@@ -1162,7 +1167,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 <Pressable
                   testID="check-my-look-edit-header"
                   accessibilityRole="button"
-                  onPress={() => props.result && setEditingResult(props.result)}
+                  onPress={() => { if (props.result) setEditingResult(props.result); }}
                   style={styles.verdictHeaderEdit}
                 >
                   <Text style={styles.verdictHeaderText}>Edit this look</Text>
@@ -1469,7 +1474,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                       style={[
                         styles.verdict,
                         {
-                          color: VERDICT_PRESENTATION[props.result.verdict].color,
+                          color: UI_TOKENS.color.ink,
                           fontFamily: lookHeadingFontFamily(props.result.verdict === 'Ask' ? 28 : 44),
                           fontSize: props.result.verdict === 'Ask' ? 28 : 44,
                           lineHeight: props.result.verdict === 'Ask' ? 34 : 50,
@@ -1490,9 +1495,11 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
 
                   {props.result.verdict === 'Not judged' ? (
                     <>
-                      <Text style={styles.reasonText}>{props.result.message}</Text>
+                      <Text style={[styles.reasonText, styles.mutedReasonText]}>{props.result.message}</Text>
                       <View style={styles.notJudgedEdit}>
-                        <Text style={styles.reasonText}>You can edit the look and check again.</Text>
+                        <Text style={[styles.reasonText, styles.mutedReasonText]}>
+                          You can edit the look and check again.
+                        </Text>
                         <AppButton
                           testID="check-my-look-not-judged-edit"
                           label="Edit this look"
@@ -1506,7 +1513,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   ) : props.result.verdict === "Can't judge" ? (
                     <>
                       {props.result.tier === 'premium' && 'reason' in props.result && (
-                        <Text style={styles.reasonText}>{props.result.reason}</Text>
+                        <Text style={[styles.reasonText, styles.mutedReasonText]}>{props.result.reason}</Text>
                       )}
                       {props.result.tier === 'free' && (
                         <View testID="check-my-look-free-upsell" style={styles.upsellCard}>
@@ -1655,7 +1662,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   <AppButton
                     testID="check-my-look-edit-action"
                     label="Edit this look"
-                    onPress={() => props.result && setEditingResult(props.result)}
+                    onPress={() => { if (props.result) setEditingResult(props.result); }}
                     variant="text"
                     stitch={false}
                     buttonStyle={styles.secondaryActionButton}
@@ -1939,6 +1946,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 24,
   },
+  mutedReasonText: { color: UI_TOKENS.color.muted },
   judgeQuestion: {
     marginTop: 8,
     marginBottom: 8,

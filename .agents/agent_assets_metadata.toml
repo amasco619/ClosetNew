@@ -1723,3 +1723,17 @@ mtime_ms = 1795860536434
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/0559f917-3973-4eed-bdb0-49564955fb08/b08909ae-bff6-4db5-a798-0ed9be2f8a16"
 storage_version_token = "1795860551908446"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "HlW3aEaMyFMY_hyyO0B3f"
+uri = "file://docs/reports/u6-check-my-look-verdict-sheet.md"
+type = "text"
+title = "U-6 Check my look verdict sheet"
+description = "Implementation report, field contract, contrast measurements and verification results."
+logical_id = "7688f720-0d27-4216-bb77-c54226912163"
+content_hash = "sha256:5bebf53f725ffc83a46169733ab4d72e35b814eabd2e758c3ecf2e9deb6f13ab"
+size = 6014
+mtime_ms = 1795881033750
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/7688f720-0d27-4216-bb77-c54226912163/ecb8f50f-622c-4c11-a5ed-e4b58ac604d2"
+storage_version_token = "1795881070782710"
+content_type = "text/markdown"

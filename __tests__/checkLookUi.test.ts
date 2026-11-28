@@ -8,6 +8,7 @@ import type { WardrobeItem } from '../constants/types';
 import type { CheckLookDisplayResult } from '../lib/checkLookClient';
 import { CHECK_LOOK_DAILY_LIMIT_MESSAGE } from '../constants/checkLookConfig';
 import { UI_TOKENS } from '../constants/uiTokens';
+import { CHECK_LOOK_UNAVAILABLE_COPY } from '../lib/checkLook';
 import { appButtonBoundary } from './helpers/appButtonBoundary';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -240,7 +241,7 @@ async function main() {
     return red * 0.2126 + green * 0.7152 + blue * 0.0722;
   };
   for (const color of [
-    UI_TOKENS.color.verdictWorks, UI_TOKENS.color.bronze, UI_TOKENS.color.bordeaux,
+    UI_TOKENS.color.ink, UI_TOKENS.color.verdictWorks, UI_TOKENS.color.bronze, UI_TOKENS.color.bordeaux,
     UI_TOKENS.color.navy, UI_TOKENS.color.muted,
   ]) {
     const foreground = luminance(color), background = luminance(UI_TOKENS.color.ivory);
@@ -863,6 +864,7 @@ async function main() {
   assert.equal(upgradeAfterCloseCalls, 2, 'Android delegates through the same parent-owned handoff');
   await React.act(async () => { screen.unmount(); });
 
+  Object.assign(globalThis, { __CHECK_LOOK_REDUCED_MOTION__: false });
   const premiumResults: CheckLookDisplayResult[] = [
     { source: 'judge', tier: 'premium', verdict: 'Works', reason: 'A polished look.', swapSuggestion: null },
     { source: 'judge', tier: 'premium', verdict: 'Almost', reason: 'A small adjustment.', swapSuggestion: null },
@@ -882,6 +884,29 @@ async function main() {
       `the full-height verdict view renders ${result.verdict}`);
     assert.ok(verdictView());
     assert.ok(focusCalls.length > 0, 'the verdict header receives screen-reader focus when the view appears');
+    const expectedMark: Record<string, [string, string]> = {
+      Works: ['checkmark-circle-outline', UI_TOKENS.color.verdictWorks],
+      Almost: ['contrast-outline', UI_TOKENS.color.bronze],
+      Rethink: ['refresh-circle-outline', UI_TOKENS.color.bordeaux],
+      Ask: ['help-circle-outline', UI_TOKENS.color.navy],
+      "Can't judge": ['remove-circle-outline', UI_TOKENS.color.muted],
+      'Not judged': ['remove-circle-outline', UI_TOKENS.color.muted],
+    };
+    const [iconName, iconColor] = expectedMark[result.verdict];
+    assert.ok(screen.root.findAllByType('Icon').some(node =>
+      node.props.name === iconName && node.props.color === iconColor),
+    `${result.verdict} has its specified icon and colour`);
+    const verdictText = screen.root.findAllByType('Text')
+      .find(node => node.props.testID === 'check-my-look-verdict-word');
+    assert.ok(verdictText);
+    const verdictStyles = Array.isArray(verdictText.props.style) ? verdictText.props.style : [verdictText.props.style];
+    assert.ok(verdictStyles.some(style => style?.color === UI_TOKENS.color.ink),
+      'the verdict word stays ink; the icon carries the verdict colour');
+    assert.ok(verdictStyles.some(style => style?.fontSize === (result.verdict === 'Ask' ? 28 : 44)),
+      'the verdict word uses the specified serif size');
+    assert.equal(verdictText.props.minimumFontScale, 0.82);
+    assert.equal(verdictText.props.numberOfLines, 2);
+    assert.equal(verdictText.props.adjustsFontSizeToFit, true);
   }
   const sheetStyle = screen.root.findAllByType('KeyboardAvoidingView')
     .find(node => node.props.testID === 'check-my-look-sheet')?.props.style as Array<Record<string, unknown>>;
@@ -894,6 +919,18 @@ async function main() {
   assert.ok(pressable('check-my-look-edit-header'), 'Edit this look stays in the verdict header');
   assert.ok(pressable('check-my-look-another'), 'the sticky bar offers Check another look');
   assert.ok(pressable('check-my-look-edit-action'), 'the sticky bar also offers Edit this look');
+  assert.deepEqual(verdictView()?.props.entering, { name: 'SlideInDown', durationMs: 250 });
+  assert.deepEqual(verdictView()?.props.exiting, { name: 'SlideOutDown', durationMs: 250 });
+  Object.assign(globalThis, { __CHECK_LOOK_REDUCED_MOTION__: true });
+  await React.act(async () => {
+    screen.update(React.createElement(Component, {
+      ...limitedProps, isPremium: true, freeRemaining: 5, error: null,
+      result: { source: 'judge', tier: 'premium', verdict: 'Works', reason: 'Reduced motion check.', swapSuggestion: null },
+    }));
+  });
+  assert.equal(verdictView()?.props.entering, undefined);
+  assert.equal(verdictView()?.props.exiting, undefined, 'the verdict view does not slide when reduced motion is enabled');
+  Object.assign(globalThis, { __CHECK_LOOK_REDUCED_MOTION__: false });
 
   const askFacts = [
     'denomination', 'assigned_set', 'announced_colours', 'hem_position',
@@ -933,13 +970,13 @@ async function main() {
     [{ tier: 'free', verdict: 'Works', reason: 'must not render', feedbackRequestId: 'free-works' }, 1],
     [{ tier: 'free', verdict: 'Almost', reason: 'must not render' }, 1],
     [{ tier: 'free', verdict: 'Rethink', reason: 'must not render' }, 1],
-    [{ source: 'judge', tier: 'free', verdict: "Can't judge" }, 1],
-    [{ tier: 'free', verdict: 'Not judged', message: CHECK_LOOK_DAILY_LIMIT_MESSAGE }, 0],
+    [{ source: 'judge', tier: 'free', verdict: "Can't judge", reason: 'must not render' }, 1],
+    [{ tier: 'free', verdict: 'Not judged', message: CHECK_LOOK_UNAVAILABLE_COPY }, 0],
   ] as const) {
     await React.act(async () => {
       screen.update(React.createElement(Component, {
         ...limitedProps, isPremium: false, freeRemaining: 5, error: null,
-        result: result as CheckLookDisplayResult,
+        result: result as unknown as CheckLookDisplayResult,
       }));
     });
     const upsells = screen.root.findAllByType('View')
@@ -949,8 +986,14 @@ async function main() {
       assert.doesNotMatch(textContent(), /must not render|A private reason|swapSuggestion/,
         'Free results never expose Premium reason or swap content');
       assert.ok(pressable('check-my-look-see-premium'));
+      if (result.verdict === "Can't judge") {
+        assert.ok(textContent().includes('Premium can ask the one question that settles it.'));
+      } else {
+        assert.ok(textContent().includes('Want to know why?'));
+        assert.ok(textContent().includes('Premium adds the reason and a safe swap from your own wardrobe.'));
+      }
     } else {
-      assert.match(textContent(), new RegExp(CHECK_LOOK_DAILY_LIMIT_MESSAGE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.ok(textContent().includes(CHECK_LOOK_UNAVAILABLE_COPY));
       assert.equal(pressable('check-my-look-see-premium'), undefined);
       assert.equal(feedbackView(), undefined);
     }
@@ -994,7 +1037,7 @@ async function main() {
     freeRemaining: 5,
     error: null,
     result: null,
-    onCheck(request) { verdictCheckCalls++; lastCheckRequest = request; },
+    onCheck(request: unknown) { verdictCheckCalls++; lastCheckRequest = request; },
   };
   await React.act(async () => { screen.update(React.createElement(Component, viewProps)); });
   await press('check-my-look-slot-top');
@@ -1045,12 +1088,13 @@ async function main() {
   const swapCard = screen.root.findAllByType('View')
     .find(node => node.props.testID === 'check-my-look-swap-card');
   assert.ok(swapCard);
-  assert.equal(swapCard.findAllByType('GarmentTile').length, 2, 'the swap card shows both pieces');
+  assert.equal(screen.root.findAllByType('GarmentTile').length, 6,
+    'the result shows two swap tiles alongside the selected-look boards');
   const checksBeforeSwap = verdictCheckCalls;
   await press('check-my-look-try-swap');
   assert.equal(verdictCheckCalls, checksBeforeSwap, 'Try this swap does not spend a look check');
   assert.ok(screen.root.findAllByType('Text').some(node =>
-    node.props.accessibilityLabel?.includes('Selected pieces: cream shirt, navy midi-skirt')));
+    String(node.props.accessibilityLabel ?? '').includes('Selected pieces: cream shirt, navy midi-skirt')));
   assert.equal(verdictView(), undefined);
 
   const freeResult: CheckLookDisplayResult = { tier: 'free', verdict: 'Almost' };
@@ -1065,7 +1109,9 @@ async function main() {
   assert.ok(screen.root.findAllByType('Text').some(node =>
     node.props.accessibilityLabel === 'Selected pieces: none yet'),
   'Check another look clears all selected pieces');
-  assert.equal(pressable('check-my-look-occasion-work')?.props.accessibilityState.selected, false,
+  assert.equal(
+    (pressable('check-my-look-occasion-work')?.props.accessibilityState as { selected?: boolean } | undefined)?.selected,
+    false,
     'Check another look clears the previous occasion');
 
   await React.act(async () => {
@@ -1074,7 +1120,7 @@ async function main() {
       result: { tier: 'free', verdict: 'Works' },
     }));
   });
-  assert.ok(pressable('check-my-look-daily-limit'),
+  assert.ok(screen.root.findAllByType('View').some(node => node.props.testID === 'check-my-look-daily-limit'),
     'a newly reached daily limit replaces Check another look');
   assert.equal(pressable('check-my-look-another'), undefined);
   await React.act(async () => { screen.unmount(); });

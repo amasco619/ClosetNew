@@ -369,7 +369,8 @@ function testTierIndependentTextAndSourceLayout() {
   assert.doesNotMatch(screen, /lookName:\s*\{[^}]*fontStyle:\s*'italic'/);
   assert.doesNotMatch(screen, /lockedLookTitle:\s*\{[^}]*fontStyle:\s*'italic'/);
   assert.match(checkMyLook, /fontFamily: lookHeadingFontFamily\(28\)/, 'Check My Look title uses the 28pt small-heading selector');
-  assert.match(checkMyLook, /fontFamily: lookHeadingFontFamily\(29\)/, 'the verdict uses the display-font selector');
+  assert.match(checkMyLook, /fontFamily: lookHeadingFontFamily\(props\.result\.verdict === 'Ask' \? 28 : 44\)/,
+    'verdicts use the display font at 44pt and the Ask heading at 28pt');
   assert.doesNotMatch(checkMyLook, /Georgia|serif/);
   assert.match(screen, /LOOK_WEAR_NAVY = '#101522'/);
   assert.match(screen, /lookWearUndoButton: \{ backgroundColor: 'transparent', borderWidth: 1, borderColor: LOOK_WEAR_NAVY \}/);

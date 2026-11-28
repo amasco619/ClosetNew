@@ -46,6 +46,7 @@ const mocks: Record<string, string> = {
           React.cloneElement(renderItem({item,index}),{key:keyExtractor?.(item,index)??String(index)})));
     export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),
       ScrollView=host('ScrollView'),Modal=host('Modal'),TextInput=host('TextInput');
+    export const AccessibilityInfo={setAccessibilityFocus(){}},findNodeHandle=()=>1;
     export {FlatList};
     export const Keyboard={dismiss(){}};
     export const LayoutAnimation={configureNext(){}};
@@ -227,10 +228,10 @@ async function main() {
     assert.equal(controls.result.verdict, 'Almost');
     if (premium) {
       assert.match(text(), /shorter than your preference/);
-      assert.match(text(), /try cream blouse/i);
+      assert.match(text(), /SWAP IN cream blouse/i);
     } else {
       assert.deepEqual(controls.result, { tier: 'free', verdict: 'Almost' });
-      assert.doesNotMatch(text(), /shorter than your preference|try cream blouse/i);
+      assert.doesNotMatch(text(), /shorter than your preference|SWAP IN cream blouse/i);
     }
     await unmount();
   }
@@ -240,7 +241,7 @@ async function main() {
   await mount(true);
   await submit();
   assert.match(text(), /The pieces work well together/);
-  assert.match(text(), /try cream blouse/i);
+  assert.match(text(), /SWAP IN cream blouse/i);
   await unmount();
   handler = reply({ verdict: 'Works', reason: 'A calm balance.', swapSuggestion: null });
   await mount(true);
@@ -320,7 +321,7 @@ async function main() {
   }
 
   handler = reply({ useLocalCheck: true, reason: 'unavailable' });
-  await mount(); await submit(); await submit();
+  await mount(); await submit(); await press('check-my-look-edit-action'); await submit();
   assert.equal(calls.length, 2); assert.equal(localCalls, 2);
   assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'directive_unavailable'));
   assert.equal(controls.error, null); await unmount();
@@ -330,21 +331,21 @@ async function main() {
   Date.now = () => now;
   try {
     handler = reply({ useLocalCheck: true, reason: 'disabled' });
-    await mount(); await submit(); await submit();
+    await mount(); await submit(); await press('check-my-look-edit-action'); await submit();
     assert.equal(calls.length, 1, 'cached disabled directive sends no second request');
     assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'directive_disabled'));
     assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'cached_disabled'));
     now += 14 * 60_000;
-    await submit(); assert.equal(calls.length, 1);
+    await press('check-my-look-edit-action'); await submit(); assert.equal(calls.length, 1);
     api.recordJudgeActivity(false);
     now += 2 * 60 * 60_000;
     api.recordJudgeActivity(true);
-    await submit(); assert.equal(calls.length, 1, 'background time does not expire capability');
+    await press('check-my-look-edit-action'); await submit(); assert.equal(calls.length, 1, 'background time does not expire capability');
     await unmount();
     await mount(false, false); await submit();
     assert.equal(calls.length, 0, 'disabled capability survives closing/reopening the sheet');
     now += 60_001;
-    await submit(); assert.equal(calls.length, 1, '15 foreground minutes re-asks the server');
+    await press('check-my-look-edit-action'); await submit(); assert.equal(calls.length, 1, '15 foreground minutes re-asks the server');
     await unmount();
   } finally { Date.now = realNow; }
 

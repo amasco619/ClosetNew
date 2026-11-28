@@ -3754,6 +3754,27 @@ swaps, confirmed-set handling, membership loading and timeout, configurable
 local allowance and concurrent quota consumption. `__tests__/checkLookUi.test.ts`
 covers Free verdict presentation and the zero-allowance Premium route.
 
+### U-6 verdict view
+
+When an allowed result arrives, Check my look replaces the visible form with a
+full-height, accessible verdict view; the form remains mounted so Edit preserves
+the current look and answers. The result uses the existing read-only
+`OutfitBoard` mode. A suggested swap changes only the form selection; the user
+must explicitly check again. Check another look clears the selection and brief.
+Free projections continue to omit Premium reason and swap content, while
+feedback remains limited to Works, Almost and Rethink results with a request ID.
+The occasion line reads the brief saved with the submitted request, with the
+current form context as a pre-submit fallback. No judge, quota, request-body or
+server behavior is changed.
+
+**Code:** `components/CheckMyLookSheet.tsx`, `components/CheckLookFeedback.tsx`,
+`constants/uiTokens.ts`.
+
+**Tests:** `__tests__/checkLookUi.test.ts` covers result branches, Ask facts,
+Free privacy, feedback eligibility, local result lists, swap/edit/reset actions
+and verdict contrast. `__tests__/conciergeUi.test.ts` covers the Free verdict
+Premium hand-off through the mounted Looks screen.
+
 ## 54. Look explanation copy
 
 `constants/rationale.ts` keeps the existing palette classification and outfit
