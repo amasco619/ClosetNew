@@ -247,137 +247,112 @@ type PreviewResultChoice =
   | 'not-judged' | 'local-free' | 'local-premium' | 'daily-limit'
   | 'request-error' | 'long-reason' | 'feedback';
 
-const PREVIEW_RESULT_CHOICES: { value: PreviewResultChoice; label: string }[] = [
-  { value: 'works', label: 'Works' },
-  { value: 'almost', label: 'Almost' },
-  { value: 'rethink', label: 'Rethink' },
-  { value: 'ask', label: 'Ask' },
-  { value: 'cant-judge', label: "Can't judge" },
-  { value: 'not-judged', label: 'Not judged' },
-  { value: 'local-free', label: 'Local Free' },
-  { value: 'local-premium', label: 'Local Premium' },
-  { value: 'daily-limit', label: 'Daily limit' },
-  { value: 'request-error', label: 'Request error' },
-  { value: 'long-reason', label: 'Long reason' },
-  { value: 'feedback', label: 'Feedback' },
-];
+function createCheckLookPreviewTools() {
+  if (typeof __DEV__ === 'undefined' || !__DEV__ || !CHECK_LOOK_PREVIEW_ENABLED) return null;
 
-const PREVIEW_TOP: WardrobeItem = {
-  id: 'check-look-preview-top',
-  photoUri: '',
-  category: 'top',
-  subType: 'preview mock blouse',
-  colorFamily: 'ivory',
-  pattern: 'floral',
-  fabric: 'cotton',
-  sleeveLength: 'long',
-  occasionTags: [],
-  seasonTags: [],
-  createdAt: '',
-};
-const PREVIEW_LONG_TOP: WardrobeItem = {
-  ...PREVIEW_TOP,
-  id: 'check-look-preview-long-top',
-  subType: 'preview mock blouse with an intentionally very long garment name for wrapping and scroll testing',
-};
-const PREVIEW_BOTTOM: WardrobeItem = {
-  id: 'check-look-preview-bottom',
-  photoUri: '',
-  category: 'bottom',
-  subType: 'preview mock trousers',
-  colorFamily: 'navy',
-  fabric: 'cotton',
-  pattern: 'solid',
-  occasionTags: [],
-  seasonTags: [],
-  createdAt: '',
-};
-const PREVIEW_REPLACEMENT: WardrobeItem = {
-  ...PREVIEW_TOP,
-  id: 'check-look-preview-replacement',
-  subType: 'preview mock shirt',
-  pattern: 'solid',
-};
-const PREVIEW_ITEMS = [PREVIEW_TOP, PREVIEW_LONG_TOP, PREVIEW_BOTTOM, PREVIEW_REPLACEMENT];
-const PREVIEW_REASON =
-  'The proportions feel balanced, and the softer neutral palette keeps the combination polished without looking overworked.';
-const PREVIEW_LONG_REASON =
-  'The overall combination has a thoughtful foundation, with a clear relationship between the shape of the upper piece and the line of the lower piece. The colours sit comfortably together, and the texture adds interest without competing for attention. For a more finished result, consider how the hem, footwear and setting will work together once everything is worn. A small adjustment to one supporting detail could make the outfit feel more intentional while keeping its relaxed character. The look remains wearable and recognisably yours.';
-
-function previewSwapPair(
-  items: readonly WardrobeItem[],
-  selection: LocalSelection,
-): { original: WardrobeItem; replacement: WardrobeItem } {
-  for (const slot of OUTFIT_BOARD_SLOTS) {
-    const original = items.find(item => item.id === selection[slot.key]);
-    const replacement = original && items.find(item =>
-      item.category === original.category && item.id !== original.id &&
-      !item.id.startsWith('check-look-preview-'),
-    );
-    if (original && replacement) return { original, replacement };
-  }
-  const realItems = items.filter(item => !item.id.startsWith('check-look-preview-'));
-  for (const slot of OUTFIT_BOARD_SLOTS) {
-    const pair = realItems.filter(item => item.category === slot.category).slice(0, 2);
-    if (pair.length === 2) return { original: pair[0], replacement: pair[1] };
-  }
-  const original = selection.top === PREVIEW_LONG_TOP.id ? PREVIEW_LONG_TOP : PREVIEW_TOP;
-  return { original, replacement: PREVIEW_REPLACEMENT };
-}
-
-function makePreviewResult(
-  choice: PreviewResultChoice,
-  plan: PreviewPlan,
-  items: readonly WardrobeItem[],
-  selection: LocalSelection,
-): CheckLookDisplayResult | null {
-  if (choice === 'daily-limit' || choice === 'request-error') return null;
-  if (choice === 'not-judged') {
-    return { tier: plan, verdict: 'Not judged', message: CHECK_LOOK_NOT_JUDGED_COPY };
-  }
-  if (choice === 'local-free') return { tier: 'free', verdict: 'Almost' };
-  const pair = previewSwapPair(items, selection);
-  const swapSuggestion = choice === 'almost' || choice === 'rethink' || choice === 'long-reason'
-    ? { replacesId: pair.original.id, replacementId: pair.replacement.id }
-    : null;
-  const reason = choice === 'long-reason' ? PREVIEW_LONG_REASON : PREVIEW_REASON;
-  if (choice === 'local-premium') {
-    return {
-      tier: 'premium',
-      verdict: 'Almost',
-      working: ['The ivory top brightens the combination.', 'The two-piece base feels balanced.'],
-      clashes: ['The floral detail may draw focus from the occasion.'],
-      swaps: [{ replacesId: pair.original.id, replacement: pair.replacement }],
-      notes: ['Try a quieter shoe if you want a more understated finish.'],
-    };
-  }
-  if (choice === 'ask' && plan === 'premium') {
-    return {
-      source: 'judge', tier: 'premium', verdict: 'Ask',
-      question: 'Which colours are visible in this print?',
-      missingFact: 'print_colours',
-    };
-  }
-  if (choice === 'cant-judge' || choice === 'ask') {
-    return plan === 'premium'
-      ? { source: 'judge', tier: 'premium', verdict: "Can't judge", reason: 'There is not enough information to assess this combination.' }
-      : { source: 'judge', tier: 'free', verdict: "Can't judge" };
-  }
-  if (choice === 'feedback') {
-    return plan === 'premium'
-      ? {
-        source: 'judge', tier: 'premium', verdict: 'Almost', reason,
-        swapSuggestion, feedbackRequestId: 'preview-feedback-request',
-      }
-      : { tier: 'free', verdict: 'Almost', feedbackRequestId: 'preview-feedback-request' };
-  }
-  const verdict = choice === 'rethink' ? 'Rethink' : choice === 'works' ? 'Works' : 'Almost';
-  if (plan === 'free') return { tier: 'free', verdict };
-  return {
-    source: 'judge', tier: 'premium', verdict, reason,
-    swapSuggestion,
+  const resultChoices: { value: PreviewResultChoice; label: string }[] = [
+    { value: 'works', label: 'Works' }, { value: 'almost', label: 'Almost' },
+    { value: 'rethink', label: 'Rethink' }, { value: 'ask', label: 'Ask' },
+    { value: 'cant-judge', label: "Can't judge" }, { value: 'not-judged', label: 'Not judged' },
+    { value: 'local-free', label: 'Local Free' }, { value: 'local-premium', label: 'Local Premium' },
+    { value: 'daily-limit', label: 'Daily limit' }, { value: 'request-error', label: 'Request error' },
+    { value: 'long-reason', label: 'Long reason' }, { value: 'feedback', label: 'Feedback' },
+  ];
+  const top: WardrobeItem = {
+    id: 'check-look-preview-top', photoUri: '', category: 'top',
+    subType: 'preview mock blouse', colorFamily: 'ivory', pattern: 'floral',
+    fabric: 'cotton', sleeveLength: 'long', occasionTags: [], seasonTags: [], createdAt: '',
   };
+  const longTop: WardrobeItem = {
+    ...top, id: 'check-look-preview-long-top',
+    subType: 'preview mock blouse with an intentionally very long garment name for wrapping and scroll testing',
+  };
+  const bottom: WardrobeItem = {
+    id: 'check-look-preview-bottom', photoUri: '', category: 'bottom',
+    subType: 'preview mock trousers', colorFamily: 'navy', fabric: 'cotton',
+    pattern: 'solid', occasionTags: [], seasonTags: [], createdAt: '',
+  };
+  const replacement: WardrobeItem = {
+    ...top, id: 'check-look-preview-replacement', subType: 'preview mock shirt', pattern: 'solid',
+  };
+  const items = [top, longTop, bottom, replacement];
+  const reason =
+    'The proportions feel balanced, and the softer neutral palette keeps the combination polished without looking overworked.';
+  const longReason =
+    'The overall combination has a thoughtful foundation, with a clear relationship between the shape of the upper piece and the line of the lower piece. The colours sit comfortably together, and the texture adds interest without competing for attention. For a more finished result, consider how the hem, footwear and setting will work together once everything is worn. A small adjustment to one supporting detail could make the outfit feel more intentional while keeping its relaxed character. The look remains wearable and recognisably yours.';
+
+  function swapPair(wardrobe: readonly WardrobeItem[], selected: LocalSelection) {
+    for (const slot of OUTFIT_BOARD_SLOTS) {
+      const original = wardrobe.find(item => item.id === selected[slot.key]);
+      const next = original && wardrobe.find(item =>
+        item.category === original.category && item.id !== original.id &&
+        !item.id.startsWith('check-look-preview-'),
+      );
+      if (original && !original.id.startsWith('check-look-preview-') && next) {
+        return { original, replacement: next };
+      }
+    }
+    const realItems = wardrobe.filter(item => !item.id.startsWith('check-look-preview-'));
+    for (const slot of OUTFIT_BOARD_SLOTS) {
+      const pair = realItems.filter(item => item.category === slot.category).slice(0, 2);
+      if (pair.length === 2) return { original: pair[0], replacement: pair[1] };
+    }
+    return { original: selected.top === longTop.id ? longTop : top, replacement };
+  }
+
+  function makeResult(
+    choice: PreviewResultChoice,
+    plan: PreviewPlan,
+    wardrobe: readonly WardrobeItem[],
+    selected: LocalSelection,
+  ): CheckLookDisplayResult | null {
+    if (choice === 'daily-limit' || choice === 'request-error') return null;
+    if (choice === 'not-judged') {
+      return { tier: plan, verdict: 'Not judged', message: CHECK_LOOK_NOT_JUDGED_COPY };
+    }
+    if (choice === 'local-free') return { tier: 'free', verdict: 'Almost' };
+    const pair = swapPair(wardrobe, selected);
+    const swapSuggestion = choice === 'almost' || choice === 'rethink' || choice === 'long-reason'
+      ? { replacesId: pair.original.id, replacementId: pair.replacement.id }
+      : null;
+    const why = choice === 'long-reason' ? longReason : reason;
+    if (choice === 'local-premium') {
+      return {
+        tier: 'premium', verdict: 'Almost',
+        working: ['The ivory top brightens the combination.', 'The two-piece base feels balanced.'],
+        clashes: ['The floral detail may draw focus from the occasion.'],
+        swaps: [{ replacesId: pair.original.id, replacement: pair.replacement }],
+        notes: ['Try a quieter shoe if you want a more understated finish.'],
+      };
+    }
+    if (choice === 'ask' && plan === 'premium') {
+      return {
+        source: 'judge', tier: 'premium', verdict: 'Ask',
+        question: 'Which colours are visible in this print?', missingFact: 'print_colours',
+      };
+    }
+    if (choice === 'cant-judge' || choice === 'ask') {
+      return plan === 'premium'
+        ? { source: 'judge', tier: 'premium', verdict: "Can't judge", reason: 'There is not enough information to assess this combination.' }
+        : { source: 'judge', tier: 'free', verdict: "Can't judge" };
+    }
+    if (choice === 'feedback') {
+      return plan === 'premium'
+        ? {
+          source: 'judge', tier: 'premium', verdict: 'Almost', reason: why,
+          swapSuggestion, feedbackRequestId: 'preview-feedback-request',
+        }
+        : { tier: 'free', verdict: 'Almost' };
+    }
+    const verdict = choice === 'rethink' ? 'Rethink' : choice === 'works' ? 'Works' : 'Almost';
+    if (plan === 'free') return { tier: 'free', verdict };
+    return { source: 'judge', tier: 'premium', verdict, reason: why, swapSuggestion };
+  }
+
+  return { resultChoices, top, longTop, bottom, items, makeResult };
 }
+
+const CHECK_LOOK_PREVIEW_TOOLS = createCheckLookPreviewTools();
 
 function itemName(item: WardrobeItem): string {
   return wardrobeItemDisplayName(item.colorFamily, item.subType);
@@ -455,13 +430,19 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   );
   const previewActive = previewEnabled && previewChoice !== null;
   const previewItems = previewActive
-    ? [...props.items, ...PREVIEW_ITEMS.filter(item => !props.items.some(existing => existing.id === item.id))]
+    ? [
+      ...props.items,
+      ...(CHECK_LOOK_PREVIEW_TOOLS?.items ?? [])
+        .filter(item => !props.items.some(existing => existing.id === item.id)),
+    ]
     : props.items;
   const previewHasSelection = selectedIds.length > 0;
   const fallbackPreviewSelection: LocalSelection = {
     ...EMPTY_SELECTION,
-    top: previewChoice === 'long-reason' ? PREVIEW_LONG_TOP.id : PREVIEW_TOP.id,
-    bottom: PREVIEW_BOTTOM.id,
+    top: previewChoice === 'long-reason'
+      ? CHECK_LOOK_PREVIEW_TOOLS?.longTop.id ?? null
+      : CHECK_LOOK_PREVIEW_TOOLS?.top.id ?? null,
+    bottom: CHECK_LOOK_PREVIEW_TOOLS?.bottom.id ?? null,
   };
   const displaySelection = previewActive
     ? previewSelection ?? (previewHasSelection ? selection : fallbackPreviewSelection)
@@ -473,7 +454,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
       .filter((item): item is WardrobeItem => Boolean(item))
     : selectedItems;
   const previewResult = previewActive && previewChoice
-    ? makePreviewResult(previewChoice, previewPlan, previewItems, displaySelection)
+    ? CHECK_LOOK_PREVIEW_TOOLS?.makeResult(previewChoice, previewPlan, previewItems, displaySelection) ?? null
     : null;
   const displayResult = previewActive ? previewResult : props.result;
   const displayIsPremium = previewActive
@@ -525,6 +506,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const quotaError = props.isPremium
     ? props.error === premiumLimitMessage
     : props.error === CHECK_LOOK_DAILY_LIMIT_MESSAGE;
+  const displayQuotaError = previewActive ? false : quotaError;
   const dailyLimitReached = props.isPremium
     ? quotaError
     : props.freeRemaining <= 0 || quotaError;
@@ -1493,6 +1475,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                       testID={`check-my-look-preview-plan-${plan}`}
                       accessibilityRole="button"
                       accessibilityState={{ selected: previewPlan === plan }}
+                      hitSlop={4}
                       onPress={() => setPreviewPlan(plan)}
                       style={[styles.previewChip, previewPlan === plan && styles.previewChipSelected]}
                     >
@@ -1505,12 +1488,13 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 <View testID="check-my-look-preview-results" style={styles.previewResultGroup}>
                   <Text style={styles.previewGroupLabel}>Result</Text>
                   <View style={styles.previewChoices}>
-                    {PREVIEW_RESULT_CHOICES.map(choice => (
+                    {(CHECK_LOOK_PREVIEW_TOOLS?.resultChoices ?? []).map(choice => (
                       <Pressable
                         key={choice.value}
                         testID={`check-my-look-preview-result-${choice.value}`}
                         accessibilityRole="button"
                         accessibilityState={{ selected: previewChoice === choice.value }}
+                        hitSlop={4}
                         onPress={() => choosePreviewResult(choice.value)}
                         style={[styles.previewChip, previewChoice === choice.value && styles.previewChipSelected]}
                       >
@@ -1753,7 +1737,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 </View>
               )}
 
-              {displayError && !quotaError && (
+              {displayError && !displayQuotaError && (
                 <View testID="check-my-look-error" accessibilityLiveRegion="polite" style={styles.notice}>
                   <Text style={styles.noticeText}>{displayError}</Text>
                   <AppButton
@@ -2187,7 +2171,7 @@ const styles = StyleSheet.create({
   },
   previewChoices: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   previewChip: {
-    minHeight: 36,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 10,
     borderWidth: 1,

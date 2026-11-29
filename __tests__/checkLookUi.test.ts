@@ -152,6 +152,7 @@ async function main() {
       resolveDir: process.cwd(), loader: 'ts',
     },
     bundle: true, platform: 'node', format: 'cjs', write: false, jsx: 'automatic',
+    define: { __DEV__: 'true' },
     plugins: [plugin], external: ['react', 'react/jsx-runtime'],
   });
   const requireProject = createRequire(path.join(process.cwd(), 'package.json'));
@@ -1346,27 +1347,6 @@ async function main() {
   await React.act(async () => { screen.unmount(); });
 
   previewBuildEnabled = true;
-  const productionPreviewBundle = await build({
-    stdin: {
-      contents: `export {CheckMyLookSheet} from './components/CheckMyLookSheet';`,
-      resolveDir: process.cwd(), loader: 'ts',
-    },
-    bundle: true, platform: 'node', format: 'cjs', write: false, jsx: 'automatic',
-    define: { __DEV__: 'false' },
-    minify: true,
-    plugins: [plugin], external: ['react', 'react/jsx-runtime'],
-  });
-  const productionCode = productionPreviewBundle.outputFiles[0].text;
-  for (const marker of [
-    'Preview results',
-    'check-my-look-preview-strip',
-    'preview mock blouse with an intentionally very long garment name',
-    'Which colours are visible in this print?',
-  ]) {
-    assert.equal(productionCode.includes(marker), false,
-      `production minification removes developer preview marker: ${marker} (${productionCode.slice(Math.max(0, productionCode.indexOf(marker) - 800), productionCode.indexOf(marker) + marker.length + 800)})`);
-  }
-
   const previewBundle = await build({
     stdin: {
       contents: `export {CheckMyLookSheet} from './components/CheckMyLookSheet';`,
@@ -1404,6 +1384,7 @@ async function main() {
   };
   let previewScreen!: {
     root: { findAllByType(type: string): Array<{ props: Record<string, unknown>; children: unknown[] }> };
+    update(element: React.ReactElement): void;
     unmount(): void;
   };
   await React.act(async () => {
@@ -1443,6 +1424,12 @@ async function main() {
     'Premium Works has a reason and no swap card');
   assert.equal(previewTexts().includes('Work · preview mock'), true,
     'an empty selection uses the named two-piece preview outfit and Work occasion');
+  await previewPress('check-my-look-preview-plan-free');
+  assert.ok(previewView('check-my-look-free-upsell'),
+    'switching Plan updates the currently selected result to its Free projection');
+  assert.doesNotMatch(previewTexts(), /The proportions feel balanced/);
+  await previewPress('check-my-look-preview-plan-premium');
+  assert.match(previewTexts(), /The proportions feel balanced/);
   await previewPress('check-my-look-edit-action');
   assert.equal(previewView('check-my-look-verdict-view'), undefined, 'Edit returns to the form');
   assert.equal(previewTexts().includes('Free includes 5 look checks a day'), true,
@@ -1467,6 +1454,10 @@ async function main() {
   await previewPress('check-my-look-preview-result-almost');
   assert.equal(displayedPreviewWord(), 'Almost');
   assert.ok(previewView('check-my-look-free-upsell'), 'Free Almost hides the Premium reason and swap');
+  assert.equal(previewView('check-my-look-swap-card'), undefined);
+  await previewPress('check-my-look-preview-result-rethink');
+  assert.equal(displayedPreviewWord(), 'Rethink');
+  assert.ok(previewView('check-my-look-free-upsell'), 'Free Rethink uses the same single Premium card');
   assert.equal(previewView('check-my-look-swap-card'), undefined);
 
   await previewPress('check-my-look-preview-result-ask');
@@ -1507,6 +1498,7 @@ async function main() {
     'Possible swaps', 'A note', 'Try a quieter shoe',
   ]) assert.ok(previewTexts().includes(content), `local Premium includes ${content}`);
 
+  await previewPress('check-my-look-preview-plan-free');
   await previewPress('check-my-look-preview-result-daily-limit');
   assert.ok(previewView('check-my-look-daily-limit'));
   assert.match(previewTexts(), /Free includes 5 look checks a day\. Premium includes 30/);
@@ -1529,6 +1521,11 @@ async function main() {
   assert.ok(previewTexts().includes('intentionally very long garment name'),
     'the long reason state uses an overlong garment name for wrap and scroll review');
   assert.match(previewTexts(), /overall combination has a thoughtful foundation/);
+  await previewPress('check-my-look-preview-plan-free');
+  await previewPress('check-my-look-preview-result-feedback');
+  assert.equal(previewView('check-look-feedback'), undefined,
+    'Free does not receive preview-only feedback controls');
+  await previewPress('check-my-look-preview-plan-premium');
   await previewPress('check-my-look-preview-result-feedback');
   assert.ok(previewView('check-look-feedback'));
   assert.match(previewTexts(), /Preview only — feedback isn’t sent/);
@@ -1541,6 +1538,29 @@ async function main() {
   assert.deepEqual(previewCalls, {
     checks: 0, saves: 0, clears: 0, retries: 0, links: 0, upgrades: 2,
   }, 'the preview does not call look, save, membership or clear-result handlers');
+
+  const realSwapItems: WardrobeItem[] = [
+    {
+      id: 'preview-real-top-one', photoUri: '', category: 'top', subType: 'silk blouse',
+      colorFamily: 'rose', occasionTags: [], seasonTags: [], createdAt: '',
+    },
+    {
+      id: 'preview-real-top-two', photoUri: '', category: 'top', subType: 'cotton blouse',
+      colorFamily: 'navy', occasionTags: [], seasonTags: [], createdAt: '',
+    },
+  ];
+  await React.act(async () => {
+    previewScreen.update(React.createElement(PreviewComponent, {
+      ...previewProps, items: realSwapItems,
+    }));
+  });
+  await previewPress('check-my-look-preview-result-almost');
+  assert.ok(previewView('check-my-look-swap-card'));
+  assert.match(previewTexts(), /rose silk blouse/);
+  assert.match(previewTexts(), /navy cotton blouse/);
+  assert.equal(previewScreen.root.findAllByType('GarmentTile')
+    .filter(node => ['rose', 'navy'].includes(String(node.props.colorFamily))).length, 2,
+  'the swap card uses real wardrobe items when a suitable pair exists');
   await React.act(async () => { previewScreen.unmount(); });
   console.log('Check My Look free verdict privacy, transient chip payloads and server-owned quota entry passed.');
 }

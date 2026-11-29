@@ -55,3 +55,4 @@
 - [Expo lint cache](expo-lint-cache.md) — cached import parse errors may outlive a source fix; use `--no-cache` before changing otherwise valid types.
 - [Sleeve preference rollout](sleeve-preference-rollout.md) — user declined backfills; legacy coverage is interpreted at read time until an explicit setting edit.
 - [Co-ord link policy](co-ord-link-policy.md) — reuse confirmed garment groups, not a duplicate semantic setId; Check my look scope is separate from engine and print-colour work.
+- [Check My Look preview gating](check-look-dev-preview-gating.md) — keep preview factories and mock data inside a direct dev-only guard, then verify an actual Metro/Hermes release bundle.
