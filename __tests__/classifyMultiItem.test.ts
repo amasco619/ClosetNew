@@ -10,6 +10,7 @@ import {
   type ProviderEnvelope,
   type ProviderItem,
 } from "../server/classify-multi-item";
+import { ADDITIONAL_FABRICS } from "../constants/fabricOptions";
 import { registerRoutes, _testOverrides as routeTestOverrides } from "../server/routes";
 import { _testOverrides as consentTestOverrides, AI_PROCESSING_KEY } from "../server/aiProcessingConsent";
 import { supabaseAdmin } from "../server/supabase";
@@ -88,6 +89,17 @@ test("1. valid two-item envelope", () => {
   assert.equal(result?.schemaVersion, "b1b2-v1");
   assert.equal(result?.validation.count, 2);
   assert.equal(result?.relationship.type, "multi_item");
+});
+
+test("multi-item validation preserves every additional fabric option", () => {
+  for (const fabric of ADDITIONAL_FABRICS) {
+    const input = twoItems();
+    input.items[0].classification.fabric = fabric;
+    const result = validateMultiItemResult(input);
+    assert.ok(result, `${fabric} should pass multi-item classification`);
+    assert.ok(result.items.some(entry => entry.classification.fabric === fabric),
+      `${fabric} should reach multi-item review unchanged`);
+  }
 });
 
 test("2. valid three-item envelope", () => {
