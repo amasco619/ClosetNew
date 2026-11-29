@@ -8,6 +8,16 @@
 
 ## Table of Contents
 
+**U-6c diagnostic stage — awaiting Android measurements:** Check my look emits
+two DEV-only `[verdict-layout]` lines per verdict appearance (first animation
+frame and 500 ms later). Rectangles are parent-relative native `onLayout`
+events, including the AppButton's outer container and inner touch target.
+`not_measured` is not zero; the hidden form can retain its last pre-hide
+measurement. No garment, result or account text is logged. Do not remove these
+diagnostics until the owner confirms the phone fix. The empty-top and Android
+Edit-link defects are **not yet declared fixed**; collect these lines before
+changing the layout. Production logging is disabled.
+
 1. [Import / Migration Instructions](#1-import--migration-instructions)
 2. [Project Overview](#2-project-overview)
 3. [Tech Stack](#3-tech-stack)

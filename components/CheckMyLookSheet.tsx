@@ -35,6 +35,7 @@ import {
   type OutfitBoardSlotKey,
 } from '@/components/OutfitBoard';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { useVerdictLayoutDiagnostics } from '@/hooks/useVerdictLayoutDiagnostics';
 import { PrintColourChips } from '@/components/PrintColourChips';
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import type {
@@ -251,15 +252,18 @@ function isHeadwear(item: WardrobeItem): boolean {
 function ModalSafeAreaInsetReporter({
   onTopInset,
   onBottomInset,
+  onInsets,
 }: {
   onTopInset(inset: number): void;
   onBottomInset(inset: number): void;
+  onInsets(insets: { top: number; right: number; bottom: number; left: number }): void;
 }) {
-  const { top, bottom } = useSafeAreaInsets();
+  const { top, right, bottom, left } = useSafeAreaInsets();
   useEffect(() => {
     onTopInset(top);
     onBottomInset(bottom);
-  }, [top, bottom, onTopInset, onBottomInset]);
+    onInsets({ top, right, bottom, left });
+  }, [top, right, bottom, left, onTopInset, onBottomInset, onInsets]);
   return null;
 }
 
@@ -267,6 +271,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const reduceMotion = useReducedMotion();
   const [modalTopInset, setModalTopInset] = useState(0);
   const [modalBottomInset, setModalBottomInset] = useState(0);
+  const [diagnosticInsets, setDiagnosticInsets] = useState({ top: 0, right: 0, bottom: 0, left: 0 });
   const [editingResult, setEditingResult] = useState<CheckLookDisplayResult | null>(null);
   const verdictHeaderRef = useRef<Text>(null);
   const verdictScrollRef = useRef<ScrollView>(null);
@@ -355,6 +360,11 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     : props.freeRemaining <= 0 || quotaError;
   const resultAllowed = !!props.result && (props.result.tier === 'free' || props.isPremium);
   const showingVerdictView = resultAllowed && props.result !== editingResult;
+  const recordVerdictLayout = useVerdictLayoutDiagnostics(
+    props.visible && showingVerdictView,
+    !dailyLimitReached,
+    diagnosticInsets,
+  );
   const detailsSummary = [
     venue && VENUE_OPTIONS.find(option => option.value === venue)?.label,
     dressCode && DRESS_CODE_OPTIONS.find(option => option.value === dressCode)?.label,
@@ -1162,6 +1172,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
           <ModalSafeAreaInsetReporter
             onTopInset={setModalTopInset}
             onBottomInset={setModalBottomInset}
+            onInsets={setDiagnosticInsets}
           />
           <View style={styles.stage}>
             <Pressable
@@ -1173,6 +1184,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
             />
             <KeyboardAvoidingView
               testID="check-my-look-sheet"
+              onLayout={recordVerdictLayout('sheet')}
               accessibilityViewIsModal
               behavior="padding"
               keyboardVerticalOffset={0}
@@ -1184,7 +1196,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               ]}
             >
             {showingVerdictView ? (
-              <View style={styles.verdictHeader}>
+              <View testID="check-my-look-verdict-header" style={styles.verdictHeader}
+                onLayout={recordVerdictLayout('header')}>
                 <Pressable
                   testID="check-my-look-edit-header"
                   accessibilityRole="button"
@@ -1229,6 +1242,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
             <KeyboardAwareScrollViewCompat
               ref={checkLookScrollRef}
               testID="check-my-look-scroll"
+              onLayout={recordVerdictLayout('form')}
               style={[styles.scroll, showingVerdictView && styles.hiddenForm]}
               accessibilityElementsHidden={showingVerdictView}
               importantForAccessibility={showingVerdictView ? 'no-hide-descendants' : 'auto'}
@@ -1466,6 +1480,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
             {showingVerdictView && props.result && (
               <Animated.View
                 testID="check-my-look-verdict-view"
+                onLayout={recordVerdictLayout('verdictView')}
                 entering={reduceMotion ? undefined : SlideInDown.duration(250)}
                 exiting={reduceMotion ? undefined : SlideOutDown.duration(250)}
                 style={styles.verdictView}
@@ -1473,9 +1488,12 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 <ScrollView
                   ref={verdictScrollRef}
                   testID="check-my-look-verdict-scroll"
+                  onLayout={recordVerdictLayout('scroll')}
                   showsVerticalScrollIndicator
                   contentContainerStyle={styles.verdictContent}
                 >
+                  <View testID="check-my-look-verdict-content" collapsable={false}
+                    onLayout={recordVerdictLayout('content')}>
                   <Text testID="check-my-look-verdict-eyebrow" style={styles.resultEyebrow}>
                     {props.result.tier === 'premium' ? 'AMODKA’S REVIEW' : 'YOUR VERDICT'}
                   </Text>
@@ -1642,11 +1660,13 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                     <CheckLookFeedback key={props.result.feedbackRequestId}
                       requestId={props.result.feedbackRequestId} />
                   )}
+                  </View>
                 </ScrollView>
               </Animated.View>
             )}
             <View
               testID="check-my-look-sticky-bar"
+              onLayout={recordVerdictLayout('footer')}
               style={[styles.stickyBar, { paddingBottom: Math.max(modalBottomInset, 16) + 12 }]}
             >
               {showingVerdictView ? (
@@ -1675,6 +1695,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   ) : (
                     <AppButton
                       testID="check-my-look-another"
+                      onLayout={recordVerdictLayout('checkAnotherButton')}
+                      onContainerLayout={recordVerdictLayout('checkAnotherContainer')}
                       label="Check another look"
                       onPress={handleCheckAnotherLook}
                       variant="primary"
@@ -1684,6 +1706,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   )}
                   <AppButton
                     testID="check-my-look-edit-action"
+                    onLayout={recordVerdictLayout('editButton')}
+                    onContainerLayout={recordVerdictLayout('editContainer')}
                     label="Edit this look"
                     onPress={() => { if (props.result) setEditingResult(props.result); }}
                     variant="text"

@@ -52,6 +52,7 @@ const mocks: Record<string, string> = {
     export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),
       ScrollView=host('ScrollView'),Modal=host('Modal'),TextInput=host('TextInput');
     export const AccessibilityInfo={setAccessibilityFocus(){}},findNodeHandle=()=>1;
+    export const Dimensions={get:()=>({width:400,height:800})};
     export {FlatList};
     export const Keyboard={dismiss(){}};
     export const LayoutAnimation={configureNext(){}};

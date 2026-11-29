@@ -72,6 +72,7 @@ const mocks: Record<string, string> = {
       ScrollView=scrollHost,Modal=host('Modal'),TextInput=host('TextInput');
     export const AccessibilityInfo={setAccessibilityFocus:node=>globalThis.__CHECK_LOOK_FOCUS_CALLS__?.push(node)};
     export const findNodeHandle=()=>1;
+    export const Dimensions={get:()=>({width:400,height:800})};
     export {FlatList};
     export const Keyboard={dismiss(){}};
     export const Platform={get OS(){return globalThis.__CHECK_LOOK_TEST_PLATFORM__||'web'},select:options=>options.default};
@@ -102,11 +103,18 @@ const plugin: Plugin = {
 };
 
 async function main() {
+  const diagnosticLogs: Array<Record<string, unknown>> = [];
+  const originalInfo = console.info;
+  console.info = (...args: unknown[]) => {
+    if (args[0] === '[verdict-layout]') diagnosticLogs.push(JSON.parse(String(args[1])));
+    else originalInfo(...args);
+  };
   const layoutDurations: number[] = [];
   const focusCalls: number[] = [];
   const scrollCalls: Array<Record<string, unknown>> = [];
   const flashCalls: string[] = [];
   Object.assign(globalThis, {
+    __DEV__: true,
     __CHECK_LOOK_TEST_PLATFORM__: 'ios',
     __CHECK_LOOK_REDUCED_MOTION__: false,
     __CHECK_LOOK_SAFE_AREA_INSETS__: { top: 0, bottom: 24, left: 0, right: 0 },
@@ -1019,6 +1027,60 @@ async function main() {
   });
   assert.ok(verdictScroll() && containsTestId(verdictScroll() as { children: unknown[]; props?: Record<string, unknown> },
     'check-my-look-free-upsell'), 'the Free Premium card stays inside the verdict scroll content');
+  // Feed native-style events into the mounted screen. These verify diagnostic
+  // wiring, not Yoga's layout: only the owner's device can establish those sizes.
+  const observedRects = {
+    sheet: { x: 0, y: 0, width: 400, height: 800 },
+    header: { x: 22, y: 32, width: 356, height: 48 },
+    form: { x: 22, y: 80, width: 356, height: 310 },
+    verdictView: { x: 22, y: 390, width: 356, height: 220 },
+    scroll: { x: 0, y: 0, width: 356, height: 220 },
+    content: { x: 0, y: 8, width: 356, height: 470 },
+    footer: { x: 22, y: 610, width: 356, height: 190 },
+    checkAnotherButton: { x: 0, y: 0, width: 356, height: 54 },
+    editButton: { x: 0, y: 0, width: 356, height: 48 },
+  };
+  const diagnosticTargets = {
+    sheet: 'check-my-look-sheet',
+    header: 'check-my-look-verdict-header',
+    form: 'check-my-look-scroll',
+    verdictView: 'check-my-look-verdict-view',
+    scroll: 'check-my-look-verdict-scroll',
+    content: 'check-my-look-verdict-content',
+    footer: 'check-my-look-sticky-bar',
+    checkAnotherButton: 'check-my-look-another',
+    editButton: 'check-my-look-edit-action',
+  };
+  await React.act(async () => {
+    for (const [part, id] of Object.entries(diagnosticTargets)) {
+      const target = ['View', 'ScrollView', 'KeyboardAwareScrollView', 'KeyboardAvoidingView', 'AnimatedView', 'Pressable']
+        .flatMap(type => screen.root.findAllByType(type)).find(node => node.props.testID === id);
+      assert.ok(target, `${part} is mounted and measurable`);
+      const event = { nativeEvent: { layout: observedRects[part as keyof typeof observedRects] } };
+      (target.props.onLayout as (event: unknown) => void)(event);
+    }
+    await new Promise(resolve => setTimeout(resolve, 520));
+  });
+  const measured = diagnosticLogs.findLast(log => log.phase === 'after_500ms');
+  assert.ok(measured, 'the delayed diagnostic is emitted');
+  for (const [part, rectangle] of Object.entries(observedRects)) {
+    assert.deepEqual(measured[part], rectangle, `${part} records the actual event, not its style`);
+  }
+  assert.ok(diagnosticLogs.some(log => log.phase === 'appeared'));
+  assert.equal(measured.windowHeight, 800);
+  assert.equal(measured.coordinateSpace, 'parent-relative');
+  assert.deepEqual(measured.safeAreaInsets, { top: 0, right: 0, bottom: 24, left: 0 });
+  assert.equal(measured.formMeasurementMayPrecedeHide, true,
+    'an old form measurement must not be misreported as a measured zero height');
+  Object.assign(globalThis, { __DEV__: false });
+  await mountLimit({
+    result: { tier: 'free', verdict: 'Works' }, isPremium: false, freeRemaining: 5, error: null,
+  });
+  const productionLogCount = diagnosticLogs.length;
+  await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 520)); });
+  assert.equal(diagnosticLogs.length, productionLogCount, 'production does not log layout diagnostics');
+  console.info = originalInfo;
+  Object.assign(globalThis, { __DEV__: true });
   for (const [platform, bottomInset] of [['ios', 34], ['android', 24]] as const) {
     Object.assign(globalThis, {
       __CHECK_LOOK_TEST_PLATFORM__: platform,

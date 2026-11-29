@@ -55,6 +55,9 @@ export interface AppButtonProps {
   style?: StyleProp<ViewStyle>;
   buttonStyle?: StyleProp<ViewStyle>;
   labelStyle?: StyleProp<TextStyle>;
+  /** Optional diagnostic observer; the button still measures its stitch track. */
+  onLayout?: (event: LayoutChangeEvent) => void;
+  onContainerLayout?: (event: LayoutChangeEvent) => void;
   /** Keyboard submit and inline retry share the same guarded action. */
   actionRef?: React.Ref<AppButtonHandle>;
 }
@@ -91,6 +94,8 @@ export function AppButton({
   style,
   buttonStyle,
   labelStyle,
+  onLayout,
+  onContainerLayout,
   actionRef,
 }: AppButtonProps) {
   const [status, setStatus] = useState<ButtonStatus>('idle');
@@ -338,6 +343,7 @@ export function AppButton({
 
   const handleLayout = (event: LayoutChangeEvent) => {
     setTrackWidth(event.nativeEvent.layout.width);
+    onLayout?.(event);
   };
   React.useImperativeHandle(actionRef, () => ({ press: () => { void handlePress(); } }));
   const isBusy = status === 'loading' || busy;
@@ -369,7 +375,7 @@ export function AppButton({
   const touchInset = Math.max(0, (48 - visibleHeight) / 2);
 
   return (
-    <AnimatedView style={[containerStyle, style]}>
+    <AnimatedView style={[containerStyle, style]} onLayout={onContainerLayout}>
       <Pressable
         testID={testID}
         hitSlop={touchInset ? { top: touchInset, bottom: touchInset, left: touchInset, right: touchInset } : undefined}

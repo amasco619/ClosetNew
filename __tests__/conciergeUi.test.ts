@@ -143,7 +143,8 @@ const mocks: Record<string, string> = {
     AccessibilityInfo={setAccessibilityFocus(){}},findNodeHandle=()=>1,
     Keyboard={dismiss(){}},LayoutAnimation={configureNext(){}},
     StyleSheet={create:value=>value,absoluteFill:{position:'absolute',top:0,right:0,bottom:0,left:0}},
-    useWindowDimensions=()=>({width:400,height:800});
+    useWindowDimensions=()=>({width:400,height:800}),
+    Dimensions={get:()=>({width:400,height:800})};
     export const Platform={OS:'web',select:o=>o.default},Alert={alert:()=>{}};`,
   'react-native-reanimated': `import React from 'react';const chain={delay:()=>chain,duration:()=>chain};
     const fade=name=>({duration:milliseconds=>({name,duration:milliseconds})});

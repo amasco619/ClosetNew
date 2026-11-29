@@ -15,6 +15,16 @@ for cross-platform UI, and verify selected/disabled states, dialog names,
 headings and live regions in the rendered DOM when changing an important flow.
 Browser attributes do not constitute a VoiceOver/TalkBack test.
 
+Native layout claims also require device measurements, not host-mock style
+assertions or manually supplied layout rectangles.
+
+**Why:** The owner reproduced an empty upper verdict area and a missing Android
+Edit action after the corresponding mounted style-prop tests passed.
+
+**How to apply:** Use native `onLayout` diagnostics to establish the cause before
+claiming the issue is fixed. Injected layout events verify logging/wiring only;
+they do not run Yoga or verify clipping, transforms, or physical-device visibility.
+
 **Device confirmation (2026-10-16):** The user tested downward swipes while
 scrolled and again at the top on a physical phone, and confirmed both behaved
 as expected. The operating system and screen-reader behavior were not specified.
