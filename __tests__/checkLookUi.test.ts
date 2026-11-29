@@ -48,7 +48,10 @@ const mocks: Record<string, string> = {
       SlideInDown=transition('SlideInDown'),SlideOutDown=transition('SlideOutDown');
     export const useReducedMotion=()=>globalThis.__CHECK_LOOK_REDUCED_MOTION__===true;`,
   './query-client': `export class ApiRequestError extends Error {}
-    export const authenticatedApiRequest=()=>{throw Error('Unexpected feedback request')};`,
+    export const authenticatedApiRequest=()=>{
+      globalThis.__CHECK_LOOK_FEEDBACK_POSTS__=(globalThis.__CHECK_LOOK_FEEDBACK_POSTS__||0)+1;
+      throw Error('Unexpected feedback request');
+    };`,
   'react-native': `import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);
     const scrollHost=React.forwardRef((props,ref)=>{
@@ -84,12 +87,21 @@ const mocks: Record<string, string> = {
     const host=name=>({children,...props})=>React.createElement(name,props,children);
     const Svg=host('Svg');export default Svg;export const Path=host('Path');`,
 };
+let previewBuildEnabled = false;
 const plugin: Plugin = {
   name: 'check-look-native-fixtures',
   setup(bundle) {
     bundle.onResolve({ filter: /.*/ }, args =>
       Object.hasOwn(mocks, args.path) ? { path: args.path, namespace: 'fixture' } : undefined,
     );
+    bundle.onLoad({ filter: /CheckMyLookSheet\.tsx$/ }, args => ({
+      contents: readFileSync(args.path, 'utf8').replace(
+        'const CHECK_LOOK_PREVIEW_ENABLED = false;',
+        `const CHECK_LOOK_PREVIEW_ENABLED = ${previewBuildEnabled};`,
+      ),
+      loader: 'tsx',
+      resolveDir: path.dirname(args.path),
+    }));
     bundle.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({
       contents: mocks[args.path], loader: 'js', resolveDir: process.cwd(),
     }));
@@ -109,6 +121,7 @@ async function main() {
     __CHECK_LOOK_FOCUS_CALLS__: focusCalls,
     __CHECK_LOOK_SCROLL_CALLS__: scrollCalls,
     __CHECK_LOOK_FLASH_CALLS__: flashCalls,
+    __CHECK_LOOK_FEEDBACK_POSTS__: 0,
     requestAnimationFrame: (callback: (time: number) => void) => { callback(0); return 1; },
     cancelAnimationFrame: () => {},
   });
@@ -195,6 +208,9 @@ async function main() {
       onSavePrintColours: async () => {},
   };
   await React.act(async () => { screen = renderer.create(React.createElement(Component, props)); });
+  assert.equal(screen.root.findAllByType('View')
+    .some(node => node.props.testID === 'check-my-look-preview-strip'), false,
+  'the developer preview strip is absent when its committed flag is off');
   const pressable = (id: string) => screen.root.findAllByType('Pressable')
     .find(node => node.props.testID === id);
   assert.equal(pressable('check-my-look-paywall'), undefined,
@@ -804,6 +820,8 @@ async function main() {
     { id: 'check-my-look-scroll', y: 384, animated: true },
   ], 'Place of worship questions use the same native layout path on a 640 dp window');
   const checkLookSource = readFileSync('components/CheckMyLookSheet.tsx', 'utf8');
+  assert.match(checkLookSource, /const CHECK_LOOK_PREVIEW_ENABLED = false;/,
+    'the preview is committed disabled');
   assert.doesNotMatch(checkLookSource, /measureLayout|\.measure\s*\(/,
     'the screen does not measure question or wrapper refs');
   assert.doesNotMatch(checkLookSource, /\[verdict-layout\]/,
@@ -1326,6 +1344,204 @@ async function main() {
     'a newly reached daily limit replaces Check another look');
   assert.equal(pressable('check-my-look-another'), undefined);
   await React.act(async () => { screen.unmount(); });
+
+  previewBuildEnabled = true;
+  const productionPreviewBundle = await build({
+    stdin: {
+      contents: `export {CheckMyLookSheet} from './components/CheckMyLookSheet';`,
+      resolveDir: process.cwd(), loader: 'ts',
+    },
+    bundle: true, platform: 'node', format: 'cjs', write: false, jsx: 'automatic',
+    define: { __DEV__: 'false' },
+    minify: true,
+    plugins: [plugin], external: ['react', 'react/jsx-runtime'],
+  });
+  const productionCode = productionPreviewBundle.outputFiles[0].text;
+  for (const marker of [
+    'Preview results',
+    'check-my-look-preview-strip',
+    'preview mock blouse with an intentionally very long garment name',
+    'Which colours are visible in this print?',
+  ]) {
+    assert.equal(productionCode.includes(marker), false,
+      `production minification removes developer preview marker: ${marker} (${productionCode.slice(Math.max(0, productionCode.indexOf(marker) - 800), productionCode.indexOf(marker) + marker.length + 800)})`);
+  }
+
+  const previewBundle = await build({
+    stdin: {
+      contents: `export {CheckMyLookSheet} from './components/CheckMyLookSheet';`,
+      resolveDir: process.cwd(), loader: 'ts',
+    },
+    bundle: true, platform: 'node', format: 'cjs', write: false, jsx: 'automatic',
+    define: { __DEV__: 'true' },
+    plugins: [plugin], external: ['react', 'react/jsx-runtime'],
+  });
+  previewBuildEnabled = false;
+  const previewModule = { exports: {} as Record<string, unknown> };
+  new Function('require', 'module', 'exports', previewBundle.outputFiles[0].text)(
+    requireProject, previewModule, previewModule.exports,
+  );
+  const PreviewComponent = previewModule.exports.CheckMyLookSheet as typeof Component;
+  const previewCalls = { checks: 0, saves: 0, clears: 0, retries: 0, links: 0, upgrades: 0 };
+  const previewProps: React.ComponentProps<typeof PreviewComponent> = {
+    ...props,
+    items: [],
+    isPremium: false,
+    freeRemaining: 5,
+    allowanceLoading: false,
+    membershipLoading: false,
+    membershipUnavailable: false,
+    checking: false,
+    result: null,
+    error: null,
+    coOrdOwnerId: 'preview-owner',
+    onCheck() { previewCalls.checks++; },
+    onSavePrintColours: async () => { previewCalls.saves++; },
+    onClearResult() { previewCalls.clears++; },
+    onRetryMembership() { previewCalls.retries++; },
+    onLinkCoOrd: async () => { previewCalls.links++; },
+    onUpgrade() { previewCalls.upgrades++; },
+  };
+  let previewScreen!: {
+    root: { findAllByType(type: string): Array<{ props: Record<string, unknown>; children: unknown[] }> };
+    unmount(): void;
+  };
+  await React.act(async () => {
+    previewScreen = renderer.create(React.createElement(PreviewComponent, previewProps));
+  });
+  const previewPressable = (id: string) => previewScreen.root.findAllByType('Pressable')
+    .find(node => node.props.testID === id);
+  const previewPress = async (id: string) => {
+    const node = previewPressable(id);
+    assert.ok(node, `expected preview control ${id}`);
+    await React.act(async () => {
+      const result = (node.props.onPress as (() => unknown) | undefined)?.();
+      if (result instanceof Promise) await result;
+    });
+  };
+  const previewTexts = () => previewScreen.root.findAllByType('Text').map(node =>
+    node.children.map(child => typeof child === 'string' ? child : '').join(''),
+  ).join(' ');
+  const previewView = (id: string) => previewScreen.root.findAllByType('View')
+    .find(node => node.props.testID === id);
+  const previewWord = () => previewScreen.root.findAllByType('Text')
+    .find(node => node.props.testID === 'check-my-look-verdict-word');
+  const displayedPreviewWord = () => {
+    const node = previewWord();
+    return node?.children.map(child => typeof child === 'string' ? child : '').join('');
+  };
+
+  assert.ok(previewView('check-my-look-preview-strip'), 'the development build exposes the preview strip');
+  assert.equal(previewTexts().includes('Free includes 5 look checks a day'), true);
+  assert.equal(previewView('check-my-look-verdict-view'), undefined);
+
+  await previewPress('check-my-look-preview-plan-premium');
+  await previewPress('check-my-look-preview-result-works');
+  assert.equal(displayedPreviewWord(), 'Works');
+  assert.match(previewTexts(), /The proportions feel balanced/);
+  assert.equal(previewView('check-my-look-swap-card'), undefined,
+    'Premium Works has a reason and no swap card');
+  assert.equal(previewTexts().includes('Work · preview mock'), true,
+    'an empty selection uses the named two-piece preview outfit and Work occasion');
+  await previewPress('check-my-look-edit-action');
+  assert.equal(previewView('check-my-look-verdict-view'), undefined, 'Edit returns to the form');
+  assert.equal(previewTexts().includes('Free includes 5 look checks a day'), true,
+    'preview plan changes do not alter the real Free allowance line');
+
+  for (const choice of ['almost', 'rethink'] as const) {
+    await previewPress(`check-my-look-preview-result-${choice}`);
+    assert.ok(displayedPreviewWord() === (choice === 'almost' ? 'Almost' : 'Rethink'));
+    assert.match(previewTexts(), /The proportions feel balanced/);
+    assert.ok(previewView('check-my-look-swap-card'), `Premium ${choice} has a swap card`);
+  }
+  await previewPress('check-my-look-try-swap');
+  assert.equal(previewView('check-my-look-verdict-view'), undefined);
+  assert.match(previewTexts(), /Selected pieces: ivory preview mock shirt, navy preview mock trousers/,
+    'Try this swap updates only the local preview selection');
+
+  await previewPress('check-my-look-preview-plan-free');
+  await previewPress('check-my-look-preview-result-works');
+  assert.equal(displayedPreviewWord(), 'Works');
+  assert.ok(previewView('check-my-look-free-upsell'), 'Free Works shows its single Premium card');
+  assert.equal(previewView('check-my-look-swap-card'), undefined);
+  await previewPress('check-my-look-preview-result-almost');
+  assert.equal(displayedPreviewWord(), 'Almost');
+  assert.ok(previewView('check-my-look-free-upsell'), 'Free Almost hides the Premium reason and swap');
+  assert.equal(previewView('check-my-look-swap-card'), undefined);
+
+  await previewPress('check-my-look-preview-result-ask');
+  assert.equal(displayedPreviewWord(), "Can't judge",
+    'Free Ask is projected to the Free R-42 result');
+  assert.match(previewTexts(), /Premium can ask the one question that settles it/);
+  assert.equal(previewView('check-my-look-ask'), undefined);
+  await previewPress('check-my-look-see-premium');
+  assert.equal(previewCalls.upgrades, 1, 'the Free Premium card uses the parent upgrade path');
+  await previewPress('check-my-look-preview-plan-premium');
+  await previewPress('check-my-look-preview-result-ask');
+  assert.equal(displayedPreviewWord(), 'One detail to confirm');
+  assert.match(previewTexts(), /Which colours are visible in this print/);
+  assert.ok(previewView('check-my-look-ask'));
+  assert.ok(previewPressable('check-my-look-save-print-colours'));
+  await previewPress('check-my-look-print-colours-check-look-preview-top-not-sure');
+  await previewPress('check-my-look-save-print-colours');
+  assert.equal(previewCalls.checks, 0, 'Ask answer and recheck remain local no-ops');
+  assert.equal(previewCalls.saves, 0, 'print-colour save is a local no-op');
+
+  await previewPress('check-my-look-preview-result-cant-judge');
+  assert.equal(displayedPreviewWord(), "Can't judge");
+  assert.match(previewTexts(), /There is not enough information to assess/);
+  await previewPress('check-my-look-preview-result-not-judged');
+  assert.equal(displayedPreviewWord(), 'Not judged');
+  assert.match(previewTexts(), /Traditional looks need a stylist's eye/);
+  assert.equal(previewView('check-my-look-free-upsell'), undefined,
+    'Not judged has no Premium upsell');
+  await previewPress('check-my-look-preview-result-local-free');
+  assert.equal(displayedPreviewWord(), 'Almost');
+  assert.ok(previewView('check-my-look-free-upsell'));
+  assert.doesNotMatch(previewTexts(), /The proportions feel balanced/,
+    'the local Free verdict has no reason');
+  await previewPress('check-my-look-preview-result-local-premium');
+  assert.equal(displayedPreviewWord(), 'Almost');
+  for (const content of [
+    'What works', 'The ivory top brightens', 'Worth reconsidering',
+    'Possible swaps', 'A note', 'Try a quieter shoe',
+  ]) assert.ok(previewTexts().includes(content), `local Premium includes ${content}`);
+
+  await previewPress('check-my-look-preview-result-daily-limit');
+  assert.ok(previewView('check-my-look-daily-limit'));
+  assert.match(previewTexts(), /Free includes 5 look checks a day\. Premium includes 30/);
+  assert.ok(previewPressable('check-my-look-limit-upgrade'));
+  await previewPress('check-my-look-limit-upgrade');
+  assert.equal(previewCalls.upgrades, 2, 'the Free daily-limit Upgrade uses the same parent path');
+  await previewPress('check-my-look-preview-plan-premium');
+  await previewPress('check-my-look-preview-result-daily-limit');
+  assert.match(previewTexts(), /Premium includes 30 look checks a day/);
+  assert.equal(previewPressable('check-my-look-limit-upgrade'), undefined,
+    'the Premium daily limit has no Upgrade button');
+  await previewPress('check-my-look-preview-result-request-error');
+  assert.equal(previewView('check-my-look-verdict-view'), undefined);
+  assert.match(previewTexts(), /Your look could not be checked just now\. Please try again/);
+  await previewPress('check-my-look-retry');
+  assert.equal(previewCalls.checks, 0, 'request-error retry does not call the judge');
+
+  await previewPress('check-my-look-preview-result-long-reason');
+  assert.equal(displayedPreviewWord(), 'Almost');
+  assert.ok(previewTexts().includes('intentionally very long garment name'),
+    'the long reason state uses an overlong garment name for wrap and scroll review');
+  assert.match(previewTexts(), /overall combination has a thoughtful foundation/);
+  await previewPress('check-my-look-preview-result-feedback');
+  assert.ok(previewView('check-look-feedback'));
+  assert.match(previewTexts(), /Preview only — feedback isn’t sent/);
+  await previewPress('check-look-thumb-down');
+  await previewPress('check-look-reason-too_strict');
+  await previewPress('check-look-thumb-up');
+  assert.equal((globalThis as typeof globalThis & { __CHECK_LOOK_FEEDBACK_POSTS__?: number })
+    .__CHECK_LOOK_FEEDBACK_POSTS__, 0, 'preview thumbs and reason chips never post feedback');
+
+  assert.deepEqual(previewCalls, {
+    checks: 0, saves: 0, clears: 0, retries: 0, links: 0, upgrades: 2,
+  }, 'the preview does not call look, save, membership or clear-result handlers');
+  await React.act(async () => { previewScreen.unmount(); });
   console.log('Check My Look free verdict privacy, transient chip payloads and server-owned quota entry passed.');
 }
 

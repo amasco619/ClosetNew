@@ -4,13 +4,20 @@ import { Feather } from '@expo/vector-icons';
 import { UI_TOKENS } from '@/constants/uiTokens';
 import { FEEDBACK_REASON_CHIPS, sendLookFeedback, type FeedbackReason } from '@/lib/checkLookClient';
 
-export default function CheckLookFeedback({ requestId }: { requestId: string }) {
+export default function CheckLookFeedback({
+  requestId,
+  previewOnly = false,
+}: {
+  requestId: string;
+  previewOnly?: boolean;
+}) {
   const [thumb, setThumb] = useState<'up' | 'down' | null>(null);
   const [reason, setReason] = useState<FeedbackReason | null>(null);
   const [showReasons, setShowReasons] = useState(false);
   // Serialise taps so a slow first request cannot overwrite the latest choice.
   const queue = useRef(Promise.resolve());
   function send(value: 'up' | 'down', chip: FeedbackReason | null) {
+    if (previewOnly) return;
     queue.current = queue.current.catch(() => {}).then(() => sendLookFeedback(requestId, value, chip));
   }
   function choose(value: 'up' | 'down') {
@@ -19,6 +26,7 @@ export default function CheckLookFeedback({ requestId }: { requestId: string }) 
   }
   return (
     <View testID="check-look-feedback" style={styles.container}>
+      {previewOnly && <Text style={styles.note}>Preview only — feedback isn’t sent.</Text>}
       <View style={styles.row}>
         {(['up', 'down'] as const).map(value => (
             <Pressable key={value} testID={`check-look-thumb-${value}`} accessibilityRole="button"

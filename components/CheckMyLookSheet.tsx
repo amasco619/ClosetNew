@@ -44,6 +44,7 @@ import { wardrobeItemDisplayName } from '@/constants/wardrobeLabels';
 import { isHeadwearSubtype } from '@/lib/lookCardPresentation';
 import { lookHeadingFontFamily } from '@/lib/lookHeadingTypography';
 import type { CheckLookDisplayResult, JudgeMissingFact } from '@/lib/checkLookClient';
+import { CHECK_LOOK_NOT_JUDGED_COPY } from '@/lib/checkLook';
 import {
   type CheckLookAnnouncedColours,
   type CheckLookBrief,
@@ -239,6 +240,145 @@ const VERDICT_PRESENTATION = {
   "Can't judge": { icon: 'remove-circle-outline', color: UI_TOKENS.color.muted },
 } as const;
 
+const CHECK_LOOK_PREVIEW_ENABLED = false;
+type PreviewPlan = 'free' | 'premium';
+type PreviewResultChoice =
+  | 'works' | 'almost' | 'rethink' | 'ask' | 'cant-judge'
+  | 'not-judged' | 'local-free' | 'local-premium' | 'daily-limit'
+  | 'request-error' | 'long-reason' | 'feedback';
+
+const PREVIEW_RESULT_CHOICES: { value: PreviewResultChoice; label: string }[] = [
+  { value: 'works', label: 'Works' },
+  { value: 'almost', label: 'Almost' },
+  { value: 'rethink', label: 'Rethink' },
+  { value: 'ask', label: 'Ask' },
+  { value: 'cant-judge', label: "Can't judge" },
+  { value: 'not-judged', label: 'Not judged' },
+  { value: 'local-free', label: 'Local Free' },
+  { value: 'local-premium', label: 'Local Premium' },
+  { value: 'daily-limit', label: 'Daily limit' },
+  { value: 'request-error', label: 'Request error' },
+  { value: 'long-reason', label: 'Long reason' },
+  { value: 'feedback', label: 'Feedback' },
+];
+
+const PREVIEW_TOP: WardrobeItem = {
+  id: 'check-look-preview-top',
+  photoUri: '',
+  category: 'top',
+  subType: 'preview mock blouse',
+  colorFamily: 'ivory',
+  pattern: 'floral',
+  fabric: 'cotton',
+  sleeveLength: 'long',
+  occasionTags: [],
+  seasonTags: [],
+  createdAt: '',
+};
+const PREVIEW_LONG_TOP: WardrobeItem = {
+  ...PREVIEW_TOP,
+  id: 'check-look-preview-long-top',
+  subType: 'preview mock blouse with an intentionally very long garment name for wrapping and scroll testing',
+};
+const PREVIEW_BOTTOM: WardrobeItem = {
+  id: 'check-look-preview-bottom',
+  photoUri: '',
+  category: 'bottom',
+  subType: 'preview mock trousers',
+  colorFamily: 'navy',
+  fabric: 'cotton',
+  pattern: 'solid',
+  occasionTags: [],
+  seasonTags: [],
+  createdAt: '',
+};
+const PREVIEW_REPLACEMENT: WardrobeItem = {
+  ...PREVIEW_TOP,
+  id: 'check-look-preview-replacement',
+  subType: 'preview mock shirt',
+  pattern: 'solid',
+};
+const PREVIEW_ITEMS = [PREVIEW_TOP, PREVIEW_LONG_TOP, PREVIEW_BOTTOM, PREVIEW_REPLACEMENT];
+const PREVIEW_REASON =
+  'The proportions feel balanced, and the softer neutral palette keeps the combination polished without looking overworked.';
+const PREVIEW_LONG_REASON =
+  'The overall combination has a thoughtful foundation, with a clear relationship between the shape of the upper piece and the line of the lower piece. The colours sit comfortably together, and the texture adds interest without competing for attention. For a more finished result, consider how the hem, footwear and setting will work together once everything is worn. A small adjustment to one supporting detail could make the outfit feel more intentional while keeping its relaxed character. The look remains wearable and recognisably yours.';
+
+function previewSwapPair(
+  items: readonly WardrobeItem[],
+  selection: LocalSelection,
+): { original: WardrobeItem; replacement: WardrobeItem } {
+  for (const slot of OUTFIT_BOARD_SLOTS) {
+    const original = items.find(item => item.id === selection[slot.key]);
+    const replacement = original && items.find(item =>
+      item.category === original.category && item.id !== original.id &&
+      !item.id.startsWith('check-look-preview-'),
+    );
+    if (original && replacement) return { original, replacement };
+  }
+  const realItems = items.filter(item => !item.id.startsWith('check-look-preview-'));
+  for (const slot of OUTFIT_BOARD_SLOTS) {
+    const pair = realItems.filter(item => item.category === slot.category).slice(0, 2);
+    if (pair.length === 2) return { original: pair[0], replacement: pair[1] };
+  }
+  const original = selection.top === PREVIEW_LONG_TOP.id ? PREVIEW_LONG_TOP : PREVIEW_TOP;
+  return { original, replacement: PREVIEW_REPLACEMENT };
+}
+
+function makePreviewResult(
+  choice: PreviewResultChoice,
+  plan: PreviewPlan,
+  items: readonly WardrobeItem[],
+  selection: LocalSelection,
+): CheckLookDisplayResult | null {
+  if (choice === 'daily-limit' || choice === 'request-error') return null;
+  if (choice === 'not-judged') {
+    return { tier: plan, verdict: 'Not judged', message: CHECK_LOOK_NOT_JUDGED_COPY };
+  }
+  if (choice === 'local-free') return { tier: 'free', verdict: 'Almost' };
+  const pair = previewSwapPair(items, selection);
+  const swapSuggestion = choice === 'almost' || choice === 'rethink' || choice === 'long-reason'
+    ? { replacesId: pair.original.id, replacementId: pair.replacement.id }
+    : null;
+  const reason = choice === 'long-reason' ? PREVIEW_LONG_REASON : PREVIEW_REASON;
+  if (choice === 'local-premium') {
+    return {
+      tier: 'premium',
+      verdict: 'Almost',
+      working: ['The ivory top brightens the combination.', 'The two-piece base feels balanced.'],
+      clashes: ['The floral detail may draw focus from the occasion.'],
+      swaps: [{ replacesId: pair.original.id, replacement: pair.replacement }],
+      notes: ['Try a quieter shoe if you want a more understated finish.'],
+    };
+  }
+  if (choice === 'ask' && plan === 'premium') {
+    return {
+      source: 'judge', tier: 'premium', verdict: 'Ask',
+      question: 'Which colours are visible in this print?',
+      missingFact: 'print_colours',
+    };
+  }
+  if (choice === 'cant-judge' || choice === 'ask') {
+    return plan === 'premium'
+      ? { source: 'judge', tier: 'premium', verdict: "Can't judge", reason: 'There is not enough information to assess this combination.' }
+      : { source: 'judge', tier: 'free', verdict: "Can't judge" };
+  }
+  if (choice === 'feedback') {
+    return plan === 'premium'
+      ? {
+        source: 'judge', tier: 'premium', verdict: 'Almost', reason,
+        swapSuggestion, feedbackRequestId: 'preview-feedback-request',
+      }
+      : { tier: 'free', verdict: 'Almost', feedbackRequestId: 'preview-feedback-request' };
+  }
+  const verdict = choice === 'rethink' ? 'Rethink' : choice === 'works' ? 'Works' : 'Almost';
+  if (plan === 'free') return { tier: 'free', verdict };
+  return {
+    source: 'judge', tier: 'premium', verdict, reason,
+    swapSuggestion,
+  };
+}
+
 function itemName(item: WardrobeItem): string {
   return wardrobeItemDisplayName(item.colorFamily, item.subType);
 }
@@ -268,6 +408,11 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const [modalTopInset, setModalTopInset] = useState(0);
   const [modalBottomInset, setModalBottomInset] = useState(0);
   const [editingResult, setEditingResult] = useState<CheckLookDisplayResult | null>(null);
+  const [previewPlan, setPreviewPlan] = useState<PreviewPlan>('free');
+  const [previewChoice, setPreviewChoice] = useState<PreviewResultChoice | null>(null);
+  const [previewSelection, setPreviewSelection] = useState<LocalSelection | null>(null);
+  const [previewEditing, setPreviewEditing] = useState(false);
+  const previewEnabled = typeof __DEV__ !== 'undefined' && __DEV__ && CHECK_LOOK_PREVIEW_ENABLED;
   const verdictHeaderRef = useRef<Text>(null);
   const verdictScrollRef = useRef<ScrollView>(null);
   const checkLookScrollRef = useRef<KeyboardAwareScrollViewRef>(null);
@@ -308,6 +453,35 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     () => selectedIds.map(id => props.items.find(item => item.id === id)).filter((item): item is WardrobeItem => Boolean(item)),
     [selectedIds, props.items],
   );
+  const previewActive = previewEnabled && previewChoice !== null;
+  const previewItems = previewActive
+    ? [...props.items, ...PREVIEW_ITEMS.filter(item => !props.items.some(existing => existing.id === item.id))]
+    : props.items;
+  const previewHasSelection = selectedIds.length > 0;
+  const fallbackPreviewSelection: LocalSelection = {
+    ...EMPTY_SELECTION,
+    top: previewChoice === 'long-reason' ? PREVIEW_LONG_TOP.id : PREVIEW_TOP.id,
+    bottom: PREVIEW_BOTTOM.id,
+  };
+  const displaySelection = previewActive
+    ? previewSelection ?? (previewHasSelection ? selection : fallbackPreviewSelection)
+    : selection;
+  const displaySelectedItems = previewActive
+    ? OUTFIT_BOARD_SLOTS.map(slot => displaySelection[slot.key])
+      .filter((id): id is string => Boolean(id))
+      .map(id => previewItems.find(item => item.id === id))
+      .filter((item): item is WardrobeItem => Boolean(item))
+    : selectedItems;
+  const previewResult = previewActive && previewChoice
+    ? makePreviewResult(previewChoice, previewPlan, previewItems, displaySelection)
+    : null;
+  const displayResult = previewActive ? previewResult : props.result;
+  const displayIsPremium = previewActive
+    ? previewChoice === 'local-premium' || (previewChoice !== 'local-free' && previewPlan === 'premium')
+    : props.isPremium;
+  const clearRealResult = () => {
+    if (!previewEnabled) props.onClearResult();
+  };
   const churchQuestions = useMemo<ChurchQuestion[]>(() => {
     if (!occasionChosen || (briefContext !== 'church' && venue !== 'place-of-worship')) return [];
     return selectedItems.flatMap(item => {
@@ -354,8 +528,15 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const dailyLimitReached = props.isPremium
     ? quotaError
     : props.freeRemaining <= 0 || quotaError;
+  const displayError = previewActive && previewChoice === 'request-error'
+    ? 'Your look could not be checked just now. Please try again.'
+    : props.error;
   const resultAllowed = !!props.result && (props.result.tier === 'free' || props.isPremium);
-  const showingVerdictView = resultAllowed && props.result !== editingResult;
+  const showingVerdictView = previewActive
+    ? !!previewResult && !previewEditing
+    : resultAllowed && props.result !== editingResult;
+  const previewDailyLimitReached = previewActive && previewChoice === 'daily-limit';
+  const displayDailyLimitReached = previewActive ? previewDailyLimitReached : dailyLimitReached;
   const detailsSummary = [
     venue && VENUE_OPTIONS.find(option => option.value === venue)?.label,
     dressCode && DRESS_CODE_OPTIONS.find(option => option.value === dressCode)?.label,
@@ -402,8 +583,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   };
 
   const occasionLine = () => {
+    if (previewActive && !previewHasSelection && !previewSelection) return 'Work · preview mock';
     const brief = lastRequest?.brief;
     const context = brief?.context ?? briefContext;
+    if (previewActive && !occasionChosen) return 'Work';
     const line = context === 'date'
       ? lastRequest?.selection.occasion === 'date-dressy' ? 'Date · evening' : 'Date · daytime'
       : ({
@@ -452,30 +635,50 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     setSelection(next);
     setLastRequest(null);
     setPrintColourAnswers({});
-    props.onClearResult();
+    clearRealResult();
   };
 
-  const candidatesFor = (slot: SlotKey) => props.items.filter(item => {
+  const candidatesFor = (slot: SlotKey, items: readonly WardrobeItem[] = props.items) => items.filter(item => {
     if (slot === 'headwear') return item.category === 'jewelry' && isHeadwear(item);
     if (slot === 'jewellery') return item.category === 'jewelry' && !isHeadwear(item);
     return item.category === OUTFIT_BOARD_SLOTS.find(config => config.key === slot)?.category;
   });
   const judgeSwap = (() => {
-    const result = props.result;
+    const result = displayResult;
     if (!result || !('source' in result) || !('swapSuggestion' in result) || !result.swapSuggestion ||
         !['Works', 'Almost', 'Rethink'].includes(result.verdict)) return null;
-    const original = props.items.find(item => item.id === result.swapSuggestion!.replacesId);
-    const replacement = props.items.find(item => item.id === result.swapSuggestion!.replacementId);
-    const slot = original && OUTFIT_BOARD_SLOTS.find(config => selection[config.key] === original.id);
-    if (!original || !replacement || !slot ||
-        !candidatesFor(slot.key).some(item => item.id === replacement.id)) return null;
-    return { original, replacement, slot: slot.key };
+    const items = previewActive ? previewItems : props.items;
+    const boardSelection = previewActive ? displaySelection : selection;
+    const original = items.find(item => item.id === result.swapSuggestion!.replacesId);
+    const replacement = items.find(item => item.id === result.swapSuggestion!.replacementId);
+    const slot = original && OUTFIT_BOARD_SLOTS.find(config => boardSelection[config.key] === original.id);
+    const previewSlot = previewActive && original
+      ? OUTFIT_BOARD_SLOTS.find(config => config.category === original.category)
+      : undefined;
+    const resolvedSlot = slot ?? previewSlot;
+    if (!original || !replacement || !resolvedSlot ||
+        !candidatesFor(resolvedSlot.key, items).some(item => item.id === replacement.id)) return null;
+    return { original, replacement, slot: resolvedSlot.key };
   })();
   const activePickerSlot = activeSlot
     ? OUTFIT_BOARD_SLOTS.find(slot => slot.key === activeSlot)
     : undefined;
 
   const toggleItem = (slot: SlotKey, item: WardrobeItem) => {
+    if (previewActive) {
+      const next = { ...displaySelection };
+      if (next[slot] === item.id) next[slot] = null;
+      else {
+        for (const config of OUTFIT_BOARD_SLOTS) {
+          if (config.key !== slot && next[config.key] === item.id) next[config.key] = null;
+        }
+        next[slot] = item.id;
+        if (slot === 'dress') { next.top = null; next.bottom = null; }
+        if (slot === 'top' || slot === 'bottom') next.dress = null;
+      }
+      setPreviewSelection(next);
+      return;
+    }
     const next = { ...selection };
     if (next[slot] === item.id) {
       next[slot] = null;
@@ -515,10 +718,14 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     setChurchFactAnswers({});
     setPrintColourAnswers({});
     setLastRequest(null);
-    props.onClearResult();
+    clearRealResult();
   };
 
   const handleClose = () => {
+    setPreviewChoice(null);
+    setPreviewSelection(null);
+    setPreviewEditing(false);
+    if (previewEnabled) setEditingResult(null);
     setActiveSlot(null);
     setOccasion('casual');
     setBriefContext('casual');
@@ -543,6 +750,13 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   };
 
   const handleCheckAnotherLook = () => {
+    if (previewActive) {
+      setPreviewChoice(null);
+      setPreviewSelection(null);
+      setPreviewEditing(false);
+      setEditingResult(props.result);
+      return;
+    }
     setSelection(EMPTY_SELECTION);
     setOccasion('casual');
     setBriefContext('casual');
@@ -567,13 +781,32 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     setLastRequest(null);
     setDetailsExpanded(false);
     setEditingResult(props.result);
-    props.onClearResult();
+    clearRealResult();
   };
 
   const trySuggestedSwap = () => {
-    if (!judgeSwap || !props.result) return;
-    setEditingResult(props.result);
+    if (!judgeSwap || !displayResult) return;
+    if (previewActive) {
+      const next = { ...displaySelection, [judgeSwap.slot]: judgeSwap.replacement.id };
+      if (judgeSwap.slot === 'dress') {
+        next.top = null;
+        next.bottom = null;
+      }
+      if (judgeSwap.slot === 'top' || judgeSwap.slot === 'bottom') next.dress = null;
+      setPreviewSelection(next);
+      setPreviewEditing(true);
+      return;
+    }
+    setEditingResult(displayResult);
     toggleItem(judgeSwap.slot, judgeSwap.replacement);
+  };
+
+  const editDisplayedLook = () => {
+    if (previewActive) {
+      setPreviewEditing(true);
+      return;
+    }
+    if (props.result) setEditingResult(props.result);
   };
 
   const chooseDateTime = (value: 'date-casual' | 'date-dressy') => {
@@ -581,7 +814,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     setOccasion(value);
     setTimeOfDay(value === 'date-casual' ? 'daytime' : 'evening');
     setLastRequest(null);
-    props.onClearResult();
+    clearRealResult();
   };
 
   const toggleDetails = () => {
@@ -600,10 +833,21 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     props.onUpgrade();
   };
 
+  const choosePreviewResult = (choice: PreviewResultChoice) => {
+    setPreviewChoice(choice);
+    setPreviewEditing(false);
+    if (choice === 'long-reason') {
+      setPreviewPlan('premium');
+      setPreviewSelection(null);
+    } else if (choice === 'ask') {
+      setPreviewSelection(null);
+    }
+  };
+
   const handleTemperature = (value: string) => {
     const cleaned = value.replace(/[^\d.-]/g, '').replace(/(?!^)-/g, '');
     setTemperatureOverride(cleaned);
-    props.onClearResult();
+    clearRealResult();
   };
 
   const currentBrief = (): CheckLookBrief => {
@@ -673,7 +917,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     };
   };
   const submit = () => {
-    if (!hasBaseLook || props.membershipLoading || props.membershipUnavailable ||
+    if (previewEnabled || !hasBaseLook || props.membershipLoading || props.membershipUnavailable ||
         props.checking || dailyLimitReached || !validTemperature || !requiredBriefChosen) return;
     Keyboard.dismiss();
     const request = currentRequest();
@@ -682,7 +926,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   };
 
   const checkDisabled = linkingCoOrd || props.membershipLoading || props.membershipUnavailable ||
-    props.allowanceLoading || props.checking || dailyLimitReached ||
+    props.allowanceLoading || props.checking || displayDailyLimitReached || previewEnabled ||
     !hasBaseLook || !validTemperature || !requiredBriefChosen;
   const renderChoiceField = (
     id: string,
@@ -716,7 +960,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               onPress={() => {
                 onChoose(option.value);
                 setExpandedBriefField(null);
-                props.onClearResult();
+                clearRealResult();
               }}
               style={[styles.briefChip, value === option.value && styles.briefChipSelected]}
             >
@@ -768,7 +1012,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                     onPress={() => {
                       setAnnouncedColours({ kind: option.kind });
                       setExpandedBriefField(null);
-                      props.onClearResult();
+                      clearRealResult();
                     }}
                     style={[
                       styles.briefChip,
@@ -801,7 +1045,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                           kind: 'colours',
                           values: selected ? values.filter(value => value !== colour) : [...values, colour],
                         });
-                        props.onClearResult();
+                        clearRealResult();
                       }}
                       style={[
                         styles.briefChip,
@@ -870,7 +1114,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   };
   const renderedChurchFacts = () => {
     if (!occasionChosen || (briefContext !== 'church' && venue !== 'place-of-worship')) return null;
-    if (props.result?.verdict === 'Ask' && props.result.missingFact === 'back_strap_coverage') return null;
+    if (displayResult?.verdict === 'Ask' && displayResult.missingFact === 'back_strap_coverage') return null;
     const question = churchQuestions[0];
     const options = question?.fact === 'hemPosition' ? HEM_OPTIONS
       : question?.fact === 'backAndStraps' ? BACK_STRAP_OPTIONS
@@ -920,7 +1164,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                       ...current,
                       [question.item.id]: { ...current[question.item.id], [question.fact]: option.id },
                     }));
-                    props.onClearResult();
+                    clearRealResult();
                   }}
                   style={[styles.briefChip, selectedAnswer === option.id && styles.briefChipSelected]}
                 >
@@ -937,7 +1181,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   };
 
   const answerJudgeQuestion = (fact: JudgeMissingFact, value: string, itemId?: string, colours?: string[]) => {
-    if (props.checking || !requiredBriefChosen) return;
+    if (previewEnabled || props.checking || !requiredBriefChosen) return;
     const brief = currentBrief();
     const garmentFacts = requestGarmentFacts();
     if (fact === 'denomination') {
@@ -991,8 +1235,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   };
 
   const renderedJudgeQuestion = () => {
-    const result = props.result;
-    if (!props.isPremium || !result || result.verdict !== 'Ask') return null;
+    const result = displayResult;
+    if (!displayIsPremium || !result || result.verdict !== 'Ask') return null;
     const fact = result.missingFact;
     const choices = fact === 'denomination' ? DENOMINATION_OPTIONS
       : fact === 'assigned_set' ? setOptions
@@ -1001,7 +1245,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
           { value: 'none', label: 'None announced' }, { value: 'not-sure', label: 'Not sure' },
           ...FUNERAL_COLOURS.map(value => ({ value, label: value })),
         ] : [];
-    const targets = selectedItems.filter(item => fact === 'print_colours'
+    const targets = displaySelectedItems.filter(item => fact === 'print_colours'
       ? (item.category === 'top' || item.category === 'bottom' || item.category === 'dress') &&
         !!item.pattern && item.pattern !== 'solid' && !item.confirmedFields?.includes('printColors')
       : fact === 'hem_position'
@@ -1010,7 +1254,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
         ? item.category === 'top' || item.category === 'dress' || item.category === 'outerwear'
         : item.category === 'top' || item.category === 'dress');
     const savePrintColourAnswers = async () => {
-      if (savingPrintColours || props.checking || !targets.length ||
+      if (previewEnabled || savingPrintColours || props.checking || !targets.length ||
           targets.some(item => !printColourAnswers[item.id]?.answered)) return;
       setSavingPrintColours(true);
       setPrintColourSaveError(false);
@@ -1123,7 +1367,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
       </View>
     );
   };
-  const renderCoOrdControls = () => props.coOrdOwnerId && props.onLinkCoOrd && !props.checking ? (
+  const renderCoOrdControls = () => !previewEnabled && props.coOrdOwnerId && props.onLinkCoOrd && !props.checking ? (
     <CoOrdLinkControls
       key={props.coOrdOwnerId}
       ownerId={props.coOrdOwnerId}
@@ -1200,7 +1444,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 <Pressable
                   testID="check-my-look-edit-header"
                   accessibilityRole="button"
-                  onPress={() => { if (props.result) setEditingResult(props.result); }}
+                  onPress={editDisplayedLook}
                   style={styles.verdictHeaderEdit}
                 >
                   <Text style={styles.verdictHeaderText}>Edit this look</Text>
@@ -1236,6 +1480,49 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   </Pressable>
                 </View>
               </>
+            )}
+
+            {previewEnabled && (
+              <View testID="check-my-look-preview-strip" style={styles.previewStrip}>
+                <Text style={styles.previewTitle}>Preview results</Text>
+                <View style={styles.previewGroup}>
+                  <Text style={styles.previewGroupLabel}>Plan</Text>
+                  {(['free', 'premium'] as const).map(plan => (
+                    <Pressable
+                      key={plan}
+                      testID={`check-my-look-preview-plan-${plan}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: previewPlan === plan }}
+                      onPress={() => setPreviewPlan(plan)}
+                      style={[styles.previewChip, previewPlan === plan && styles.previewChipSelected]}
+                    >
+                      <Text style={[styles.previewChipText, previewPlan === plan && styles.previewChipTextSelected]}>
+                        {plan === 'free' ? 'Free' : 'Premium'}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <View testID="check-my-look-preview-results" style={styles.previewResultGroup}>
+                  <Text style={styles.previewGroupLabel}>Result</Text>
+                  <View style={styles.previewChoices}>
+                    {PREVIEW_RESULT_CHOICES.map(choice => (
+                      <Pressable
+                        key={choice.value}
+                        testID={`check-my-look-preview-result-${choice.value}`}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: previewChoice === choice.value }}
+                        onPress={() => choosePreviewResult(choice.value)}
+                        style={[styles.previewChip, previewChoice === choice.value && styles.previewChipSelected]}
+                      >
+                        <Text style={[
+                          styles.previewChipText,
+                          previewChoice === choice.value && styles.previewChipTextSelected,
+                        ]}>{choice.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              </View>
             )}
 
             {/* The keyboard controller owns another flex-growing native wrapper.
@@ -1425,8 +1712,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               </View>
               <OutfitBoard
                 mode="edit"
-                items={props.items}
-                selection={selection}
+                items={previewActive ? previewItems : props.items}
+                selection={previewActive ? displaySelection : selection}
                 activeSlot={activeSlot}
                 onToggleSlot={slot => {
                   setActiveSlot(activeSlot === slot ? null : slot);
@@ -1438,12 +1725,12 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 <Text style={styles.validationNote}>Choose a dress, or both a top and bottom, to continue.</Text>
               )}
 
-              {props.membershipLoading && (
+              {!previewEnabled && props.membershipLoading && (
                 <View accessibilityLiveRegion="polite" style={styles.notice}>
                   <Text style={styles.noticeText}>Checking confirmed coordinated-set membership.</Text>
                 </View>
               )}
-              {props.membershipUnavailable && (
+              {!previewEnabled && props.membershipUnavailable && (
                 <View accessibilityLiveRegion="polite" style={styles.notice}>
                   <Text style={styles.noticeText}>
                     Confirmed set membership could not be checked. Retry before reviewing this look.
@@ -1460,20 +1747,20 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   />
                 </View>
               )}
-              {props.allowanceLoading && (
+              {!previewEnabled && props.allowanceLoading && (
                 <View accessibilityLiveRegion="polite" style={styles.notice}>
                   <Text style={styles.noticeText}>Checking today’s free allowance.</Text>
                 </View>
               )}
 
-              {props.error && !quotaError && (
+              {displayError && !quotaError && (
                 <View testID="check-my-look-error" accessibilityLiveRegion="polite" style={styles.notice}>
-                  <Text style={styles.noticeText}>{props.error}</Text>
+                  <Text style={styles.noticeText}>{displayError}</Text>
                   <AppButton
                     testID="check-my-look-retry"
                     label="Try again"
-                    onPress={submit}
-                    disabled={checkDisabled}
+                    onPress={previewEnabled ? () => {} : submit}
+                    disabled={previewEnabled ? true : checkDisabled}
                     variant="text"
                     size="compact"
                     buttonStyle={styles.retryButton}
@@ -1482,7 +1769,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               )}
             </KeyboardAwareScrollViewCompat>
             </View>
-            {showingVerdictView && props.result && (
+            {showingVerdictView && displayResult && (
               <Animated.View
                 testID="check-my-look-verdict-view"
                 entering={reduceMotion ? undefined : SlideInDown.duration(250)}
@@ -1498,13 +1785,13 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 >
                   <View testID="check-my-look-verdict-content" collapsable={false}>
                   <Text testID="check-my-look-verdict-eyebrow" style={styles.resultEyebrow}>
-                    {props.result.tier === 'premium' ? 'AMODKA’S REVIEW' : 'YOUR VERDICT'}
+                    {displayResult.tier === 'premium' ? 'AMODKA’S REVIEW' : 'YOUR VERDICT'}
                   </Text>
                   <View style={styles.verdictWordRow}>
                     <Ionicons
-                      name={VERDICT_PRESENTATION[props.result.verdict].icon}
+                      name={VERDICT_PRESENTATION[displayResult.verdict].icon}
                       size={25}
-                      color={VERDICT_PRESENTATION[props.result.verdict].color}
+                      color={VERDICT_PRESENTATION[displayResult.verdict].color}
                       accessibilityElementsHidden
                     />
                     <Text
@@ -1519,13 +1806,13 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                         styles.verdict,
                         {
                           color: UI_TOKENS.color.ink,
-                          fontFamily: lookHeadingFontFamily(props.result.verdict === 'Ask' ? 28 : 44),
-                          fontSize: props.result.verdict === 'Ask' ? 28 : 44,
-                          lineHeight: props.result.verdict === 'Ask' ? 34 : 50,
+                          fontFamily: lookHeadingFontFamily(displayResult.verdict === 'Ask' ? 28 : 44),
+                          fontSize: displayResult.verdict === 'Ask' ? 28 : 44,
+                          lineHeight: displayResult.verdict === 'Ask' ? 34 : 50,
                         },
                       ]}
                     >
-                      {props.result.verdict === 'Ask' ? 'One detail to confirm' : props.result.verdict}
+                      {displayResult.verdict === 'Ask' ? 'One detail to confirm' : displayResult.verdict}
                     </Text>
                   </View>
                   <Text testID="check-my-look-occasion-line" style={styles.occasionLine}>
@@ -1533,13 +1820,13 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   </Text>
                   <OutfitBoard
                     mode="view"
-                    items={props.items}
-                    selection={selection}
+                    items={previewActive ? previewItems : props.items}
+                    selection={previewActive ? displaySelection : selection}
                   />
 
-                  {props.result.verdict === 'Not judged' ? (
+                  {displayResult.verdict === 'Not judged' ? (
                     <>
-                      <Text style={[styles.reasonText, styles.mutedReasonText]}>{props.result.message}</Text>
+                      <Text style={[styles.reasonText, styles.mutedReasonText]}>{displayResult.message}</Text>
                       <View style={styles.notJudgedEdit}>
                         <Text style={[styles.reasonText, styles.mutedReasonText]}>
                           You can edit the look and check again.
@@ -1547,19 +1834,19 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                         <AppButton
                           testID="check-my-look-not-judged-edit"
                           label="Edit this look"
-                          onPress={() => setEditingResult(props.result)}
+                          onPress={editDisplayedLook}
                           variant="primary"
                           stitch={false}
                           buttonStyle={styles.primaryButton}
                         />
                       </View>
                     </>
-                  ) : props.result.verdict === "Can't judge" ? (
+                  ) : displayResult.verdict === "Can't judge" ? (
                     <>
-                      {props.result.tier === 'premium' && 'reason' in props.result && (
-                        <Text style={[styles.reasonText, styles.mutedReasonText]}>{props.result.reason}</Text>
+                      {displayResult.tier === 'premium' && 'reason' in displayResult && (
+                        <Text style={[styles.reasonText, styles.mutedReasonText]}>{displayResult.reason}</Text>
                       )}
-                      {props.result.tier === 'free' && (
+                      {displayResult.tier === 'free' && (
                         <View testID="check-my-look-free-upsell" style={styles.upsellCard}>
                           <Text style={styles.upsellTitle}>Premium can ask the one question that settles it.</Text>
                           <AppButton
@@ -1573,7 +1860,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                         </View>
                       )}
                     </>
-                  ) : props.result.tier === 'free' ? (
+                  ) : displayResult.tier === 'free' ? (
                     <View testID="check-my-look-free-upsell" style={styles.upsellCard}>
                       <Text style={styles.upsellTitle}>Want to know why?</Text>
                       <Text style={styles.upsellBody}>
@@ -1588,12 +1875,12 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                         buttonStyle={styles.upsellButton}
                       />
                     </View>
-                  ) : props.result.verdict === 'Ask' ? (
+                  ) : displayResult.verdict === 'Ask' ? (
                     renderedJudgeQuestion()
-                  ) : 'source' in props.result ? (
+                  ) : 'source' in displayResult ? (
                     <>
-                      {'reason' in props.result && (
-                        <Text style={styles.reasonText}>{props.result.reason}</Text>
+                      {'reason' in displayResult && (
+                        <Text style={styles.reasonText}>{displayResult.reason}</Text>
                       )}
                       {judgeSwap && (
                         <View testID="check-my-look-swap-card" style={styles.swapCard}>
@@ -1636,17 +1923,17 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                     </>
                   ) : (
                     <>
-                      {props.result.working.length > 0 && (
-                        <ResultList title="What works" values={props.result.working} />
+                      {displayResult.working.length > 0 && (
+                        <ResultList title="What works" values={displayResult.working} />
                       )}
-                      {props.result.clashes.length > 0 && (
-                        <ResultList title="Worth reconsidering" values={props.result.clashes} />
+                      {displayResult.clashes.length > 0 && (
+                        <ResultList title="Worth reconsidering" values={displayResult.clashes} />
                       )}
-                      {props.result.notes.length > 0 && <ResultList title="A note" values={props.result.notes} />}
-                      {props.result.swaps.length > 0 && (
+                      {displayResult.notes.length > 0 && <ResultList title="A note" values={displayResult.notes} />}
+                      {displayResult.swaps.length > 0 && (
                         <View style={styles.resultSection}>
                           <Text style={styles.resultSectionTitle}>Possible swaps</Text>
-                          {props.result.swaps.map((swap, index) => {
+                          {displayResult.swaps.map((swap, index) => {
                             const original = props.items.find(item => item.id === swap.replacesId);
                             return (
                               <Text key={`${swap.replacesId}-${swap.replacement.id}-${index}`} style={styles.resultLine}>
@@ -1658,10 +1945,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                       )}
                     </>
                   )}
-                  {props.result.feedbackRequestId &&
-                    ['Works', 'Almost', 'Rethink'].includes(props.result.verdict) && (
-                    <CheckLookFeedback key={props.result.feedbackRequestId}
-                      requestId={props.result.feedbackRequestId} />
+                  {displayResult.feedbackRequestId &&
+                    ['Works', 'Almost', 'Rethink'].includes(displayResult.verdict) && (
+                    <CheckLookFeedback key={displayResult.feedbackRequestId}
+                      requestId={displayResult.feedbackRequestId} previewOnly={previewEnabled} />
                   )}
                   </View>
                 </ScrollView>
@@ -1673,17 +1960,17 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
             >
               {showingVerdictView ? (
                 <>
-                  {dailyLimitReached ? (
+                  {displayDailyLimitReached ? (
                     <View testID="check-my-look-daily-limit" accessibilityLiveRegion="polite" style={styles.dailyLimitCard}>
                       <Text style={[styles.limitTitle, { fontFamily: lookHeadingFontFamily(28) }]}>
                         You’ve used today’s looks.
                       </Text>
                       <Text style={styles.limitBody}>
-                        {props.isPremium
+                        {displayIsPremium
                           ? `Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} look checks a day. Your checks reset tomorrow.`
                           : `Free includes ${CHECK_LOOK_FREE_VERDICTS_PER_DAY} look checks a day. Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY}. Your checks reset tomorrow.`}
                       </Text>
-                      {!props.isPremium && (
+                      {!displayIsPremium && (
                         <AppButton
                           testID="check-my-look-limit-upgrade"
                           label="Upgrade to Premium"
@@ -1711,7 +1998,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                     <Pressable
                       testID="check-my-look-edit-action"
                       accessibilityRole="button"
-                      onPress={() => { if (props.result) setEditingResult(props.result); }}
+                      onPress={editDisplayedLook}
                       style={({ pressed }) => [styles.secondaryActionButton, pressed && styles.pressed]}
                     >
                       <Text
@@ -1721,17 +2008,17 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                     </Pressable>
                   </View>
                 </>
-              ) : dailyLimitReached ? (
+              ) : displayDailyLimitReached ? (
                 <View testID="check-my-look-daily-limit" accessibilityLiveRegion="polite" style={styles.dailyLimitCard}>
                     <Text style={[styles.limitTitle, { fontFamily: lookHeadingFontFamily(28) }]}>
                       You’ve used today’s looks.
                   </Text>
                   <Text style={styles.limitBody}>
-                    {props.isPremium
+                    {displayIsPremium
                       ? `Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY} look checks a day. Your checks reset tomorrow.`
                       : `Free includes ${CHECK_LOOK_FREE_VERDICTS_PER_DAY} look checks a day. Premium includes ${CHECK_LOOK_PREMIUM_VERDICTS_PER_DAY}. Your checks reset tomorrow.`}
                   </Text>
-                  {!props.isPremium && (
+                  {!displayIsPremium && (
                     <AppButton
                       testID="check-my-look-limit-upgrade"
                       label="Upgrade to Premium"
@@ -1875,6 +2162,42 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   content: { paddingBottom: 18 },
+  previewStrip: {
+    marginBottom: 8,
+    padding: 8,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: UI_TOKENS.color.border,
+    borderRadius: 12,
+    backgroundColor: UI_TOKENS.color.sand,
+  },
+  previewTitle: {
+    color: UI_TOKENS.color.muted,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 12,
+  },
+  previewGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  previewResultGroup: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  previewGroupLabel: {
+    width: 42,
+    marginTop: 9,
+    color: UI_TOKENS.color.muted,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 12,
+  },
+  previewChoices: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  previewChip: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: UI_TOKENS.color.border,
+    borderRadius: 14,
+    backgroundColor: UI_TOKENS.color.ivory,
+  },
+  previewChipSelected: { borderColor: UI_TOKENS.color.navy, backgroundColor: UI_TOKENS.color.navy },
+  previewChipText: { color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 12 },
+  previewChipTextSelected: { color: UI_TOKENS.color.ivory },
   sectionTitle: { color: UI_TOKENS.color.ink, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 15, marginBottom: 4 },
   helper: { color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13, lineHeight: 19 },
   boardHeading: { marginTop: 22, marginBottom: 3 },
