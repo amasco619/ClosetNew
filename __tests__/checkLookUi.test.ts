@@ -145,7 +145,13 @@ async function main() {
     'Your Free plan includes 5 look checks a day. Please try again tomorrow.',
   );
   const bundled = await build({
-    entryPoints: ['components/CheckMyLookSheet.tsx'],
+    stdin: {
+      contents: `
+        export {CheckMyLookSheet} from './components/CheckMyLookSheet';
+        export {getVerdictLayoutChecks} from './hooks/useVerdictLayoutDiagnostics';
+      `,
+      resolveDir: process.cwd(), loader: 'ts',
+    },
     bundle: true, platform: 'node', format: 'cjs', write: false, jsx: 'automatic',
     plugins: [plugin], external: ['react', 'react/jsx-runtime'],
   });
@@ -178,6 +184,10 @@ async function main() {
     coOrdOwnerId?: string;
     onLinkCoOrd?(top: WardrobeItem, bottom: WardrobeItem): Promise<void>;
   }>;
+  const layoutChecks = module.exports.getVerdictLayoutChecks as (
+    rects: Record<string, { x: number; y: number; width: number; height: number }>,
+    insets: { top: number; right: number; bottom: number; left: number },
+  ) => Record<string, number | boolean | null>;
   const renderer = requireProject('react-test-renderer');
   let upgradeCalls = 0;
   let checkCalls = 0;
@@ -992,10 +1002,13 @@ async function main() {
     .find(node => node.props.testID === 'check-my-look-sheet')?.props.style as Array<Record<string, unknown>>;
   assert.ok(sheetStyle.some(style => style?.height === '100%'),
     'the result replaces the form with a full-height view');
-  assert.ok(screen.root.findAllByType('KeyboardAwareScrollView')
-    .some(node => (node.props.style as Array<Record<string, unknown>>)
-      .some(style => style?.display === 'none')),
-  'the form stays mounted while hidden behind the verdict');
+  const formWrapper = screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-form-wrapper');
+  assert.ok(formWrapper);
+  assert.ok((formWrapper.props.style as Array<Record<string, unknown>>)
+    .some(style => style?.display === 'none'),
+  'the native ancestor hides the entire keyboard-controller wrapper, not only its inner scroll');
+  assert.ok(formWrapper.children.length > 0, 'the hidden form stays mounted');
   assert.ok(pressable('check-my-look-edit-header'), 'Edit this look stays in the verdict header');
   assert.ok(pressable('check-my-look-another'), 'the sticky bar offers Check another look');
   assert.ok(pressable('check-my-look-edit-action'), 'the sticky bar also offers Edit this look');
@@ -1027,33 +1040,58 @@ async function main() {
   });
   assert.ok(verdictScroll() && containsTestId(verdictScroll() as { children: unknown[]; props?: Record<string, unknown> },
     'check-my-look-free-upsell'), 'the Free Premium card stays inside the verdict scroll content');
-  // Feed native-style events into the mounted screen. These verify diagnostic
-  // wiring, not Yoga's layout: only the owner's device can establish those sizes.
+  // Replay the owner's BEFORE-FIX native measurements. In particular the form
+  // *inner scroll* was zero, but the keyboard controller's outer wrapper grew.
+  const beforeFix = {
+    sheet: { x: 0, y: 0, width: 411.4285583496094, height: 882.2857055664062 },
+    header: { x: 22.095237731933594, y: 43.80952453613281, width: 367.23809814453125, height: 49.142822265625 },
+    form: { x: 0, y: 0, width: 0, height: 0 },
+    verdictView: { x: 22.095237731933594, y: 411.047607421875, width: 367.23809814453125, height: 318.4761962890625 },
+    scroll: { x: 0, y: 0, width: 367.23809814453125, height: 318.4761962890625 },
+    content: { x: 0, y: 8, width: 367.23809814453125, height: 520 },
+    footer: { x: 22.095237731933594, y: 729.1428833007812, width: 367.23809814453125, height: 152.761962890625 },
+    editContainer: { x: 0, y: 76.95237731933594, width: 367.23809814453125, height: 48 },
+    editButton: { x: 126.0952377319336, y: 0, width: 115.04762268066406, height: 48 },
+  };
+  const beforeChecks = layoutChecks(beforeFix, { top: 35.80952453613281, right: 0, bottom: 14.857142448425293, left: 0 });
+  assert.ok(Number(beforeChecks.gapBelowHeader) > 318,
+    'the original phone measurements fail the directly-under-header acceptance');
+  assert.equal(beforeChecks.editHasTouchTarget, true);
+  assert.equal(beforeChecks.editAboveSafeBottom, true,
+    'windowHeight is not the full translucent Android modal height');
+  assert.equal(beforeChecks.editLabelMeasured, null,
+    'the original measurements do not prove whether the glyphs were painted');
+  // Feed realistic after-fix layout events into the mounted screen. This verifies
+  // event wiring/invariants, not Yoga or physical-device rendering.
   const observedRects = {
     sheet: { x: 0, y: 0, width: 400, height: 800 },
     header: { x: 22, y: 32, width: 356, height: 48 },
-    form: { x: 22, y: 80, width: 356, height: 310 },
-    verdictView: { x: 22, y: 390, width: 356, height: 220 },
-    scroll: { x: 0, y: 0, width: 356, height: 220 },
-    content: { x: 0, y: 8, width: 356, height: 470 },
-    footer: { x: 22, y: 610, width: 356, height: 190 },
+    form: { x: 0, y: 0, width: 0, height: 0 },
+    verdictView: { x: 22, y: 80, width: 356, height: 560 },
+    scroll: { x: 0, y: 0, width: 356, height: 560 },
+    content: { x: 0, y: 8, width: 356, height: 520 },
+    footer: { x: 22, y: 640, width: 356, height: 160 },
     checkAnotherButton: { x: 0, y: 0, width: 356, height: 54 },
     editButton: { x: 0, y: 0, width: 356, height: 48 },
+    editContainer: { x: 0, y: 76, width: 356, height: 48 },
+    editLabel: { x: 8, y: 14, width: 115, height: 20 },
   };
   const diagnosticTargets = {
     sheet: 'check-my-look-sheet',
     header: 'check-my-look-verdict-header',
-    form: 'check-my-look-scroll',
+    form: 'check-my-look-form-wrapper',
     verdictView: 'check-my-look-verdict-view',
     scroll: 'check-my-look-verdict-scroll',
     content: 'check-my-look-verdict-content',
     footer: 'check-my-look-sticky-bar',
     checkAnotherButton: 'check-my-look-another',
     editButton: 'check-my-look-edit-action',
+    editContainer: 'check-my-look-edit-container',
+    editLabel: 'check-my-look-edit-label',
   };
   await React.act(async () => {
     for (const [part, id] of Object.entries(diagnosticTargets)) {
-      const target = ['View', 'ScrollView', 'KeyboardAwareScrollView', 'KeyboardAvoidingView', 'AnimatedView', 'Pressable']
+      const target = ['View', 'Text', 'ScrollView', 'KeyboardAwareScrollView', 'KeyboardAvoidingView', 'AnimatedView', 'Pressable']
         .flatMap(type => screen.root.findAllByType(type)).find(node => node.props.testID === id);
       assert.ok(target, `${part} is mounted and measurable`);
       const event = { nativeEvent: { layout: observedRects[part as keyof typeof observedRects] } };
@@ -1069,6 +1107,21 @@ async function main() {
   assert.ok(diagnosticLogs.some(log => log.phase === 'appeared'));
   assert.equal(measured.windowHeight, 800);
   assert.equal(measured.coordinateSpace, 'parent-relative');
+  assert.deepEqual(measured.checks, {
+    formCollapsed: true, gapBelowHeader: 0, contentOverflows: false,
+    footerFitsSheet: true, editHasTouchTarget: true, editAboveSafeBottom: true, editLabelMeasured: true,
+  }, 'native event rectangles satisfy the layout acceptance checks');
+  assert.equal(observedRects.content.y, 8, 'the content begins 8dp below the header');
+  const smallPhoneChecks = layoutChecks({
+    ...observedRects,
+    sheet: { ...observedRects.sheet, height: 640 },
+    verdictView: { ...observedRects.verdictView, height: 400 },
+    scroll: { ...observedRects.scroll, height: 400 },
+    footer: { ...observedRects.footer, y: 480 },
+  }, { top: 0, right: 0, bottom: 24, left: 0 });
+  assert.equal(smallPhoneChecks.contentOverflows, true, '640dp content can scroll');
+  assert.equal(smallPhoneChecks.footerFitsSheet, true, '640dp footer fits');
+  assert.equal(smallPhoneChecks.editAboveSafeBottom, true, '640dp Edit target clears the safe area');
   assert.deepEqual(measured.safeAreaInsets, { top: 0, right: 0, bottom: 24, left: 0 });
   assert.equal(measured.formMeasurementMayPrecedeHide, true,
     'an old form measurement must not be misreported as a measured zero height');
@@ -1093,8 +1146,11 @@ async function main() {
     assert.ok(pressable('check-my-look-another'), `${platform} renders Check another look`);
     const editAction = pressable('check-my-look-edit-action');
     assert.ok(editAction, `${platform} renders Edit this look below the primary action`);
-    const editStyle = editAction.props.buttonStyle as Record<string, unknown>;
-    assert.equal(editStyle.minHeight, 48);
+    const editStyles = (editAction.props.style as (state: { pressed: boolean }) => Array<Record<string, unknown>>)({ pressed: false });
+    assert.ok(editStyles.some(style => style?.minHeight === 48));
+    const editLabel = screen.root.findAllByType('Text')
+      .find(node => node.props.testID === 'check-my-look-edit-label');
+    assert.equal((editLabel?.props.style as Record<string, unknown>).color, UI_TOKENS.color.bronze);
     const actionBarStyle = screen.root.findAllByType('View')
       .find(node => node.props.testID === 'check-my-look-sticky-bar')?.props.style as Array<Record<string, unknown>>;
     assert.ok(actionBarStyle.some(style => style?.gap === 12), `${platform} keeps the 12 dp button gap`);
@@ -1245,7 +1301,12 @@ async function main() {
     node.props.testID === 'check-my-look-outfit-board');
   assert.ok(board(), 'the verdict view uses the read-only OutfitBoard');
   assert.ok(textContent().includes('cream blouse') && textContent().includes('navy midi-skirt'));
-  await press('check-my-look-edit-header');
+  await press('check-my-look-edit-action');
+  assert.equal(verdictView(), undefined, 'the native bottom Edit action restores the mounted form');
+  const restoredForm = screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-form-wrapper');
+  assert.equal((restoredForm?.props.style as Array<Record<string, unknown>>)
+    .some(style => style?.display === 'none'), false);
   assert.equal(pressable('check-my-look-brief-denomination')?.props.accessibilityLabel,
     'Denomination: Anglican', 'Edit returns to the form with the brief answer intact');
   assert.ok(pressable(`check-my-look-fact-${viewTop.id}-sleeveLining-lined`),

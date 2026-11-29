@@ -1,9 +1,32 @@
 import { useEffect, useRef } from 'react';
 import { Dimensions, Platform, type LayoutChangeEvent, type LayoutRectangle } from 'react-native';
 
-type Part = 'sheet' | 'header' | 'form' | 'verdictView' | 'scroll' | 'content' |
-  'footer' | 'checkAnotherButton' | 'editButton' | 'checkAnotherContainer' | 'editContainer';
+type Part = 'sheet' | 'header' | 'form' | 'formScroll' | 'verdictView' | 'scroll' | 'content' |
+  'footer' | 'checkAnotherButton' | 'editButton' | 'checkAnotherContainer' | 'editContainer' | 'editLabel';
 type Insets = { top: number; right: number; bottom: number; left: number };
+
+/** Compare observed native rectangles, never inferred style values. */
+export function getVerdictLayoutChecks(
+  r: Partial<Record<Part, LayoutRectangle>>,
+  insets: Insets,
+) {
+  const editBottom = r.footer && r.editContainer && r.editButton
+    ? r.footer.y + r.editContainer.y + r.editButton.y + r.editButton.height : null;
+  return {
+    formCollapsed: r.form ? r.form.height === 0 : null,
+    gapBelowHeader: r.header && r.verdictView && r.scroll
+      ? r.verdictView.y + r.scroll.y - (r.header.y + r.header.height) : null,
+    contentOverflows: r.content && r.scroll
+      ? r.content.y + r.content.height > r.scroll.height + 1 : null,
+    footerFitsSheet: r.footer && r.sheet
+      ? r.footer.y + r.footer.height <= r.sheet.height + 1 : null,
+    editHasTouchTarget: r.editButton
+      ? r.editButton.height >= 48 && r.editButton.width >= 48 : null,
+    editAboveSafeBottom: editBottom !== null && r.sheet
+      ? editBottom <= r.sheet.height - Math.max(insets.bottom, 16) + 1 : null,
+    editLabelMeasured: r.editLabel ? r.editLabel.width > 0 && r.editLabel.height > 0 : null,
+  };
+}
 
 /**
  * U-6c: keep until the owner confirms the physical-device layout fix.
@@ -35,6 +58,7 @@ export function useVerdictLayoutDiagnostics(
         header: rect('header'),
         // Hidden views may not emit a new event. Never report an old height as zero.
         form: rect('form'),
+        formScroll: rect('formScroll'),
         formDisplay: 'none',
         formMeasurementMayPrecedeHide: true,
         verdictView: rect('verdictView'),
@@ -45,6 +69,8 @@ export function useVerdictLayoutDiagnostics(
         editButton: rect('editButton'),
         checkAnotherContainer: current.current.checkAnotherRendered ? rect('checkAnotherContainer') : 'missing',
         editContainer: rect('editContainer'),
+        editLabel: rect('editLabel'),
+        checks: getVerdictLayoutChecks(rectangles.current, current.current.insets),
       }));
     };
     const frame = requestAnimationFrame(() => log('appeared'));

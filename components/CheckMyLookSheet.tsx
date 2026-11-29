@@ -1239,13 +1239,20 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               </>
             )}
 
-            <KeyboardAwareScrollViewCompat
-              ref={checkLookScrollRef}
-              testID="check-my-look-scroll"
+            {/* The keyboard controller owns another flex-growing native wrapper.
+                Hide its ancestor, not just its inner ScrollView, and retain form state. */}
+            <View
+              testID="check-my-look-form-wrapper"
               onLayout={recordVerdictLayout('form')}
               style={[styles.scroll, showingVerdictView && styles.hiddenForm]}
               accessibilityElementsHidden={showingVerdictView}
               importantForAccessibility={showingVerdictView ? 'no-hide-descendants' : 'auto'}
+            >
+            <KeyboardAwareScrollViewCompat
+              ref={checkLookScrollRef}
+              testID="check-my-look-scroll"
+              onLayout={recordVerdictLayout('formScroll')}
+              style={styles.scroll}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.content}
@@ -1477,6 +1484,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 </View>
               )}
             </KeyboardAwareScrollViewCompat>
+            </View>
             {showingVerdictView && props.result && (
               <Animated.View
                 testID="check-my-look-verdict-view"
@@ -1489,6 +1497,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   ref={verdictScrollRef}
                   testID="check-my-look-verdict-scroll"
                   onLayout={recordVerdictLayout('scroll')}
+                  style={styles.scroll}
                   showsVerticalScrollIndicator
                   contentContainerStyle={styles.verdictContent}
                 >
@@ -1704,16 +1713,25 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                       buttonStyle={styles.primaryButton}
                     />
                   )}
-                  <AppButton
-                    testID="check-my-look-edit-action"
-                    onLayout={recordVerdictLayout('editButton')}
-                    onContainerLayout={recordVerdictLayout('editContainer')}
-                    label="Edit this look"
-                    onPress={() => { if (props.result) setEditingResult(props.result); }}
-                    variant="text"
-                    stitch={false}
-                    buttonStyle={styles.secondaryActionButton}
-                  />
+                  <View
+                    testID="check-my-look-edit-container"
+                    onLayout={recordVerdictLayout('editContainer')}
+                    style={styles.editActionContainer}
+                  >
+                    <Pressable
+                      testID="check-my-look-edit-action"
+                      onLayout={recordVerdictLayout('editButton')}
+                      accessibilityRole="button"
+                      onPress={() => { if (props.result) setEditingResult(props.result); }}
+                      style={({ pressed }) => [styles.secondaryActionButton, pressed && styles.pressed]}
+                    >
+                      <Text
+                        testID="check-my-look-edit-label"
+                        onLayout={recordVerdictLayout('editLabel')}
+                        style={styles.editActionText}
+                      >Edit this look</Text>
+                    </Pressable>
+                  </View>
                 </>
               ) : dailyLimitReached ? (
                 <View testID="check-my-look-daily-limit" accessibilityLiveRegion="polite" style={styles.dailyLimitCard}>
@@ -2090,7 +2108,9 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     textAlign: 'center',
   },
-  secondaryActionButton: { minHeight: 48, height: 48, alignSelf: 'center' },
+  editActionContainer: { flexShrink: 0, alignItems: 'center' },
+  secondaryActionButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
+  editActionText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 16, textAlign: 'center' },
   primaryButton: { width: '100%', minHeight: 54, height: 54, paddingHorizontal: 18, borderRadius: 16 },
   remainingCount: { marginTop: 8, textAlign: 'center', color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13 },
   pressed: { opacity: 0.82 },

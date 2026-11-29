@@ -25,6 +25,16 @@ Edit action after the corresponding mounted style-prop tests passed.
 claiming the issue is fixed. Injected layout events verify logging/wiring only;
 they do not run Yoga or verify clipping, transforms, or physical-device visibility.
 
+For translucent Android modals, compare footer bounds with measured modal
+bounds, not `Dimensions.window` alone.
+
+**Why:** Device measurements showed that the modal included the status/navigation
+areas excluded from the window height; treating them as the same viewport
+incorrectly placed an otherwise in-bounds action outside the screen.
+
+**How to apply:** Use parent-relative rectangles consistently and account for
+modal-local safe-area insets before diagnosing navigation-bar overlap.
+
 **Device confirmation (2026-10-16):** The user tested downward swipes while
 scrolled and again at the top on a physical phone, and confirmed both behaved
 as expected. The operating system and screen-reader behavior were not specified.
