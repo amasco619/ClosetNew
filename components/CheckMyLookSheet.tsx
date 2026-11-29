@@ -240,7 +240,7 @@ const VERDICT_PRESENTATION = {
   "Can't judge": { icon: 'remove-circle-outline', color: UI_TOKENS.color.muted },
 } as const;
 
-const CHECK_LOOK_PREVIEW_ENABLED = false;
+const CHECK_LOOK_PREVIEW_ENABLED = true;
 type PreviewPlan = 'free' | 'premium';
 type PreviewResultChoice =
   | 'works' | 'almost' | 'rethink' | 'ask' | 'cant-judge'
