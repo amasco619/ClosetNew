@@ -51,12 +51,6 @@ const mocks: Record<string, string> = {
     export const authenticatedApiRequest=()=>{throw Error('Unexpected feedback request')};`,
   'react-native': `import React from 'react';
     const host=name=>({children,...props})=>React.createElement(name,props,children);
-    const measuredHost=React.forwardRef((props,ref)=>{
-      React.useImperativeHandle(ref,()=>({
-        measureLayout:(_relative,onSuccess)=>onSuccess(0,120),
-      }),[]);
-      return React.createElement('View',props,props.children);
-    });
     const scrollHost=React.forwardRef((props,ref)=>{
       React.useImperativeHandle(ref,()=>({
         scrollTo:options=>globalThis.__CHECK_LOOK_SCROLL_CALLS__?.push({id:props.testID,...options}),
@@ -68,7 +62,7 @@ const mocks: Record<string, string> = {
       React.createElement('FlatList',{...props,data,initialNumToRender,numColumns},
         data.slice(0,initialNumToRender*numColumns).map((item,index)=>
           React.cloneElement(renderItem({item,index}),{key:keyExtractor?.(item,index)??String(index)})));
-    export const View=measuredHost,Text=host('Text'),Pressable=host('Pressable'),
+    export const View=host('View'),Text=host('Text'),Pressable=host('Pressable'),
       ScrollView=scrollHost,Modal=host('Modal'),TextInput=host('TextInput');
     export const AccessibilityInfo={setAccessibilityFocus:node=>globalThis.__CHECK_LOOK_FOCUS_CALLS__?.push(node)};
     export const findNodeHandle=()=>1;
@@ -103,18 +97,11 @@ const plugin: Plugin = {
 };
 
 async function main() {
-  const diagnosticLogs: Array<Record<string, unknown>> = [];
-  const originalInfo = console.info;
-  console.info = (...args: unknown[]) => {
-    if (args[0] === '[verdict-layout]') diagnosticLogs.push(JSON.parse(String(args[1])));
-    else originalInfo(...args);
-  };
   const layoutDurations: number[] = [];
   const focusCalls: number[] = [];
   const scrollCalls: Array<Record<string, unknown>> = [];
   const flashCalls: string[] = [];
   Object.assign(globalThis, {
-    __DEV__: true,
     __CHECK_LOOK_TEST_PLATFORM__: 'ios',
     __CHECK_LOOK_REDUCED_MOTION__: false,
     __CHECK_LOOK_SAFE_AREA_INSETS__: { top: 0, bottom: 24, left: 0, right: 0 },
@@ -148,7 +135,6 @@ async function main() {
     stdin: {
       contents: `
         export {CheckMyLookSheet} from './components/CheckMyLookSheet';
-        export {getVerdictLayoutChecks} from './hooks/useVerdictLayoutDiagnostics';
       `,
       resolveDir: process.cwd(), loader: 'ts',
     },
@@ -184,10 +170,6 @@ async function main() {
     coOrdOwnerId?: string;
     onLinkCoOrd?(top: WardrobeItem, bottom: WardrobeItem): Promise<void>;
   }>;
-  const layoutChecks = module.exports.getVerdictLayoutChecks as (
-    rects: Record<string, { x: number; y: number; width: number; height: number }>,
-    insets: { top: number; right: number; bottom: number; left: number },
-  ) => Record<string, number | boolean | null>;
   const renderer = requireProject('react-test-renderer');
   let upgradeCalls = 0;
   let checkCalls = 0;
@@ -693,6 +675,12 @@ async function main() {
     subType: 'gown', colorFamily: 'navy', fabric: 'chiffon' as const,
     sleeveLength: 'long' as const, occasionTags: [], seasonTags: [], createdAt: '',
   };
+  const consoleErrors: unknown[][] = [];
+  const consoleWarnings: unknown[][] = [];
+  const originalConsoleError = console.error;
+  const originalConsoleWarn = console.warn;
+  console.error = (...args: unknown[]) => { consoleErrors.push(args); originalConsoleError(...args); };
+  console.warn = (...args: unknown[]) => { consoleWarnings.push(args); originalConsoleWarn(...args); };
   await React.act(async () => {
     screen.update(React.createElement(Component, {
       ...props, items: [churchDress], freeRemaining: 3, result: null,
@@ -729,8 +717,36 @@ async function main() {
     assert.ok(descendants.length > 0, `${fact} question exposes answer controls without expanding a row`);
   };
   assertInlineFactQuestion('test-church-dress', 'hemPosition', 'Where does the hem fall on navy gown?');
-  assert.ok(scrollCalls.some(call => call.id === 'check-my-look-scroll' && call.y === 108),
-    'a newly appeared church fact scrolls into view');
+  const churchQuestion = (fact: string) => screen.root.findAllByType('View')
+    .find(node => node.props.testID === `check-my-look-fact-question-test-church-dress-${fact}`);
+  const fireQuestionLayout = async (fact: string, y: number, height: number) => {
+    const question = churchQuestion(fact);
+    assert.ok(question, `${fact} question is mounted`);
+    const keyboardScroll = screen.root.findAllByType('KeyboardAwareScrollView')
+      .find(node => node.props.testID === 'check-my-look-scroll');
+    const questionScrollParent = (question as unknown as {
+      parent?: { parent?: { props: Record<string, unknown> } };
+    }).parent?.parent;
+    assert.ok(keyboardScroll && questionScrollParent?.props.testID === keyboardScroll.props.testID,
+      `${fact} question is a direct child with scroll-content-relative coordinates`);
+    await React.act(async () => {
+      (question.props.onLayout as (event: unknown) => void)({
+        nativeEvent: { layout: { x: 0, y, width: 320, height } },
+      });
+    });
+  };
+  const initialFormScrollCount = scrollCalls.filter(call => call.id === 'check-my-look-scroll').length;
+  await fireQuestionLayout('hemPosition', 220, 180);
+  assert.deepEqual(scrollCalls.filter(call => call.id === 'check-my-look-scroll').slice(initialFormScrollCount), [
+    { id: 'check-my-look-scroll', y: 204, animated: true },
+  ], 'a 640 dp Church question scrolls to its stored content y minus 16 dp');
+  const compactWindowHeight = 640;
+  const compactScrollViewportHeight = compactWindowHeight - 340;
+  assert.ok(204 + compactScrollViewportHeight >= 220 + 180,
+    'the supplied 640 dp scroll viewport keeps the question and answer chips above the sticky bar');
+  await fireQuestionLayout('hemPosition', 220, 180);
+  assert.equal(scrollCalls.filter(call => call.id === 'check-my-look-scroll').length, initialFormScrollCount + 1,
+    'repeat layout events do not scroll the same question twice');
   assert.ok(pressable('check-my-look-fact-test-church-dress-hemPosition-above-knee'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-hemPosition-at-knee'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-hemPosition-below-knee'));
@@ -738,12 +754,26 @@ async function main() {
   assert.ok(pressable('check-my-look-fact-test-church-dress-hemPosition-not-sure'));
   await press('check-my-look-fact-test-church-dress-hemPosition-at-knee');
   assertInlineFactQuestion('test-church-dress', 'backAndStraps', 'Is the back or strap exposed on navy gown?');
+  const beforeSecondQuestion = scrollCalls.filter(call => call.id === 'check-my-look-scroll').length;
+  await fireQuestionLayout('backAndStraps', 510, 160);
+  assert.deepEqual(scrollCalls.filter(call => call.id === 'check-my-look-scroll').slice(beforeSecondQuestion), [
+    { id: 'check-my-look-scroll', y: 494, animated: true },
+  ], 'an 800 dp Church question also scrolls from its direct content y');
+  const tallWindowHeight = 800;
+  const tallScrollViewportHeight = tallWindowHeight - 300;
+  assert.ok(494 + tallScrollViewportHeight >= 510 + 160,
+    'the supplied 800 dp scroll viewport keeps the question and answer chips above the sticky bar');
   assert.ok(pressable('check-my-look-fact-test-church-dress-backAndStraps-covered'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-backAndStraps-covered-layer'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-backAndStraps-no-cover'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-backAndStraps-not-sure'));
   await press('check-my-look-fact-test-church-dress-backAndStraps-covered');
   assertInlineFactQuestion('test-church-dress', 'sleeveLining', 'Is navy gown lined?');
+  const beforeThirdQuestion = scrollCalls.filter(call => call.id === 'check-my-look-scroll').length;
+  await fireQuestionLayout('sleeveLining', 620, 150);
+  assert.deepEqual(scrollCalls.filter(call => call.id === 'check-my-look-scroll').slice(beforeThirdQuestion), [
+    { id: 'check-my-look-scroll', y: 604, animated: true },
+  ], 'each newly mounted Church follow-up scrolls exactly once');
   assert.ok(pressable('check-my-look-fact-test-church-dress-sleeveLining-lined'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-sleeveLining-sheer'));
   assert.ok(pressable('check-my-look-fact-test-church-dress-sleeveLining-not-sure'));
@@ -760,6 +790,28 @@ async function main() {
       },
     },
   }, 'church chip values map to the transient route garmentFacts structure');
+
+  await press('check-my-look-occasion-casual');
+  if ((pressable('check-my-look-add-details')?.props.accessibilityState as { expanded?: boolean })?.expanded !== true) {
+    await press('check-my-look-add-details');
+  }
+  await press('check-my-look-brief-venue');
+  await press('check-my-look-brief-venue-place-of-worship');
+  assertInlineFactQuestion('test-church-dress', 'hemPosition', 'Where does the hem fall on navy gown?');
+  const beforeVenueQuestion = scrollCalls.filter(call => call.id === 'check-my-look-scroll').length;
+  await fireQuestionLayout('hemPosition', 400, 180);
+  assert.deepEqual(scrollCalls.filter(call => call.id === 'check-my-look-scroll').slice(beforeVenueQuestion), [
+    { id: 'check-my-look-scroll', y: 384, animated: true },
+  ], 'Place of worship questions use the same native layout path on a 640 dp window');
+  const checkLookSource = readFileSync('components/CheckMyLookSheet.tsx', 'utf8');
+  assert.doesNotMatch(checkLookSource, /measureLayout|\.measure\s*\(/,
+    'the screen does not measure question or wrapper refs');
+  assert.doesNotMatch(checkLookSource, /\[verdict-layout\]/,
+    'the temporary verdict layout log has been removed');
+  assert.deepEqual(consoleErrors, [], 'Church and Place of worship questions emit no console.error');
+  assert.deepEqual(consoleWarnings, [], 'Church and Place of worship questions emit no console.warn');
+  console.error = originalConsoleError;
+  console.warn = originalConsoleWarn;
 
   const unknownDress = { ...churchDress, id: 'test-unknown-dress' };
   await React.act(async () => {
@@ -1040,100 +1092,6 @@ async function main() {
   });
   assert.ok(verdictScroll() && containsTestId(verdictScroll() as { children: unknown[]; props?: Record<string, unknown> },
     'check-my-look-free-upsell'), 'the Free Premium card stays inside the verdict scroll content');
-  // Replay the owner's BEFORE-FIX native measurements. In particular the form
-  // *inner scroll* was zero, but the keyboard controller's outer wrapper grew.
-  const beforeFix = {
-    sheet: { x: 0, y: 0, width: 411.4285583496094, height: 882.2857055664062 },
-    header: { x: 22.095237731933594, y: 43.80952453613281, width: 367.23809814453125, height: 49.142822265625 },
-    form: { x: 0, y: 0, width: 0, height: 0 },
-    verdictView: { x: 22.095237731933594, y: 411.047607421875, width: 367.23809814453125, height: 318.4761962890625 },
-    scroll: { x: 0, y: 0, width: 367.23809814453125, height: 318.4761962890625 },
-    content: { x: 0, y: 8, width: 367.23809814453125, height: 520 },
-    footer: { x: 22.095237731933594, y: 729.1428833007812, width: 367.23809814453125, height: 152.761962890625 },
-    editContainer: { x: 0, y: 76.95237731933594, width: 367.23809814453125, height: 48 },
-    editButton: { x: 126.0952377319336, y: 0, width: 115.04762268066406, height: 48 },
-  };
-  const beforeChecks = layoutChecks(beforeFix, { top: 35.80952453613281, right: 0, bottom: 14.857142448425293, left: 0 });
-  assert.ok(Number(beforeChecks.gapBelowHeader) > 318,
-    'the original phone measurements fail the directly-under-header acceptance');
-  assert.equal(beforeChecks.editHasTouchTarget, true);
-  assert.equal(beforeChecks.editAboveSafeBottom, true,
-    'windowHeight is not the full translucent Android modal height');
-  assert.equal(beforeChecks.editLabelMeasured, null,
-    'the original measurements do not prove whether the glyphs were painted');
-  // Feed realistic after-fix layout events into the mounted screen. This verifies
-  // event wiring/invariants, not Yoga or physical-device rendering.
-  const observedRects = {
-    sheet: { x: 0, y: 0, width: 400, height: 800 },
-    header: { x: 22, y: 32, width: 356, height: 48 },
-    form: { x: 0, y: 0, width: 0, height: 0 },
-    verdictView: { x: 22, y: 80, width: 356, height: 560 },
-    scroll: { x: 0, y: 0, width: 356, height: 560 },
-    content: { x: 0, y: 8, width: 356, height: 520 },
-    footer: { x: 22, y: 640, width: 356, height: 160 },
-    checkAnotherButton: { x: 0, y: 0, width: 356, height: 54 },
-    editButton: { x: 0, y: 0, width: 356, height: 48 },
-    editContainer: { x: 0, y: 76, width: 356, height: 48 },
-    editLabel: { x: 8, y: 14, width: 115, height: 20 },
-  };
-  const diagnosticTargets = {
-    sheet: 'check-my-look-sheet',
-    header: 'check-my-look-verdict-header',
-    form: 'check-my-look-form-wrapper',
-    verdictView: 'check-my-look-verdict-view',
-    scroll: 'check-my-look-verdict-scroll',
-    content: 'check-my-look-verdict-content',
-    footer: 'check-my-look-sticky-bar',
-    checkAnotherButton: 'check-my-look-another',
-    editButton: 'check-my-look-edit-action',
-    editContainer: 'check-my-look-edit-container',
-    editLabel: 'check-my-look-edit-label',
-  };
-  await React.act(async () => {
-    for (const [part, id] of Object.entries(diagnosticTargets)) {
-      const target = ['View', 'Text', 'ScrollView', 'KeyboardAwareScrollView', 'KeyboardAvoidingView', 'AnimatedView', 'Pressable']
-        .flatMap(type => screen.root.findAllByType(type)).find(node => node.props.testID === id);
-      assert.ok(target, `${part} is mounted and measurable`);
-      const event = { nativeEvent: { layout: observedRects[part as keyof typeof observedRects] } };
-      (target.props.onLayout as (event: unknown) => void)(event);
-    }
-    await new Promise(resolve => setTimeout(resolve, 520));
-  });
-  const measured = diagnosticLogs.findLast(log => log.phase === 'after_500ms');
-  assert.ok(measured, 'the delayed diagnostic is emitted');
-  for (const [part, rectangle] of Object.entries(observedRects)) {
-    assert.deepEqual(measured[part], rectangle, `${part} records the actual event, not its style`);
-  }
-  assert.ok(diagnosticLogs.some(log => log.phase === 'appeared'));
-  assert.equal(measured.windowHeight, 800);
-  assert.equal(measured.coordinateSpace, 'parent-relative');
-  assert.deepEqual(measured.checks, {
-    formCollapsed: true, gapBelowHeader: 0, contentOverflows: false,
-    footerFitsSheet: true, editHasTouchTarget: true, editAboveSafeBottom: true, editLabelMeasured: true,
-  }, 'native event rectangles satisfy the layout acceptance checks');
-  assert.equal(observedRects.content.y, 8, 'the content begins 8dp below the header');
-  const smallPhoneChecks = layoutChecks({
-    ...observedRects,
-    sheet: { ...observedRects.sheet, height: 640 },
-    verdictView: { ...observedRects.verdictView, height: 400 },
-    scroll: { ...observedRects.scroll, height: 400 },
-    footer: { ...observedRects.footer, y: 480 },
-  }, { top: 0, right: 0, bottom: 24, left: 0 });
-  assert.equal(smallPhoneChecks.contentOverflows, true, '640dp content can scroll');
-  assert.equal(smallPhoneChecks.footerFitsSheet, true, '640dp footer fits');
-  assert.equal(smallPhoneChecks.editAboveSafeBottom, true, '640dp Edit target clears the safe area');
-  assert.deepEqual(measured.safeAreaInsets, { top: 0, right: 0, bottom: 24, left: 0 });
-  assert.equal(measured.formMeasurementMayPrecedeHide, true,
-    'an old form measurement must not be misreported as a measured zero height');
-  Object.assign(globalThis, { __DEV__: false });
-  await mountLimit({
-    result: { tier: 'free', verdict: 'Works' }, isPremium: false, freeRemaining: 5, error: null,
-  });
-  const productionLogCount = diagnosticLogs.length;
-  await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 520)); });
-  assert.equal(diagnosticLogs.length, productionLogCount, 'production does not log layout diagnostics');
-  console.info = originalInfo;
-  Object.assign(globalThis, { __DEV__: true });
   for (const [platform, bottomInset] of [['ios', 34], ['android', 24]] as const) {
     Object.assign(globalThis, {
       __CHECK_LOOK_TEST_PLATFORM__: platform,

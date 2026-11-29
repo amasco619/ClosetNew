@@ -8,30 +8,11 @@
 
 ## Table of Contents
 
-**U-6c verdict layout — fixes awaiting physical-device confirmation:** The
-owner's Android logs measured a 318dp gap below the header while the form's
-inner scroll was zero-sized. Keyboard controller wraps that scroll in another
-flex-growing container; an enclosing native View now hides the entire form
-subtree with `display: none`, retaining all selections and answers. The verdict
-scroll fills the space between header and footer; its content retains an 8dp
-top inset. The bottom Edit action uses native Pressable/Text like the working
-header action, with a minimum 48dp target and bronze text, without AppButton's
-animated label or overflow clipping. The measured old Edit target/container
-already had valid size and were inside the modal safe bounds: its precise
-native painting failure was not established by the rectangle logs.
-
-Keep the two DEV-only `[verdict-layout]` lines per appearance (first animation
-frame and 500ms later) until the owner confirms the fix. They now distinguish
-the enclosing form View from its inner scroll and include the Edit text label
-and geometry checks. Rectangles are parent-relative native `onLayout` events;
-`not_measured` is not zero, and a hidden view's old rectangle may precede its
-hide. The translucent Android modal can include system bars excluded from
-`Dimensions.window`; compare footer placement against the measured sheet,
-not the smaller window height. No garment, verdict text or account data is
-logged; production logging stays disabled. Mounted event tests include the
-owner's before-fix rectangles and supplied 800dp/640dp cases; these verify
-event handling and invariants, not device rendering. Judge/request generation,
-Premium handoff, quota and all result branches remain unchanged.
+**Check My Look layout:** The owner confirmed the Android verdict layout on
+device. The hidden keyboard form wrapper stays mounted with its selection and
+answers retained. Church follow-up questions are direct scroll-content children;
+their native `onLayout` y-position scrolls the question into view without
+measuring a wrapper ref. Temporary verdict layout logs have been removed.
 
 1. [Import / Migration Instructions](#1-import--migration-instructions)
 2. [Project Overview](#2-project-overview)
