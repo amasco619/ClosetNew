@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { Client } from 'pg';
 import { FABRIC_OPTIONS } from '../constants/fabricOptions';
 import {
-  ALL_FABRICS, ALL_FITS, ALL_PATTERNS, ALL_PATTERN_SCALES,
+  ALL_FABRICS, ALL_FITS, ALL_PATTERNS, ALL_PATTERN_SCALES, type Fabric,
 } from '../constants/types';
 
 const migrationDirectory = resolve('supabase/migrations');
@@ -44,6 +44,10 @@ function latestMigrationValues(name: string, column: string): string[] {
 function sqlLiteral(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
+
+type SameMembers<A, B> = [A] extends [B] ? [B] extends [A] ? true : false : false;
+const fabricTypeMatchesOptions: SameMembers<Fabric, (typeof FABRIC_OPTIONS)[number]> = true;
+void fabricTypeMatchesOptions;
 
 assert.deepEqual(
   [...valuesFromConstraint(baseMigration, 'wardrobe_items_fabric_check', 'fabric')!].sort(),

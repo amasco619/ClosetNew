@@ -4283,3 +4283,13 @@ copy rather than “busy”; transient retry behaviour is unchanged. No attempt 
 made to trust partially malformed JSON or invalid required category/subtype
 fields. See `docs/reports/r45-classifier-robustness-report.md` for the regression,
 limitations, hashes and verification evidence.
+
+### Fabric vocabulary and database contract
+
+`Fabric`, the picker/classifier options and the applied
+`wardrobe_items_fabric_check` now cover the same 32 canonical values; the
+database column remains nullable. `fabricConstraintMigration.test.ts` reads the
+constraint values from the migrations and checks them against the options, and
+its compile-time assertion keeps the `Fabric` union aligned with those options.
+The server API field list is documented in `server/README.md`. The live
+constraint was verified read-only; no database changes were made in this task.

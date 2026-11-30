@@ -18,7 +18,7 @@ export type MetalPreference = 'gold' | 'silver' | 'rose-gold' | 'mixed';
 
 export type Pattern = 'solid' | 'stripe' | 'floral' | 'check' | 'print' | 'wax-print' | 'color-block' | 'geometric' | 'animal';
 export type PatternScale = 'small' | 'medium' | 'large';
-export type Fabric = 'cotton' | 'silk' | 'denim' | 'wool' | 'linen' | 'lace' | 'synthetic' | 'leather' | 'knit' | 'satin' | 'cashmere' | 'suede' | 'velvet' | 'tweed' | 'chiffon' | 'jersey' | 'corduroy';
+export type Fabric = 'chiffon' | 'silk' | 'satin' | 'linen' | 'lace' | 'cotton' | 'jersey' | 'synthetic' | 'knit' | 'denim' | 'tweed' | 'wool' | 'cashmere' | 'suede' | 'leather' | 'velvet' | 'corduroy' | 'george' | 'swiss voile' | 'aso-oke' | 'akwete' | 'hollandais' | 'cord lace' | 'french lace' | 'beaded lace' | 'ankara/wax print' | 'adire' | 'brocade' | 'sequin' | 'crepe' | 'wool blend' | 'polyester blend';
 // Perceived fabric weight. Drives texture-pairing logic ("lighter top + heavier
 // bottom in cool seasons reads layered, not lumpy"). Captured at upload, or
 // inferred from sub-type for legacy items via `inferFabricWeight()`.
