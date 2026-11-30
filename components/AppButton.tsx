@@ -49,6 +49,7 @@ export interface AppButtonProps {
   successHoldMs?: number;
   testID?: string;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
   subLabel?: string;
   leadingAccessory?: React.ReactNode;
   trailingAccessory?: React.ReactNode;
@@ -85,6 +86,7 @@ export function AppButton({
   successHoldMs = UI_TOKENS.motion.successHold,
   testID,
   accessibilityLabel,
+  accessibilityHint,
   subLabel,
   leadingAccessory,
   trailingAccessory,
@@ -386,6 +388,7 @@ export function AppButton({
         disabled={isDisabled}
         accessibilityRole="button"
         accessibilityLabel={status === 'success' ? successLabel ?? accessibilityLabel ?? label : accessibilityLabel ?? visibleLabel}
+        accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled: isDisabled, busy: isBusy }}
         style={[
           styles.base,

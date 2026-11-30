@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, TextInput, ScrollView, Dimensions, Platform } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Circle, Path, Line, Ellipse, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +12,7 @@ import Colors from '@/constants/colors';
 import { AppButton } from '@/components/AppButton';
 import { UI_TOKENS } from '@/constants/uiTokens';
 import * as Haptics from 'expo-haptics';
-import Animated, { FadeInDown, FadeInRight, FadeInUp } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeInRight, FadeInUp, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { LIFESTYLE_OPTIONS, LIFESTYLE_SCENARIOS, type LifestyleKey } from '@/constants/lifestyle';
 import { rs } from '../lib/responsive';
 import { ONBOARDING_STEP_COUNT, onboardingResumeStep, onboardingStyleGoal } from '../shared/profile-personalization';
@@ -180,6 +181,25 @@ function deriveContrast(skin: SkinTone | null, hair: HairColor | null): Contrast
 
 const TOTAL_STEPS = ONBOARDING_STEP_COUNT;
 
+function onboardingProgressFraction(step: number, totalSteps: number): number {
+  return 0.15 + 0.85 * (step + 1) / totalSteps;
+}
+
+function getContinueHelperText(step: number, skinTone: SkinTone | null, undertone: Undertone | null): string | null {
+  switch (step) {
+    case 0: return 'Add your name to continue';
+    case 1: return 'Choose one to continue';
+    case 3: return 'Choose one to continue';
+    case 4:
+      if (!skinTone && !undertone) return 'Choose a skin tone and an undertone to continue';
+      if (skinTone && !undertone) return 'Now choose an undertone to continue';
+      if (!skinTone && undertone) return 'Now choose a skin tone to continue';
+      return null;
+    case 5: return 'Choose a primary style to continue';
+    default: return null;
+  }
+}
+
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const { updateProfile, profile } = useApp();
@@ -210,6 +230,9 @@ export default function OnboardingScreen() {
     active: profile.lifestyleActive ?? 0,
     brunch: profile.lifestyleBrunch ?? 0,
   });
+  const reduceMotion = useReducedMotion();
+  const progress = useSharedValue(onboardingProgressFraction(step, TOTAL_STEPS));
+  const progressFillStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
   const derivedContrast = deriveContrast(skinTone, hairColor);
@@ -229,6 +252,15 @@ export default function OnboardingScreen() {
       default: return true;
     }
   };
+  const canContinue = canProceed();
+  const continueHelperText = canContinue ? null : getContinueHelperText(step, skinTone, undertone);
+  const hasContinueHelperSlot = step === 0 || step === 1 || step === 3 || step === 4 || step === 5;
+
+  useEffect(() => {
+    progress.value = withTiming(onboardingProgressFraction(step, TOTAL_STEPS), {
+      duration: reduceMotion ? 0 : 280,
+    });
+  }, [progress, reduceMotion, step]);
 
   const toggleAversion = (c: string) => {
     setColorAversions(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]);
@@ -277,6 +309,7 @@ export default function OnboardingScreen() {
     } else {
       saveProgress(step, true);
       router.replace('/(tabs)');
+      requestAnimationFrame(() => router.push('/add-item'));
     }
   };
 
@@ -315,7 +348,7 @@ export default function OnboardingScreen() {
               <TextInput
                 style={[styles.textInput, nameFocused && styles.textInputFocused]}
                 placeholder="Your name"
-                placeholderTextColor="rgba(16,24,38,0.30)"
+                placeholderTextColor={UI_TOKENS.color.muted}
                 value={name}
                 onChangeText={setName}
                 onFocus={() => setNameFocused(true)}
@@ -653,11 +686,11 @@ export default function OnboardingScreen() {
             <View style={styles.finishIcon}>
               <Ionicons name="checkmark-circle" size={56} color={Colors.success} />
             </View>
-            <Text style={styles.stepTitle}>{"You're all set!"}</Text>
+            <Text style={styles.stepTitle}>{"You're all set."}</Text>
             <Text style={styles.stepSubtitle}>
               We{"'"}ve personalised Amodka for your {bodyType ? BODY_TYPES.find(b => b.id === bodyType)?.label : ''} shape
               {styleGoalPrimary ? ` with a ${STYLE_GOALS.find(s => s.id === styleGoalPrimary)?.label} aesthetic` : ''}.
-              Start adding items to your wardrobe to see outfit recommendations.
+              {' '}Add a dress, or a top and a bottom, to see your first verdict.
             </Text>
           </Animated.View>
         );
@@ -665,68 +698,94 @@ export default function OnboardingScreen() {
     }
   };
 
-  const progressPct = ((step + 1) / TOTAL_STEPS) * 100;
-
   return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <StatusBar style="dark" />
-      {/* Top Navigation with Liquid Capsule Progress */}
-      <View style={styles.topBar}>
-        {(step > 0 || params.guest === 'true') ? (
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backBtn}
-            hitSlop={12}
-          >
-            <Ionicons name="chevron-back" size={24} color={Colors.primary} />
-          </Pressable>
-        ) : (
-          <View style={{ width: 40 }} />
-        )}
+    <KeyboardAvoidingView
+      style={styles.keyboardAvoiding}
+      behavior="padding"
+      keyboardVerticalOffset={0}
+    >
+      <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+        <StatusBar style="dark" />
+        {/* Top Navigation with Liquid Capsule Progress */}
+        <View style={styles.topBar}>
+          {(step > 0 || params.guest === 'true') ? (
+            <Pressable
+              onPress={handleBackPress}
+              style={styles.backBtn}
+              hitSlop={12}
+            >
+              <Ionicons name="chevron-back" size={24} color={Colors.primary} />
+            </Pressable>
+          ) : (
+            <View style={{ width: 44 }} />
+          )}
 
-        <View style={styles.progressContainer}>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progressPct}%` as any }]} />
+          <View style={styles.progressContainer}>
+            <View
+              testID="onboarding-progress"
+              style={styles.progressTrack}
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel="Onboarding progress"
+              accessibilityValue={{ min: 1, max: TOTAL_STEPS, now: step + 1, text: `Step ${step + 1} of ${TOTAL_STEPS}` }}
+            >
+              <Animated.View style={[styles.progressFill, progressFillStyle]} />
+            </View>
+            <Text style={styles.microTracker}>
+              STEP {step + 1} OF {TOTAL_STEPS}
+              {step === 0 ? '  ·  PERSONAL CALIBRATION' : ''}
+            </Text>
           </View>
-          <Text style={styles.microTracker}>
-            STEP {step + 1} OF {TOTAL_STEPS}
-            {step === 0 ? '  ·  PERSONAL CALIBRATION' : ''}
-          </Text>
+
+          <View style={{ width: 44 }} />
         </View>
 
-        <View style={{ width: 40 }} />
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          {renderStep()}
+        </ScrollView>
+
+        {/* Footer CTA */}
+        <Animated.View
+          entering={FadeInUp.delay(240).duration(280)}
+          style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}
+        >
+          {hasContinueHelperSlot && (
+            <View testID="onboarding-helper-slot" style={styles.helperSlot}>
+              {continueHelperText && (
+                <Text
+                  testID="onboarding-continue-helper"
+                  style={styles.helperText}
+                  accessibilityLiveRegion="polite"
+                >
+                  {continueHelperText}
+                </Text>
+              )}
+            </View>
+          )}
+          <AppButton
+            testID="onboarding-continue"
+            label={step === TOTAL_STEPS - 1 ? 'Add your first piece' : 'Continue'}
+            onPress={handleNext}
+            disabled={!canContinue}
+            accessibilityHint={continueHelperText ?? undefined}
+            variant="primary"
+            trailingAccessory={<Ionicons name="arrow-forward" size={20}
+              color={canContinue ? UI_TOKENS.color.ivory : UI_TOKENS.color.muted} />}
+            buttonStyle={styles.nextButton}
+          />
+        </Animated.View>
       </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        {renderStep()}
-      </ScrollView>
-
-      {/* Footer CTA */}
-      <Animated.View
-        entering={FadeInUp.delay(240).duration(280)}
-        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + (Platform.OS === 'web' ? 34 : 0) }]}
-      >
-        <AppButton
-          testID="onboarding-continue"
-          label={step === TOTAL_STEPS - 1 ? 'Get Started' : 'Continue'}
-          onPress={handleNext}
-          disabled={!canProceed()}
-          variant="primary"
-          trailingAccessory={<Ionicons name="arrow-forward" size={20}
-            color={canProceed() ? UI_TOKENS.color.ivory : UI_TOKENS.color.muted} />}
-          buttonStyle={styles.nextButton}
-        />
-      </Animated.View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
+  keyboardAvoiding: { flex: 1 },
+  container: { flex: 1, backgroundColor: UI_TOKENS.color.ivory },
 
   // Top navigation bar
   topBar: {
@@ -736,26 +795,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 
   // Liquid capsule progress
   progressContainer: { flex: 1 },
   progressTrack: {
     width: '100%',
-    height: 4,
+    height: 6,
     borderRadius: 2,
-    backgroundColor: 'rgba(16, 24, 38, 0.08)',
+    backgroundColor: UI_TOKENS.color.sand,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
     borderRadius: 2,
-    backgroundColor: Colors.secondary,
+    backgroundColor: UI_TOKENS.color.navy,
   },
   microTracker: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: rs(10),
-    color: Colors.sage,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 12,
+    color: UI_TOKENS.color.muted,
     letterSpacing: 2.5,
     marginTop: 8,
     textTransform: 'uppercase',
@@ -784,8 +843,8 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
 
-  stepTitle: { fontFamily: 'Inter_700Bold', fontSize: rs(28), color: Colors.primary, marginBottom: 8, letterSpacing: -0.6, lineHeight: 34 },
-  stepSubtitle: { fontFamily: 'Inter_400Regular', fontSize: rs(14), color: Colors.textSecondary, lineHeight: 22, marginBottom: 24 },
+  stepTitle: { fontFamily: UI_TOKENS.type.display.fontFamily, fontWeight: '500' as const, fontSize: 30, color: UI_TOKENS.color.ink, marginBottom: 8, lineHeight: 36 },
+  stepSubtitle: { fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, color: UI_TOKENS.color.muted, lineHeight: 22, marginBottom: 24 },
 
   // Elevated Surface Input (step 0)
   textInput: {
@@ -862,6 +921,8 @@ const styles = StyleSheet.create({
   finishIcon: { alignSelf: 'center', marginBottom: 20, marginTop: 40 },
 
   // Footer CTA — Navy with Champagne Gold text
-  footer: { paddingHorizontal: 24, paddingTop: 12, backgroundColor: Colors.background },
+  helperSlot: { height: 36, justifyContent: 'center', marginBottom: 8 },
+  helperText: { fontFamily: UI_TOKENS.type.ui.regular, fontSize: 14, lineHeight: 18, color: UI_TOKENS.color.muted, textAlign: 'center' },
+  footer: { paddingHorizontal: 24, paddingTop: 12, backgroundColor: UI_TOKENS.color.ivory },
   nextButton: { width: '100%', height: 56, shadowColor: Colors.primary, shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
 });

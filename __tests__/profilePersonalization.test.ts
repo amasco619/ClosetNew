@@ -249,6 +249,7 @@ test('actual skip → completion → local restart and remote restart satisfy st
   assert.deepEqual(savedSteps, [6]);
   let completed: UserProfile | null = null;
   const routes: string[] = [];
+  const animationFrames: Array<() => void> = [];
   const saveTestProfile = (updates: Partial<UserProfile>) => { completed = mergeProfile({ ...readyGuest, ...updates }); };
   callback(onboardingSource, 'const handleNext =', 'const handleBack =', 'handleNext', {
     step: 9, TOTAL_STEPS: 10, Haptics: haptics, setStep: () => {},
@@ -265,13 +266,16 @@ test('actual skip → completion → local restart and remote restart satisfy st
       styleGoalPrimary: complete ? 'classic' : null,
     }),
     updateProfile: saveTestProfile,
-    router: { replace: (path: string) => routes.push(path) },
+    router: { replace: (path: string) => routes.push(path), push: (path: string) => routes.push(path) },
+    requestAnimationFrame: (callback: () => void) => { animationFrames.push(callback); },
   })();
   assert.ok(completed);
   const saved = completed as UserProfile;
   assert.equal(saved.styleGoalPrimary, 'classic');
   assert.equal(saved.onboardingComplete, true);
   assert.deepEqual(routes, ['/(tabs)']);
+  animationFrames.shift()?.();
+  assert.deepEqual(routes, ['/(tabs)', '/add-item']);
   assert.equal(hasRequiredOnboardingFields(mergeProfile(JSON.parse(JSON.stringify(saved)))), true);
   assert.equal(hasRequiredOnboardingFields(hydrateAccountProfile({
     name: saved.name, body_type: saved.bodyType, eye_color: saved.eyeColor,

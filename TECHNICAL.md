@@ -583,7 +583,11 @@ The six body-type cards in onboarding step 1 (Body Shape) now display inline vec
 Multi-step style quiz capturing: name, body type (with illustrated SVG silhouettes for 6 body shapes), eye colour, skin tone, undertone, primary and secondary style goals, and lifestyle percentages (work / casual / events / active / brunch). Profile is persisted to AsyncStorage and Supabase. Advancing or skipping a step saves the answers and current step; optional answers use the existing profile metadata storage. The app routes to authenticated tabs only when `profile.onboardingComplete` is true and all required profile answers are present; a stale completion flag cannot fill in a missing answer or skip onboarding.
 When onboarding reopens, it resumes at the earliest unanswered required question, or the saved step when all required answers are already present. Completing onboarding clears the saved step.
 
-**Code:** `app/onboarding.tsx`, `contexts/AppContext.tsx`
+Phase A keeps all step requirements, saved fields, and Skip behavior intact. Disabled Continue buttons now show a polite, reserved-height helper with a matching accessibility hint. The final action saves completion, replaces the route with Home, then opens Add Item so Back returns to Home. The screen uses the shared Cormorant/Inter tokens, a 15%-offset progress scale that reaches 100% on the last step, and `KeyboardAvoidingView` from `react-native-keyboard-controller`. Mounted coverage checks helper copy and gating, layout callbacks, progress targets, Skip progression, and guest/regular routing.
+
+Production Android bundling was checked to ensure the Premium and Check My Look development-preview branches are absent; both preview constants remain disabled.
+
+**Code:** `app/onboarding.tsx`, `components/AppButton.tsx`, `contexts/AppContext.tsx`, `__tests__/onboardingNavigation.test.ts`
 
 ---
 

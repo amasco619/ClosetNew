@@ -9,6 +9,12 @@ import { appButtonBoundary } from './helpers/appButtonBoundary';
 const mocks = {
   params: {} as { guest?: string },
   routes: [] as string[],
+  events: [] as string[],
+  animationFrames: [] as FrameRequestCallback[],
+  progressAnimations: [] as Array<{ value: number; duration: number }>,
+  sharedValues: [] as Array<{ value: number }>,
+  layouts: [] as Array<{ testID?: string; height: number }>,
+  reduceMotion: false,
   backCalls: 0,
   app: {
     isAuthenticated: false,
@@ -45,11 +51,22 @@ Object.assign(globalThis, {
   __onboardingNavigationMocks: mocks,
   IS_REACT_ACT_ENVIRONMENT: true,
 });
+globalThis.requestAnimationFrame = callback => {
+  mocks.animationFrames.push(callback);
+  return mocks.animationFrames.length;
+};
 
 const modules: Record<string, string> = {
   'react-native': `
     import React from 'react'
-    const host = name => ({ children, ...props }) => React.createElement(name, props, children)
+    const host = name => ({ children, ...props }) => React.createElement(name, {
+      ...props,
+      onLayout: props.onLayout || (event => {
+        if (props.testID) globalThis.__onboardingNavigationMocks.layouts.push({
+          testID: props.testID, height: event.nativeEvent.layout.height
+        })
+      })
+    }, children)
     export const View = host('View')
     export const Text = host('Text')
     export const Pressable = host('Pressable')
@@ -63,10 +80,21 @@ const modules: Record<string, string> = {
   'expo-router': `
     const m = globalThis.__onboardingNavigationMocks
     export const router = {
-      replace: route => m.routes.push(route),
+      replace: route => { m.routes.push(route); m.events.push('replace:' + route) },
+      push: route => { m.routes.push(route); m.events.push('push:' + route) },
       back: () => { m.backCalls++ },
     }
     export const useLocalSearchParams = () => m.params
+  `,
+  'react-native-keyboard-controller': `
+    import React from 'react'
+    export const KeyboardAvoidingView = ({ children, ...props }) =>
+      React.createElement('KeyboardAvoidingView', {
+        ...props,
+        onLayout: event => globalThis.__onboardingNavigationMocks.layouts.push({
+          testID: 'keyboard-avoiding-view', height: event.nativeEvent.layout.height
+        })
+      }, children)
   `,
   'expo-status-bar': `export const StatusBar = () => null`,
   'react-native-svg': `
@@ -82,7 +110,7 @@ const modules: Record<string, string> = {
   'react-native-safe-area-context': `export const useSafeAreaInsets = () => ({ top: 10, bottom: 10, left: 0, right: 0 })`,
   '@/components/AppButton': appButtonBoundary,
   '@/constants/uiTokens': `
-    export const UI_TOKENS={color:{ink:'#0E1116',ivory:'#F6F2EA',champagne:'#CDB48E',muted:'#5E5A52'},type:{ui:{regular:'Inter_400Regular',medium:'Inter_500Medium',semibold:'Inter_600SemiBold'}},radius:{button:16}}
+    export const UI_TOKENS={color:{ink:'#0E1116',navy:'#101A2B',ivory:'#F6F2EA',sand:'#EDE6D9',champagne:'#CDB48E',muted:'#5E5A52'},type:{display:{fontFamily:'CormorantGaramond_500Medium'},ui:{regular:'Inter_400Regular',medium:'Inter_500Medium',semibold:'Inter_600SemiBold'}},radius:{button:16}}
     export const getUiTypeStyles=()=>({display:{fontFamily:'Georgia'}})
   `,
   'expo-font': `export const isLoaded = () => false`,
@@ -105,11 +133,21 @@ const modules: Record<string, string> = {
     export const FadeInDown = chain
     export const FadeInRight = chain
     export const FadeInUp = chain
-    export const useReducedMotion = () => false
-    export const useSharedValue = value => ({ value })
+    export const useReducedMotion = () => globalThis.__onboardingNavigationMocks.reduceMotion
+    export const useSharedValue = value => {
+      const ref = React.useRef(null)
+      if (ref.current === null) {
+        ref.current = { value }
+        globalThis.__onboardingNavigationMocks.sharedValues.push(ref.current)
+      }
+      return ref.current
+    }
     export const useAnimatedStyle = create => create()
     export const withRepeat = value => value
-    export const withTiming = value => value
+    export const withTiming = (value, config = {}) => {
+      globalThis.__onboardingNavigationMocks.progressAnimations.push({ value, duration: config.duration ?? 0 })
+      return value
+    }
     export const withSpring = value => value
     export const Easing = { in: value => value, out: value => value, inOut: value => value, ease: 'ease', quad: 'quad' }
   `,
@@ -185,8 +223,18 @@ async function screen(filename: 'welcome.tsx' | 'onboarding.tsx') {
 function reset(params: typeof mocks.params = {}) {
   mocks.params = params;
   mocks.routes = [];
+  mocks.events = [];
+  mocks.animationFrames = [];
+  mocks.progressAnimations = [];
+  mocks.sharedValues = [];
+  mocks.layouts = [];
+  mocks.reduceMotion = false;
   mocks.backCalls = 0;
   mocks.savedProfile = null;
+  mocks.app.updateProfile = updates => {
+    mocks.savedProfile = updates;
+    mocks.events.push('save');
+  };
   mocks.app.profile = {
     name: '',
     bodyType: null,
@@ -223,6 +271,11 @@ async function unmount(tree: MountedTree) {
   await React.act(async () => tree.unmount());
 }
 
+async function flushAnimationFrames() {
+  const frames = mocks.animationFrames.splice(0);
+  await React.act(async () => { frames.forEach(frame => frame(0)); });
+}
+
 function words(node: Node | string): string {
   return typeof node === 'string' ? node : node.children.map(words).join('');
 }
@@ -233,6 +286,216 @@ function pressableWithText(tree: MountedTree, text: string): Node {
     pressables.find(node => words(node).includes(text));
   assert.ok(found, `button "${text}" is rendered`);
   return found;
+}
+
+function continueButton(tree: MountedTree): Node {
+  const button = tree.root.findAllByType('Pressable').find(node => node.props.testID === 'onboarding-continue');
+  assert.ok(button, 'the onboarding Continue button is mounted');
+  return button;
+}
+
+function visibleHelper(tree: MountedTree): Node | undefined {
+  return tree.root.findAllByType('Text').find(node => node.props.testID === 'onboarding-continue-helper');
+}
+
+function progressFillWidth(tree: MountedTree): string | undefined {
+  const fill = tree.root.findAllByType('AnimatedView').find(node => {
+    const style = Array.isArray(node.props.style) ? Object.assign({}, ...node.props.style) : node.props.style;
+    return typeof style?.width === 'string' && style.width.endsWith('%');
+  });
+  if (!fill) return undefined;
+  const style = Array.isArray(fill.props.style) ? Object.assign({}, ...fill.props.style) : fill.props.style;
+  return style.width;
+}
+
+async function testOnboardingPhaseA(Onboarding: React.ComponentType) {
+  reset({ guest: 'true' });
+  const tree = await mount(Onboarding);
+  const keyboard = tree.root.findAllByType('KeyboardAvoidingView')[0];
+  assert.equal(keyboard.props.behavior, 'padding');
+  assert.equal(keyboard.props.keyboardVerticalOffset, 0);
+  keyboard.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 720 } } });
+  assert.deepEqual(mocks.layouts.at(-1), { testID: 'keyboard-avoiding-view', height: 720 });
+
+  const firstFraction = 0.15 + 0.85 * 1 / 9;
+  assert.equal(mocks.sharedValues[0]?.value, firstFraction, 'progress starts at the current step value');
+  assert.equal(progressFillWidth(tree), `${firstFraction * 100}%`, 'the first rendered bar is not empty');
+  assert.deepEqual(mocks.progressAnimations.at(-1), { value: firstFraction, duration: 280 });
+  const initialProgress = tree.root.findAllByType('View').find(node => node.props.testID === 'onboarding-progress');
+  assert.equal(initialProgress?.props.accessibilityRole, 'progressbar');
+  assert.equal(initialProgress?.props.accessibilityValue.text, 'Step 1 of 9');
+  assert.equal(initialProgress?.props.style.height, 6);
+  const title = tree.root.findAllByType('Text').find(node => words(node) === 'May we have your name?');
+  assert.equal(title?.props.style.fontFamily, 'CormorantGaramond_500Medium');
+  assert.equal(title?.props.style.fontSize, 30);
+  assert.equal(title?.props.style.lineHeight, 36);
+  assert.equal(title?.props.style.color, '#0E1116');
+  const subtitle = tree.root.findAllByType('Text').find(node => words(node).startsWith('To begin your personal calibration'));
+  assert.equal(subtitle?.props.style.fontFamily, 'Inter_400Regular');
+  assert.equal(subtitle?.props.style.fontSize, 15);
+  assert.equal(subtitle?.props.style.lineHeight, 22);
+  const tracker = tree.root.findAllByType('Text').find(node => words(node).includes('STEP 1 OF 9'));
+  assert.equal(tracker?.props.style.fontSize, 12);
+  assert.equal(tracker?.props.style.color, '#5E5A52');
+  assert.equal(tree.root.findAllByType('Pressable').find(node => node.props.hitSlop === 12)?.props.style.width, 44);
+  assert.equal(tree.root.findAllByType('TextInput')[0].props.placeholderTextColor, '#5E5A52');
+
+  const expectedHints = [
+    'Add your name to continue',
+    'Choose one to continue',
+    'Choose one to continue',
+    'Choose a skin tone and an undertone to continue',
+    'Choose a primary style to continue',
+  ];
+  const helperSlot = () => tree.root.findAllByType('View').find(node => node.props.testID === 'onboarding-helper-slot');
+  const assertHelper = (text: string) => {
+    const helper = visibleHelper(tree);
+    assert.equal(helper && words(helper), text);
+    assert.equal(helper?.props.accessibilityLiveRegion, 'polite');
+    assert.equal(helper?.props.style.fontSize, 14);
+    assert.equal(helper?.props.style.lineHeight, 18);
+    assert.equal(helper?.props.style.color, '#5E5A52');
+    assert.equal(helper?.props.style.textAlign, 'center');
+    assert.equal(continueButton(tree).props.accessibilityState.disabled, true);
+    assert.equal(continueButton(tree).props.accessibilityHint, text);
+  };
+
+  assertHelper(expectedHints[0]);
+  const reservedSlot = helperSlot();
+  assert.equal(reservedSlot?.props.style.height, 36);
+  reservedSlot?.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 342, height: 36 } } });
+  await React.act(async () => tree.root.findAllByType('TextInput')[0].props.onChangeText('Ava'));
+  assert.equal(visibleHelper(tree), undefined, 'helper disappears when name enables Continue');
+  assert.equal(continueButton(tree).props.disabled, false);
+  assert.equal(continueButton(tree).props.accessibilityHint, undefined);
+  const enabledSlot = helperSlot();
+  assert.equal(enabledSlot?.props.style.height, 36, 'the reserved footer space stays the same');
+  enabledSlot?.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 342, height: 36 } } });
+  assert.deepEqual(mocks.layouts.filter(event => event.testID === 'onboarding-helper-slot').map(event => event.height), [36, 36]);
+
+  for (let step = 0; step < 9; step++) {
+    const fraction = 0.15 + 0.85 * (step + 1) / 9;
+    if (step === 0) {
+      assert.equal(progressFillWidth(tree), `${fraction * 100}%`, 'initial progress renders before animation');
+    } else {
+      assert.equal(mocks.progressAnimations.at(-1)?.value, fraction, `step ${step + 1} animation uses the progress formula`);
+    }
+    const progress = tree.root.findAllByType('View').find(node => node.props.testID === 'onboarding-progress');
+    assert.equal(progress?.props.accessibilityValue.text, `Step ${step + 1} of 9`);
+    assert.ok(fraction >= 0.24 - Number.EPSILON, `step ${step + 1} starts at or above 24%`);
+    assert.equal(step === 8 ? fraction === 1 : fraction < 1, true);
+
+    if (step === 0) {
+      await React.act(async () => continueButton(tree).props.onPress());
+    } else if (step === 1) {
+      assertHelper(expectedHints[1]);
+      await React.act(async () => pressableWithText(tree, 'Pear').props.onPress());
+      assert.equal(visibleHelper(tree), undefined);
+      assert.equal(continueButton(tree).props.disabled, false);
+      await React.act(async () => continueButton(tree).props.onPress());
+    } else if (step === 2) {
+      assert.equal(visibleHelper(tree), undefined, 'optional face-shape step has no helper');
+      const skip = pressableWithText(tree, "Skip — I'll decide later");
+      await React.act(async () => skip.props.onPress());
+    } else if (step === 3) {
+      assertHelper(expectedHints[2]);
+      await React.act(async () => pressableWithText(tree, 'Blue').props.onPress());
+      assert.equal(visibleHelper(tree), undefined);
+      assert.equal(continueButton(tree).props.disabled, false);
+      await React.act(async () => continueButton(tree).props.onPress());
+    } else if (step === 4) {
+      assertHelper(expectedHints[3]);
+      await React.act(async () => pressableWithText(tree, 'Light').props.onPress());
+      assertHelper('Now choose an undertone to continue');
+      await React.act(async () => pressableWithText(tree, 'Cool').props.onPress());
+      assert.equal(visibleHelper(tree), undefined);
+      assert.equal(continueButton(tree).props.disabled, false);
+      await React.act(async () => continueButton(tree).props.onPress());
+    } else if (step === 5) {
+      assertHelper(expectedHints[4]);
+      await React.act(async () => pressableWithText(tree, 'Romantic').props.onPress());
+      assert.equal(visibleHelper(tree), undefined);
+      assert.equal(continueButton(tree).props.disabled, false);
+      await React.act(async () => continueButton(tree).props.onPress());
+    } else if (step === 6) {
+      assert.equal(visibleHelper(tree), undefined, 'lifestyle step has no helper');
+      await React.act(async () => pressableWithText(tree, 'Skip — use defaults').props.onPress());
+    } else if (step === 7) {
+      assert.equal(visibleHelper(tree), undefined, 'finishing-touches step has no helper');
+      await React.act(async () => pressableWithText(tree, "Skip for now — I'll add these later").props.onPress());
+    } else {
+      assert.equal(visibleHelper(tree), undefined, 'final step has no helper');
+      assert.equal(continueButton(tree).props.disabled, false);
+      assert.ok(tree.root.findAllByType('Text').some(node => words(node).includes('Add a dress, or a top and a bottom, to see your first verdict.')));
+    }
+
+    if (step < 8) {
+      assert.equal(mocks.progressAnimations.at(-1)?.duration, 280, 'step transitions animate for 280ms');
+    }
+  }
+  assert.equal(mocks.progressAnimations.at(-1)?.value, 1, 'last step animation reaches exactly 100%');
+  await unmount(tree);
+
+  reset();
+  mocks.reduceMotion = true;
+  const reducedMotionTree = await mount(Onboarding);
+  await React.act(async () => reducedMotionTree.root.findAllByType('TextInput')[0].props.onChangeText('Ava'));
+  await React.act(async () => continueButton(reducedMotionTree).props.onPress());
+  assert.equal(mocks.progressAnimations.at(-1)?.duration, 0, 'reduced motion jumps between steps');
+  await unmount(reducedMotionTree);
+
+  reset();
+  Object.assign(mocks.app.profile, {
+    name: 'Ava', bodyType: 'pear', eyeColor: 'blue', skinTone: null,
+    undertone: 'cool', styleGoalPrimary: 'romantic', onboardingProgressStep: 4,
+  });
+  const missingSkinTree = await mount(Onboarding);
+  assert.ok(missingSkinTree.root.findAllByType('Text').some(node => words(node).includes('STEP 5 OF 9')));
+  assertHelperOnTree(missingSkinTree, 'Now choose a skin tone to continue');
+  await React.act(async () => pressableWithText(missingSkinTree, 'Light').props.onPress());
+  assert.equal(visibleHelper(missingSkinTree), undefined, 'selecting the missing skin tone enables Continue');
+  assert.equal(continueButton(missingSkinTree).props.disabled, false);
+  await unmount(missingSkinTree);
+}
+
+function assertHelperOnTree(tree: MountedTree, text: string) {
+  const helper = visibleHelper(tree);
+  assert.equal(helper && words(helper), text);
+  assert.equal(helper?.props.accessibilityLiveRegion, 'polite');
+  assert.equal(continueButton(tree).props.accessibilityState.disabled, true);
+  assert.equal(continueButton(tree).props.accessibilityHint, text);
+}
+
+async function testFirstPieceRouting(Onboarding: React.ComponentType) {
+  for (const guest of [undefined, 'true'] as const) {
+    reset(guest ? { guest } : {});
+    Object.assign(mocks.app.profile, {
+      name: 'Ava',
+      bodyType: 'pear',
+      eyeColor: 'blue',
+      skinTone: 'light',
+      undertone: 'cool',
+      styleGoalPrimary: 'romantic',
+      onboardingProgressStep: 8,
+    });
+    const tree = await mount(Onboarding);
+    assert.ok(tree.root.findAllByType('Text').some(node => words(node).includes("You're all set.")));
+    assert.ok(tree.root.findAllByType('Text').some(node => words(node).includes('Add a dress, or a top and a bottom, to see your first verdict.')));
+    assert.equal(continueButton(tree).props.accessibilityState.disabled, false);
+    assert.ok(tree.root.findAllByType('Pressable').some(node => node.props.testID === 'onboarding-continue' &&
+      words(node).includes('Add your first piece')));
+
+    await React.act(async () => continueButton(tree).props.onPress());
+    assert.deepEqual(mocks.events, ['save', 'replace:/(tabs)'], 'save happens before replacing into Home tabs');
+    assert.deepEqual(mocks.routes, ['/(tabs)']);
+    assert.equal(mocks.savedProfile?.onboardingComplete, true);
+    assert.equal(mocks.savedProfile?.onboardingProgressStep, null);
+    assert.equal(mocks.savedProfile?.isGuest, guest ? true : undefined);
+    await flushAnimationFrames();
+    assert.deepEqual(mocks.events, ['save', 'replace:/(tabs)', 'push:/add-item']);
+    assert.deepEqual(mocks.routes, ['/(tabs)', '/add-item']);
+    await unmount(tree);
+  }
 }
 
 async function main() {
@@ -329,8 +592,6 @@ async function main() {
     metalPreference: 'silver',
     constraints: { colorAversions: ['orange'] },
   };
-  mocks.app.updateProfile = updates => { mocks.savedProfile = updates; };
-
   for (const { field, missing, step, title } of requiredFieldGaps) {
     reset();
     Object.assign(mocks.app.profile, savedAnswers, { [field]: missing });
@@ -361,10 +622,11 @@ async function main() {
       await React.act(async () => pressableWithText(resumed, 'Romantic').props.onPress());
     }
 
-    while (!resumed.root.findAllByType('Text').some(node => words(node).trim() === 'Get Started')) {
+    while (!resumed.root.findAllByType('Text').some(node => words(node).trim() === 'Add your first piece')) {
       await React.act(async () => pressableWithText(resumed, 'Continue').props.onPress());
     }
-    await React.act(async () => pressableWithText(resumed, 'Get Started').props.onPress());
+    await React.act(async () => pressableWithText(resumed, 'Add your first piece').props.onPress());
+    await flushAnimationFrames();
     assert.deepEqual(
       mocks.savedProfile && Object.fromEntries(
         Object.keys(savedAnswers).map(key => [key, mocks.savedProfile?.[key]]),
@@ -388,7 +650,9 @@ async function main() {
   assert.ok(fullyAnswered.root.findAllByType('Text').some(node => words(node).includes('STEP 1 OF 9')));
   await unmount(fullyAnswered);
 
-  console.log('Onboarding navigation: replaced-route return, Welcome choices, in-flow back, and resume step passed');
+  await testOnboardingPhaseA(Onboarding);
+  await testFirstPieceRouting(Onboarding);
+  console.log('Onboarding navigation and Phase A helper, progress, keyboard, and first-item route passed');
 }
 
 void main().catch(error => { console.error(error); process.exitCode = 1; });
