@@ -123,6 +123,9 @@ timeoutMs = 180000
 [userenv.shared]
 JUDGE_ROLLOUT_PERCENT = "100"
 
+[userenv.development]
+MULTI_ITEM_CLASSIFIER_ENABLED = "true"
+
 [[ports]]
 localPort = 5000
 externalPort = 5000
