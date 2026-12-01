@@ -1,6 +1,13 @@
 import type { Request, Response } from "express";
 import axios from "axios";
-import { ADDITIONAL_FABRICS } from "../constants/fabricOptions";
+import {
+  CLASSIFIER_COLOURS, CLASSIFIER_COLOR_ALIASES, CLASSIFIER_FABRIC_ALIASES,
+  CLASSIFIER_FABRIC_PROMPT_OPTIONS, CLASSIFIER_PATTERN_ALIASES,
+  CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY, CLASSIFIER_SUBTYPE_ALIASES,
+  CLASSIFIER_SUBTYPES_BY_CATEGORY, FABRIC_OPTIONS, GARMENT_CATEGORIES, FITS,
+  NECKLINES, PATTERNS, PATTERN_SCALES, RISES, SLEEVE_LENGTHS, WARMTH_BANDS,
+} from "../shared/garmentVocabulary";
+import type { ItemCategory, OccasionTag, SeasonTag } from "../shared/garmentVocabulary";
 import { reportError } from "../shared/observability";
 import { flattenGarmentPngOnStudio } from "./garmentPng";
 import {
@@ -10,10 +17,6 @@ import {
   startClassifierTrace,
   type ClassifierTrace,
 } from "./classifierReliability";
-
-type ItemCategory = "top" | "bottom" | "dress" | "outerwear" | "shoes" | "bag" | "jewelry";
-type OccasionTag = "work" | "casual" | "date-casual" | "date-dressy" | "event" | "interview" | "wedding" | "traditional-event" | "travel" | "brunch" | "active" | "resort" | "night-out";
-type SeasonTag = "spring" | "summer" | "fall" | "winter" | "all-season";
 
 // ─── Deterministic occasion rules ────────────────────────────────────────────
 // These are kept as authoritative business rules; Gemini identifies the garment,
@@ -401,83 +404,19 @@ export function validateDominantHsl(
 
 // ─── Valid value sets (used for validation after Gemini response) ─────────────
 
-export const VALID_CATEGORIES = new Set<string>(["top", "bottom", "dress", "outerwear", "shoes", "bag", "jewelry"]);
+export const VALID_CATEGORIES = new Set<string>(GARMENT_CATEGORIES);
 
-export const VALID_SUBTYPES_BY_CATEGORY: Record<string, string[]> = {
-  top: [
-    "t-shirt","long-sleeve","polo-shirt","henley","rugby-shirt",
-    "tank-top","crop-top","shirt","button-down","blouse",
-    "sweater","cardigan","turtleneck","knit-top","camisole",
-    "hoodie","sweatshirt","sports-bra","sports-hoodie",
-    "rashguard","sequin-top","linen-set","buba",
-  ],
-  bottom: [
-    "jeans","trousers","chinos","wide-leg","joggers",
-    "shorts","leggings","mini-skirt","midi-skirt","maxi-skirt","pencil-skirt","iro","wrapper",
-  ],
-  dress: [
-    "midi-dress","maxi-dress","mini-dress","wrap-dress","shirt-dress","cocktail-dress",
-    "knit-dress","bodycon-dress","slip-dress","gown","sundress",
-    "resort-dress","cover-up","kaftan","aso-ebi","iro-and-buba","boubou",
-  ],
-  outerwear: [
-    "blazer","coat","peacoat","trench","jacket","hoodie",
-    "bomber-jacket","leather-jacket","puffer","raincoat","vest","denim-jacket","windbreaker",
-  ],
-  shoes: [
-    "sneakers","training-shoes","heels","pumps","stilettos","strappy-heels","block-heels",
-    "flats","boots","ankle-boots","sandals","espadrilles","loafers","mules",
-  ],
-  bag: [
-    "tote","crossbody","clutch","backpack","shoulder-bag","mini-bag",
-    "gym-bag","wicker-bag","evening-bag","beach-bag",
-  ],
-  jewelry: [
-    "necklace","earrings","bracelet","ring","watch","brooch",
-    "statement-earrings","sunglasses","sunhat",
-    "gele","headwrap","head-scarf","structured-headpiece","stole",
-  ],
-};
+export const VALID_SUBTYPES_BY_CATEGORY: Record<string, string[]> = Object.fromEntries(
+  Object.entries(CLASSIFIER_SUBTYPES_BY_CATEGORY).map(([category, values]) => [category, [...values]]),
+);
 
-export const VALID_COLOR_FAMILIES = new Set<string>([
-  "black","white","grey","cream","beige","camel","brown",
-  "red","burgundy","coral","orange","yellow","olive","green",
-  "blue","navy","lavender","pink","purple","teal","mint","mustard",
-  "gold","silver","khaki","maroon",
-]);
+export const VALID_COLOR_FAMILIES = new Set<string>(CLASSIFIER_COLOURS);
 
 /**
  * Fixed, reviewed fallbacks for colour words outside the picker vocabulary.
  * Keys are normalised to lowercase words; outputs are always picker values.
  */
-export const CLASSIFIER_COLOR_SYNONYMS: Readonly<Record<string, string>> = Object.freeze({
-  sage: "green",
-  "sage green": "green",
-  forest: "green",
-  "forest green": "green",
-  moss: "olive",
-  "moss green": "olive",
-  lime: "green",
-  "lime green": "green",
-  charcoal: "grey",
-  "charcoal grey": "grey",
-  "off white": "cream",
-  taupe: "beige",
-  rose: "pink",
-  blush: "pink",
-  peach: "coral",
-  "burnt orange": "orange",
-  rust: "brown",
-  cobalt: "blue",
-  "cobalt blue": "blue",
-  turquoise: "teal",
-  mauve: "lavender",
-  plum: "purple",
-  aubergine: "purple",
-  "mustard yellow": "mustard",
-  bronze: "gold",
-  "rose gold": "gold",
-});
+export const CLASSIFIER_COLOR_SYNONYMS = CLASSIFIER_COLOR_ALIASES;
 
 export const CLASSIFIER_COLOR_RGB_MAX_DELTA_E = 25;
 
@@ -577,56 +516,18 @@ export function getClassifierColorResolutionCounts(): {
   return { total: classifierColorResolutionTotal, byWord: Object.fromEntries(classifierColorResolutionCounts) };
 }
 
-const VALID_FABRICS = new Set<string>([
-  "cotton","linen","lace","silk","chiffon","satin","wool","cashmere",
-  "knit","denim","leather","suede","velvet","corduroy","tweed","jersey","synthetic",
-  ...ADDITIONAL_FABRICS,
-]);
+export const VALID_FABRICS = new Set<string>(FABRIC_OPTIONS);
+export const VALID_PATTERNS = new Set<string>(PATTERNS);
+export const VALID_PATTERN_SCALES = new Set<string>(PATTERN_SCALES);
+export const VALID_FITS = new Set<string>(FITS);
+export const VALID_NECKLINES = new Set<string>(NECKLINES);
+export const VALID_SLEEVE_LENGTHS = new Set<string>(SLEEVE_LENGTHS);
+export const VALID_RISES = new Set<string>(RISES);
+export const VALID_WARMTH_BANDS = new Set<string>(WARMTH_BANDS);
 
-const VALID_PATTERNS = new Set<string>(["solid","stripe","floral","check","print","wax-print","color-block","geometric","animal"]);
-const VALID_PATTERN_SCALES = new Set<string>(["small","medium","large"]);
-const VALID_FITS = new Set<string>(["slim","regular","loose","oversized","tailored"]);
-const VALID_NECKLINES = new Set<string>(["crew","v-neck","scoop","turtleneck","boat","square","halter","off-shoulder","collared"]);
-const VALID_SLEEVE_LENGTHS = new Set<string>(["sleeveless","short","three-quarter","long"]);
-const VALID_RISES = new Set<string>(["low","mid","high"]);
-const VALID_WARMTH_BANDS = new Set<string>(["cold","cool","mild","warm","hot"]);
-
-const SUBTYPE_ALIASES: Record<string, string> = {
-  "head tie": "gele",
-  "head-tie": "gele",
-  "aso-oke gele": "gele",
-  "head wrap": "headwrap",
-  "head-wrap": "headwrap",
-  "head scarf": "head-scarf",
-  "headscarf": "head-scarf",
-  "chiffon head scarf": "head-scarf",
-  "structured headpiece": "structured-headpiece",
-  "kente stole": "stole",
-  "kente-pattern stole": "stole",
-  "woven stole": "stole",
-  "aso ebi": "aso-ebi",
-  "iro & buba": "iro-and-buba",
-  "iro and buba": "iro-and-buba",
-  "iro/buba": "iro-and-buba",
-  "buba blouse": "buba",
-  "wrapper skirt": "wrapper",
-  "iro/wrapper": "wrapper",
-  "grand boubou": "boubou",
-  "caftan": "kaftan",
-};
-
-const PATTERN_ALIASES: Record<string, string> = {
-  "ankara": "wax-print",
-  "wax print": "wax-print",
-  "african wax print": "wax-print",
-  "african wax-print": "wax-print",
-};
-
-const FABRIC_ALIASES: Record<string, string> = {
-  "african lace": "lace",
-  "french lace": "lace",
-  "lace fabric": "lace",
-};
+const SUBTYPE_ALIASES = CLASSIFIER_SUBTYPE_ALIASES;
+const PATTERN_ALIASES = CLASSIFIER_PATTERN_ALIASES;
+const FABRIC_ALIASES = CLASSIFIER_FABRIC_ALIASES;
 
 function normalizeTaxonomyValue(value: string | null | undefined): string {
   return value?.trim().toLowerCase() ?? "";
@@ -829,6 +730,19 @@ export function processGeminiResult(parsed: GeminiResult): ClassificationResult 
 
 // ─── Gemini classifier ────────────────────────────────────────────────────────
 
+const promptChoices = (values: readonly string[]) => values.map(value => `"${value}"`).join(" | ");
+const promptSubtypeLines = [
+  `  top       → ${promptChoices(CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY.top)}`,
+  `  bottom    → ${promptChoices(CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY.bottom)}`,
+  `  dress     → ${promptChoices(CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY.dress)}`,
+  `  outerwear → ${promptChoices(CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY.outerwear)}`,
+  `  shoes     → ${promptChoices(CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY.shoes)}`,
+  `  bag       → ${promptChoices(CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY.bag)}`,
+  `  jewelry   → ${promptChoices(CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY.jewelry)}`,
+].join("\n");
+const classifierFabricBase = CLASSIFIER_FABRIC_PROMPT_OPTIONS.slice(0, 17);
+const classifierFabricAdditional = CLASSIFIER_FABRIC_PROMPT_OPTIONS.slice(17);
+
 export const GEMINI_PROMPT = `You are a fashion classification AI for a wardrobe styling app. Your job is to identify the clothing item shown in the image and return a structured JSON response.
 
 CONTENT GUARDRAILS — check these FIRST before classifying:
@@ -849,16 +763,10 @@ If a guardrail is triggered, return ONLY this JSON:
 
 Return a JSON object with these fields:
 
-category (required): Exactly one of: "top" | "bottom" | "dress" | "outerwear" | "shoes" | "bag" | "jewelry"
+category (required): Exactly one of: ${promptChoices(GARMENT_CATEGORIES)}
 
 subType (required): Exactly one value from the list for the chosen category:
-  top       → "t-shirt" | "long-sleeve" | "polo-shirt" | "henley" | "rugby-shirt" | "tank-top" | "crop-top" | "shirt" | "button-down" | "blouse" | "sweater" | "cardigan" | "turtleneck" | "knit-top" | "camisole" | "hoodie" | "sweatshirt" | "sports-bra" | "sports-hoodie" | "windbreaker" | "rashguard" | "sequin-top" | "linen-set" | "buba"
-  bottom    → "jeans" | "trousers" | "chinos" | "wide-leg" | "joggers" | "shorts" | "leggings" | "mini-skirt" | "midi-skirt" | "maxi-skirt" | "pencil-skirt" | "iro" | "wrapper"
-  dress     → "midi-dress" | "maxi-dress" | "mini-dress" | "wrap-dress" | "shirt-dress" | "cocktail-dress" | "knit-dress" | "bodycon-dress" | "slip-dress" | "gown" | "sundress" | "resort-dress" | "cover-up" | "kaftan" | "aso-ebi" | "iro-and-buba" | "boubou"
-  outerwear → "blazer" | "coat" | "peacoat" | "trench" | "jacket" | "hoodie" | "bomber-jacket" | "leather-jacket" | "puffer" | "raincoat" | "vest" | "denim-jacket"
-  shoes     → "sneakers" | "training-shoes" | "heels" | "pumps" | "stilettos" | "strappy-heels" | "block-heels" | "flats" | "boots" | "ankle-boots" | "sandals" | "espadrilles" | "loafers" | "mules"
-  bag       → "tote" | "crossbody" | "clutch" | "backpack" | "shoulder-bag" | "mini-bag" | "gym-bag" | "wicker-bag" | "evening-bag" | "beach-bag"
-  jewelry   → "necklace" | "earrings" | "bracelet" | "ring" | "watch" | "brooch" | "statement-earrings" | "sunglasses" | "sunhat" | "gele" | "headwrap" | "head-scarf" | "structured-headpiece" | "stole"
+${promptSubtypeLines}
 
 African/Nigerian garment guidance:
 - Do not refuse a clear fashion head covering just because it is culturally specific or is not a conventional Western garment.
@@ -875,35 +783,35 @@ displayName (required): A concise human-readable name for the specific item, e.g
 wearPosition (required only for jewelry/stole, omit otherwise): Exactly "shoulder-neck" when the image clearly identifies an accessory intended to be worn over the shoulders or around the neck as a stole. If this cannot be established, return a refusal, not a stole classification.
 
 colorFamily (required): The primary/dominant colour of the garment. Exactly one of:
-  "black" | "white" | "grey" | "cream" | "beige" | "camel" | "brown" | "red" | "burgundy" | "coral" | "orange" | "yellow" | "olive" | "green" | "blue" | "navy" | "lavender" | "pink" | "purple" | "teal" | "mint" | "mustard" | "gold" | "silver" | "khaki" | "maroon"
+  ${promptChoices(CLASSIFIER_COLOURS)}
 
 accentColor (optional): If the garment has a clearly visible secondary colour, provide it using the same list. Omit if solid or no distinct accent.
 
 Colour distinctions: purple is deeper than lavender; teal is distinct from blue and green; mint is pale green; mustard is earthy yellow; gold and silver have a metallic sheen unlike yellow and grey; khaki is distinct from beige and olive; maroon is darker and browner than burgundy.
 
 fabric (optional): Best-guess material. One of:
-  "cotton" | "linen" | "lace" | "silk" | "chiffon" | "satin" | "wool" | "cashmere" | "knit" | "denim" | "leather" | "suede" | "velvet" | "corduroy" | "tweed" | "jersey" | "synthetic"
-  | ${ADDITIONAL_FABRICS.map(value => `"${value}"`).join(" | ")}
+  ${promptChoices(classifierFabricBase)}
+  | ${promptChoices(classifierFabricAdditional)}
   Omit if genuinely unclear.
 
-pattern (optional): One of: "solid" | "stripe" | "floral" | "check" | "print" | "wax-print" | "color-block" | "geometric" | "animal"
+pattern (optional): One of: ${promptChoices(PATTERNS)}
   Use "wax-print" for Ankara/African wax-resist textiles with bold repeating motifs.
   Default to "solid" if the item has no print. Omit only if truly indeterminate.
 
-patternScale (optional): Only include when pattern is NOT solid. One of: "small" | "medium" | "large"
+patternScale (optional): Only include when pattern is NOT solid. One of: ${promptChoices(PATTERN_SCALES)}
 
-fit (optional): Overall silhouette/cut of the garment. One of: "slim" | "regular" | "loose" | "oversized" | "tailored"
+fit (optional): Overall silhouette/cut of the garment. One of: ${promptChoices(FITS)}
   Include for tops, bottoms, dresses, outerwear. Omit for shoes, bags, jewelry.
 
-neckline (required for top and dress, omit for all others): One of: "crew" | "v-neck" | "scoop" | "turtleneck" | "boat" | "square" | "halter" | "off-shoulder" | "collared"
+neckline (required for top and dress, omit for all others): One of: ${promptChoices(NECKLINES)}
 
-sleeveLength (required for top and dress, omit for all others): One of: "sleeveless" | "short" | "three-quarter" | "long"
+sleeveLength (required for top and dress, omit for all others): One of: ${promptChoices(SLEEVE_LENGTHS)}
   This field is critical — it powers the user's no-sleeveless preference. Always include it for tops and dresses.
 
-rise (optional): For bottoms only (jeans, trousers, skirts, etc.). One of: "low" | "mid" | "high"
+rise (optional): For bottoms only (jeans, trousers, skirts, etc.). One of: ${promptChoices(RISES)}
   Omit for all other categories.
 
-warmthBand (optional): For outerwear only — the warmth level of the layer. One of: "cold" | "cool" | "mild" | "warm" | "hot"
+warmthBand (optional): For outerwear only — the warmth level of the layer. One of: ${promptChoices(WARMTH_BANDS)}
   (cold = heavy winter coat; hot = very lightweight summer layer/vest). Omit for all other categories.
 
 dominantRgb (required): The representative sRGB colour of the garment's primary colour family as a 3-element array [R, G, B] where each value is an integer 0–255. This must correspond to the chosen colorFamily (e.g. a navy item → approximately [26, 42, 74]). Used for perceptual colour scoring.
@@ -935,6 +843,8 @@ interface GeminiResult {
   wearPosition?: string;
 }
 
+// GEMINI_PROMPT calls neckline and sleeveLength required for tops/dresses, but
+// this response parser intentionally tolerates their absence; keep that behavior.
 export function isClassificationResponse(value: unknown): value is GeminiResult {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const parsed = value as GeminiResult;

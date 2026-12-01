@@ -81,7 +81,7 @@ Content-Type: application/json
 | `description` | string | Server-derived summary combining colour and display name (e.g. `"Cream knit top"`). Note: Gemini also generates a `displayName` (e.g. `"Cream ribbed knit top"`) which is used server-side to build this field and to infer occasion tags, but `displayName` is not included in the response payload. |
 | `occasionTags` | string[] | Occasion suitability tags derived from subtype and display name: one or more of `casual`, `work`, `date-casual`, `date-dressy`, `event`, `brunch`, `active`, `resort`, `night-out`, `interview`, `wedding`, `travel`. Defaults to `["casual"]` when the subtype is unrecognised. |
 | `seasonTags` | string[] | Season suitability derived from subtype and fabric: one or more of `spring`, `summer`, `fall`, `winter`, `all-season`. Defaults to `["all-season"]` when neither subtype nor fabric has strong seasonal signal. |
-| `pattern` | string or omitted | Surface pattern: `solid`, `stripe`, `floral`, `check`, `print`, `color-block`, `geometric`, `animal`. Field is omitted when not confidently detected. |
+| `pattern` | string or omitted | Surface pattern: `solid`, `stripe`, `floral`, `check`, `print`, `wax-print`, `color-block`, `geometric`, `animal`. Field is omitted when not confidently detected. |
 | `patternScale` | string or omitted | Scale of the pattern: `small`, `medium`, `large`. Field is omitted when not present. |
 | `fit` | string or omitted | Silhouette: `slim`, `regular`, `loose`, `oversized`, `tailored`. Field is omitted when not confidently detected. |
 | `neckline` | string or omitted | Neckline shape: `crew`, `v-neck`, `scoop`, `turtleneck`, `boat`, `square`, `halter`, `off-shoulder`, `collared`. Field is omitted when not applicable or not detected. |

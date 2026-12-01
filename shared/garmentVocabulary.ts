@@ -1,0 +1,472 @@
+/**
+ * Canonical wardrobe tokens shared by storage, pickers and classification.
+ * Keep display copy separate from the values persisted or sent to services.
+ * This module is deliberately asset-free and has no React dependencies.
+ */
+
+export const GARMENT_CATEGORIES = [
+  'top', 'bottom', 'dress', 'outerwear', 'shoes', 'bag', 'jewelry',
+] as const;
+export type ItemCategory = typeof GARMENT_CATEGORIES[number];
+
+export const OCCASION_TAGS = [
+  'work', 'date-casual', 'date-dressy', 'casual', 'event', 'interview', 'wedding',
+  'traditional-event', 'travel', 'brunch', 'active', 'resort', 'night-out',
+] as const;
+export type OccasionTag = typeof OCCASION_TAGS[number];
+
+export const SEASON_TAGS = ['winter', 'summer', 'spring', 'fall', 'all-season'] as const;
+export type SeasonTag = typeof SEASON_TAGS[number];
+
+export const PATTERNS = [
+  'solid', 'stripe', 'floral', 'check', 'print', 'wax-print', 'color-block', 'geometric', 'animal',
+] as const;
+export type Pattern = typeof PATTERNS[number];
+
+export const PATTERN_SCALES = ['small', 'medium', 'large'] as const;
+export type PatternScale = typeof PATTERN_SCALES[number];
+
+/** Historical first-17 values remain an explicit subset; new UI/storage paths use FABRIC_OPTIONS. */
+export const ORIGINAL_FABRICS = [
+  'chiffon', 'silk', 'satin', 'linen', 'lace', 'cotton', 'jersey', 'synthetic',
+  'knit', 'denim', 'tweed', 'wool', 'cashmere', 'suede', 'leather', 'velvet', 'corduroy',
+] as const;
+export const ADDITIONAL_FABRICS = [
+  'george', 'swiss voile', 'aso-oke', 'akwete', 'hollandais', 'cord lace',
+  'french lace', 'beaded lace', 'ankara/wax print', 'adire', 'brocade',
+  'sequin', 'crepe', 'wool blend', 'polyester blend',
+] as const;
+
+export const FABRIC_OPTIONS = [...ORIGINAL_FABRICS, ...ADDITIONAL_FABRICS] as const;
+export type Fabric = typeof FABRIC_OPTIONS[number];
+
+export const FABRIC_WEIGHTS = ['light', 'mid', 'heavy'] as const;
+export type FabricWeight = typeof FABRIC_WEIGHTS[number];
+
+export const FITS = ['slim', 'regular', 'loose', 'oversized', 'tailored'] as const;
+export type Fit = typeof FITS[number];
+
+export const NECKLINES = [
+  'crew', 'v-neck', 'scoop', 'turtleneck', 'boat', 'square', 'halter', 'off-shoulder', 'collared',
+] as const;
+export type Neckline = typeof NECKLINES[number];
+
+export const SLEEVE_LENGTHS = ['sleeveless', 'short', 'three-quarter', 'long'] as const;
+export type SleeveLength = typeof SLEEVE_LENGTHS[number];
+
+export const RISES = ['low', 'mid', 'high'] as const;
+export type Rise = typeof RISES[number];
+
+export const WARMTH_BANDS = ['cold', 'cool', 'mild', 'warm', 'hot'] as const;
+export type WarmthBand = typeof WARMTH_BANDS[number];
+
+export const METAL_TONES = ['gold', 'silver', 'rose-gold', 'mixed', 'none'] as const;
+export type MetalTone = typeof METAL_TONES[number];
+
+export const TEXTILE_IDENTITIES = [
+  'george', 'hollandais', 'akwete', 'aso-oke', 'adire', 'brocade', 'lace',
+  'lace-swiss-voile', 'lace-cord', 'lace-french', 'lace-guipure', 'lace-beaded',
+] as const;
+export type TextileIdentity = typeof TEXTILE_IDENTITIES[number];
+
+export const PICKER_COLOURS = [
+  'black', 'white', 'grey', 'cream', 'beige', 'camel', 'brown', 'khaki',
+  'mustard', 'gold', 'silver', 'red', 'maroon', 'burgundy', 'coral', 'orange', 'yellow',
+  'olive', 'green', 'mint', 'teal', 'blue', 'navy', 'lavender', 'purple', 'pink',
+] as const;
+
+/** These extra colour words belong to Check My Look only, not to wardrobe storage. */
+export const JUDGE_ONLY_COLOURS = [
+  'ash', 'ivory', 'stone', 'nude', 'tan', 'champagne', 'wine', 'emerald',
+  'royal blue', 'lilac', 'neon',
+] as const;
+
+/** Check My Look keeps its existing ordering and tokens, including the judge-only colours. */
+export const JUDGE_COLOURS = [
+  'black', 'white', 'grey', 'ash', 'ivory', 'cream', 'beige', 'stone', 'nude', 'tan',
+  'camel', 'brown', 'khaki', 'mustard', 'gold', 'silver', 'champagne', 'red', 'wine',
+  'maroon', 'burgundy', 'coral', 'orange', 'yellow', 'olive', 'green', 'emerald', 'mint',
+  'teal', 'blue', 'royal blue', 'navy', 'lavender', 'lilac', 'purple', 'pink', 'neon',
+] as const;
+
+/** Classifier prompt and validator keep their pre-existing colour order. */
+export const CLASSIFIER_COLOURS = [
+  'black', 'white', 'grey', 'cream', 'beige', 'camel', 'brown', 'red', 'burgundy',
+  'coral', 'orange', 'yellow', 'olive', 'green', 'blue', 'navy', 'lavender', 'pink',
+  'purple', 'teal', 'mint', 'mustard', 'gold', 'silver', 'khaki', 'maroon',
+] as const;
+
+/** Classifier prompt keeps its existing fabric order; membership equals FABRIC_OPTIONS. */
+export const CLASSIFIER_FABRIC_PROMPT_OPTIONS = [
+  'cotton', 'linen', 'lace', 'silk', 'chiffon', 'satin', 'wool', 'cashmere',
+  'knit', 'denim', 'leather', 'suede', 'velvet', 'corduroy', 'tweed', 'jersey',
+  'synthetic', ...ADDITIONAL_FABRICS,
+] as const;
+
+export const PRINT_COLOURS = PICKER_COLOURS;
+export const MAX_PRINT_COLOURS = 3;
+export const FORMALITY_RANGE = { min: 1, max: 10 } as const;
+
+/** The picker order is kept separate from the canonical stored occasion tokens. */
+export const OCCASION_PICKER_OPTIONS = [
+  'casual', 'work', 'brunch', 'active', 'date-casual', 'date-dressy', 'event',
+  'interview', 'travel', 'wedding', 'traditional-event', 'resort', 'night-out',
+] as const satisfies readonly OccasionTag[];
+
+export const SEASON_PICKER_OPTIONS = ['all-season', 'spring', 'summer', 'fall', 'winter'] as const satisfies readonly SeasonTag[];
+
+export const CONSUMER_VOCABULARY_EXCEPTIONS = [
+  {
+    consumer: 'classifier-colour-order',
+    reason: 'Keeps the shipped classifier prompt/validator order; membership still matches picker colours.',
+  },
+  {
+    consumer: 'classifier-fabric-prompt-order',
+    reason: 'Keeps the shipped classifier prompt order; membership still matches stored FABRIC_OPTIONS.',
+  },
+  {
+    consumer: 'judge-colours',
+    reason: 'Check My Look accepts its declared judge-only colour names and preserves the shipped prompt order.',
+  },
+  {
+    consumer: 'judge-fabric-display',
+    reason: 'Keeps shipped title-case judge labels while stored fabric values remain lowercase.',
+  },
+  {
+    consumer: 'occasion-picker-order',
+    reason: 'Keeps the current user-facing selection order without changing stored occasion tokens.',
+  },
+  {
+    consumer: 'season-picker-order',
+    reason: 'Keeps the current user-facing selection order without changing stored season tokens.',
+  },
+] as const;
+
+/**
+ * Current subtype chips shown by Add Item and Item Detail. The sorted contents
+ * match the existing union of blueprint slots and curated picker additions.
+ */
+export const PICKER_SUBTYPES_BY_CATEGORY = {
+  top: [
+    'blouse', 'buba', 'button-down', 'camisole', 'crop-top', 'fitted-top', 'graphic-tee',
+    'henley', 'knit-top', 'linen-set', 'long-sleeve', 'polo', 'polo-shirt', 'rashguard',
+    'rugby-shirt', 'sequin-top', 'shirt', 'sports-bra', 'sweater', 'sweatshirt', 't-shirt',
+    'tank-top', 'turtleneck',
+  ],
+  bottom: [
+    'chinos', 'iro', 'jeans', 'joggers', 'leggings', 'maxi-skirt', 'midi-skirt', 'mini-skirt',
+    'pencil-skirt', 'shorts', 'trousers', 'wide-leg', 'wrapper',
+  ],
+  dress: [
+    'aso-ebi', 'bodycon-dress', 'boubou', 'cocktail-dress', 'cover-up', 'gown', 'iro-and-buba',
+    'kaftan', 'knit-dress', 'maxi-dress', 'midi-dress', 'mini-dress', 'resort-dress',
+    'sheath-dress', 'shirt-dress', 'slip-dress', 'sundress', 'wrap-dress',
+  ],
+  outerwear: [
+    'blazer', 'bomber-jacket', 'cardigan', 'coat', 'denim-jacket', 'hoodie', 'jacket',
+    'leather-jacket', 'pea-coat', 'puffer', 'raincoat', 'sports-hoodie', 'trench',
+    'varsity-jacket', 'vest', 'windbreaker',
+  ],
+  shoes: [
+    'ankle-boots', 'block-heels', 'boots', 'espadrilles', 'flats', 'heels', 'kitten-heels',
+    'loafers', 'mules', 'pumps', 'sandals', 'slingbacks', 'sneakers', 'stilettos',
+    'strappy-heels', 'training-shoes',
+  ],
+  bag: [
+    'backpack', 'beach-bag', 'clutch', 'crossbody', 'evening-bag', 'gym-bag', 'mini-bag',
+    'shoulder-bag', 'tote', 'wicker-bag',
+  ],
+  jewelry: [
+    'bracelet', 'brooch', 'earrings', 'gele', 'head-scarf', 'headwrap', 'necklace', 'ring',
+    'statement-earrings', 'stole', 'structured-headpiece', 'sunglasses', 'sunhat', 'watch',
+  ],
+} as const satisfies Record<ItemCategory, readonly string[]>;
+
+/** Exact Gemini response-validator subtype vocabulary. */
+export const CLASSIFIER_SUBTYPES_BY_CATEGORY = {
+  top: [
+    't-shirt', 'long-sleeve', 'polo-shirt', 'henley', 'rugby-shirt', 'tank-top', 'crop-top',
+    'shirt', 'button-down', 'blouse', 'sweater', 'cardigan', 'turtleneck', 'knit-top',
+    'camisole', 'hoodie', 'sweatshirt', 'sports-bra', 'sports-hoodie', 'rashguard',
+    'sequin-top', 'linen-set', 'buba',
+  ],
+  bottom: [
+    'jeans', 'trousers', 'chinos', 'wide-leg', 'joggers', 'shorts', 'leggings', 'mini-skirt',
+    'midi-skirt', 'maxi-skirt', 'pencil-skirt', 'iro', 'wrapper',
+  ],
+  dress: [
+    'midi-dress', 'maxi-dress', 'mini-dress', 'wrap-dress', 'shirt-dress', 'cocktail-dress',
+    'knit-dress', 'bodycon-dress', 'slip-dress', 'gown', 'sundress', 'resort-dress',
+    'cover-up', 'kaftan', 'aso-ebi', 'iro-and-buba', 'boubou',
+  ],
+  outerwear: [
+    'blazer', 'coat', 'peacoat', 'trench', 'jacket', 'hoodie', 'bomber-jacket',
+    'leather-jacket', 'puffer', 'raincoat', 'vest', 'denim-jacket', 'windbreaker',
+  ],
+  shoes: [
+    'sneakers', 'training-shoes', 'heels', 'pumps', 'stilettos', 'strappy-heels', 'block-heels',
+    'flats', 'boots', 'ankle-boots', 'sandals', 'espadrilles', 'loafers', 'mules',
+  ],
+  bag: [
+    'tote', 'crossbody', 'clutch', 'backpack', 'shoulder-bag', 'mini-bag', 'gym-bag',
+    'wicker-bag', 'evening-bag', 'beach-bag',
+  ],
+  jewelry: [
+    'necklace', 'earrings', 'bracelet', 'ring', 'watch', 'brooch', 'statement-earrings',
+    'sunglasses', 'sunhat', 'gele', 'headwrap', 'head-scarf', 'structured-headpiece', 'stole',
+  ],
+} as const satisfies Record<ItemCategory, readonly string[]>;
+
+/** The AI and picker keep their shipped category-specific contracts; these are intentional gaps. */
+export const PICKER_CLASSIFIER_SUBTYPE_EXCEPTIONS = [
+  {
+    category: 'top',
+    pickerOnly: ['fitted-top', 'graphic-tee', 'polo'],
+    classifierOnly: ['cardigan', 'hoodie', 'sports-hoodie'],
+    reason: 'Preserves the existing manual picker and classifier category vocabularies.',
+  },
+  {
+    category: 'dress',
+    pickerOnly: ['sheath-dress'],
+    classifierOnly: [],
+    reason: 'The existing picker offers sheath-dress; the classifier does not emit it.',
+  },
+  {
+    category: 'outerwear',
+    pickerOnly: ['cardigan', 'pea-coat', 'sports-hoodie', 'varsity-jacket'],
+    classifierOnly: ['peacoat'],
+    reason: 'Preserves the existing manual picker spellings and classifier spellings.',
+  },
+  {
+    category: 'shoes',
+    pickerOnly: ['kitten-heels', 'slingbacks'],
+    classifierOnly: [],
+    reason: 'The existing picker offers these subtypes; the classifier does not emit them.',
+  },
+] as const;
+
+/** Exact subtype wording in the single-item classifier prompt. */
+export const CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY = {
+  top: [
+    't-shirt', 'long-sleeve', 'polo-shirt', 'henley', 'rugby-shirt', 'tank-top', 'crop-top',
+    'shirt', 'button-down', 'blouse', 'sweater', 'cardigan', 'turtleneck', 'knit-top',
+    'camisole', 'hoodie', 'sweatshirt', 'sports-bra', 'sports-hoodie', 'windbreaker',
+    'rashguard', 'sequin-top', 'linen-set', 'buba',
+  ],
+  bottom: [...CLASSIFIER_SUBTYPES_BY_CATEGORY.bottom],
+  dress: [...CLASSIFIER_SUBTYPES_BY_CATEGORY.dress],
+  outerwear: [
+    'blazer', 'coat', 'peacoat', 'trench', 'jacket', 'hoodie', 'bomber-jacket',
+    'leather-jacket', 'puffer', 'raincoat', 'vest', 'denim-jacket',
+  ],
+  shoes: [...CLASSIFIER_SUBTYPES_BY_CATEGORY.shoes],
+  bag: [...CLASSIFIER_SUBTYPES_BY_CATEGORY.bag],
+  jewelry: [...CLASSIFIER_SUBTYPES_BY_CATEGORY.jewelry],
+} as const satisfies Record<ItemCategory, readonly string[]>;
+
+export const CLASSIFIER_PROMPT_SUBTYPE_EXCEPTIONS = [{
+  value: 'windbreaker',
+  promptCategory: 'top',
+  validatorCategory: 'outerwear',
+  reason: 'Preserves the existing prompt placement and response-validator placement.',
+}] as const;
+
+/** Manual-only values remain offered in the accessory picker without AI taxonomy support. */
+export const MANUAL_ONLY_SUBTYPES = {
+  jewelry: ['gyale', 'kallabi', 'mayafi', 'hijab'],
+} as const satisfies Partial<Record<ItemCategory, readonly string[]>>;
+
+/** Judge-only inputs accepted for fixture terminology not offered as picker options. */
+export const JUDGE_ONLY_SUBTYPES = [
+  'abaya', 'kimono jacket', 'trainers', 'skirt suit', 'head tie', 'iro and buba',
+  'ichafu', 'block sandals', 'trench coat', 'low heels', 'flat sandals', 'scarf', 'turban',
+] as const;
+
+/** Category context for subtype exceptions present in today's named fixtures. */
+export const FIXTURE_SUBTYPE_CATEGORY_EXCEPTIONS = {
+  judgeOnly: { abaya: 'dress', trainers: 'shoes', 'low heels': 'shoes' },
+  manualOnly: { hijab: 'jewelry' },
+} as const;
+
+export const CLASSIFIER_SUBTYPE_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  'head tie': 'gele',
+  'head-tie': 'gele',
+  'aso-oke gele': 'gele',
+  'head wrap': 'headwrap',
+  'head-wrap': 'headwrap',
+  'head scarf': 'head-scarf',
+  headscarf: 'head-scarf',
+  'chiffon head scarf': 'head-scarf',
+  'structured headpiece': 'structured-headpiece',
+  'kente stole': 'stole',
+  'kente-pattern stole': 'stole',
+  'woven stole': 'stole',
+  'aso ebi': 'aso-ebi',
+  'iro & buba': 'iro-and-buba',
+  'iro and buba': 'iro-and-buba',
+  'iro/buba': 'iro-and-buba',
+  'buba blouse': 'buba',
+  'wrapper skirt': 'wrapper',
+  'iro/wrapper': 'wrapper',
+  'grand boubou': 'boubou',
+  caftan: 'kaftan',
+});
+
+export const JUDGE_SUBTYPE_ALLOWLIST = [
+  ...new Set([
+    ...Object.values(PICKER_SUBTYPES_BY_CATEGORY).flat(),
+    ...Object.values(MANUAL_ONLY_SUBTYPES).flat(),
+    ...Object.values(CLASSIFIER_SUBTYPES_BY_CATEGORY).flat(),
+    ...JUDGE_ONLY_SUBTYPES,
+  ]),
+];
+
+/** Judge wording exception: it can describe a wide-leg silhouette beyond stored Fit tokens. */
+export const JUDGE_ONLY_FITS = ['wide-leg'] as const;
+/** Judge wording exception: "round" remains outside the stored neckline vocabulary. */
+export const JUDGE_ONLY_NECKLINES = ['round'] as const;
+
+export const JUDGE_FABRIC_LABELS = {
+  george: 'George',
+  'swiss voile': 'Swiss voile',
+  akwete: 'Akwete',
+  hollandais: 'Hollandais',
+  'french lace': 'French lace',
+  'ankara/wax print': 'Ankara/wax print',
+} as const;
+
+/** Judge-only display spellings preserve the shipped exporter; app storage remains lowercase. */
+export const JUDGE_FABRIC_OPTIONS = [
+  ...ORIGINAL_FABRICS,
+  'George', 'Swiss voile', 'aso-oke', 'Akwete', 'Hollandais', 'cord lace',
+  'French lace', 'beaded lace', 'Ankara/wax print', 'adire', 'brocade',
+  'sequin', 'crepe', 'wool blend', 'polyester blend',
+] as const;
+
+export const JUDGE_FABRIC_DISPLAY_EXCEPTIONS = [{
+  values: ['George', 'Swiss voile', 'Akwete', 'Hollandais', 'French lace', 'Ankara/wax print'],
+  reason: 'Preserves the existing judge exporter labels while the app stores lowercase fabric tokens.',
+}] as const;
+
+export const CLASSIFIER_COLOR_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  sage: 'green',
+  'sage green': 'green',
+  forest: 'green',
+  'forest green': 'green',
+  moss: 'olive',
+  'moss green': 'olive',
+  lime: 'green',
+  'lime green': 'green',
+  charcoal: 'grey',
+  'charcoal grey': 'grey',
+  'off white': 'cream',
+  taupe: 'beige',
+  rose: 'pink',
+  blush: 'pink',
+  peach: 'coral',
+  'burnt orange': 'orange',
+  rust: 'brown',
+  cobalt: 'blue',
+  'cobalt blue': 'blue',
+  turquoise: 'teal',
+  mauve: 'lavender',
+  plum: 'purple',
+  aubergine: 'purple',
+  'mustard yellow': 'mustard',
+  bronze: 'gold',
+  'rose gold': 'gold',
+});
+
+export const JUDGE_COLOUR_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  'coral red': 'coral',
+  'navy blue': 'navy',
+  'off white': 'cream',
+  'ivory white': 'ivory',
+  'emerald green': 'emerald',
+  'wine red': 'wine',
+  'champagne gold': 'champagne',
+  gray: 'grey',
+  coralred: 'coral',
+  navyblue: 'navy',
+  offwhite: 'cream',
+  royalblue: 'royal blue',
+});
+
+export const CLASSIFIER_PATTERN_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  ankara: 'wax-print',
+  'wax print': 'wax-print',
+  'african wax print': 'wax-print',
+  'african wax-print': 'wax-print',
+});
+
+export const CLASSIFIER_FABRIC_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  'african lace': 'lace',
+  'french lace': 'lace',
+  'lace fabric': 'lace',
+});
+
+const ALL_CATEGORIES = [...GARMENT_CATEGORIES] as const;
+export const CORE_GARMENT_CATEGORIES = ['top', 'bottom', 'dress', 'outerwear'] as const;
+export const TEXTILE_ACCESSORY_SUBTYPES = ['stole', 'gele', 'headwrap', 'head-scarf'] as const;
+export const MATERIAL_CATEGORY_ADDITIONS = ['shoes', 'bag'] as const;
+export const CONDITIONAL_FIELD_APPLICABILITY = {
+  textileAccessoryCategory: 'jewelry',
+  textileAccessorySubtypes: TEXTILE_ACCESSORY_SUBTYPES,
+  materialOnlyCategories: MATERIAL_CATEGORY_ADDITIONS,
+} as const;
+
+/** Category scope from the current single-add refinement conditions. */
+export const FIELD_CATEGORY_APPLICABILITY = {
+  category: ALL_CATEGORIES,
+  subType: ALL_CATEGORIES,
+  colorFamily: ALL_CATEGORIES,
+  accentColor: ALL_CATEGORIES,
+  fit: CORE_GARMENT_CATEGORIES,
+  pattern: ALL_CATEGORIES,
+  patternScale: ALL_CATEGORIES,
+  printColors: ALL_CATEGORIES,
+  fabric: [...CORE_GARMENT_CATEGORIES, 'jewelry'],
+  weight: CORE_GARMENT_CATEGORIES,
+  neckline: ['top', 'dress', 'outerwear'],
+  sleeveLength: ['top', 'dress', 'outerwear'],
+  rise: ['bottom'],
+  warmthBand: ['outerwear'],
+  metalTone: ['jewelry', 'bag', 'shoes'],
+  occasionTags: ALL_CATEGORIES,
+  seasonTags: ALL_CATEGORIES,
+  formalityLevel: ALL_CATEGORIES,
+  textileIdentity: [],
+} as const;
+
+/** Additional conditional rules used by Add Item, kept explicit for contract audits. */
+export const FIELD_APPLICABILITY_CONDITIONS = {
+  pattern: `all categories; jewellery only for ${TEXTILE_ACCESSORY_SUBTYPES.join(', ')}`,
+  patternScale: 'only when pattern is non-solid and pattern is shown',
+  printColors: 'only when pattern is non-solid and pattern is shown',
+  fabric: `all core categories; jewellery only for ${TEXTILE_ACCESSORY_SUBTYPES.join(', ')}`,
+  textileIdentity: 'not exposed in a picker',
+} as const;
+
+export const FIELD_VALIDATION_EXCEPTIONS = [{
+  field: 'accentColor',
+  consumer: 'recommendationSemanticsSchema',
+  reason: 'Preserves the existing bounded free-text schema; classifier output remains restricted to classifier colours.',
+}] as const;
+
+export const SEMANTIC_JSON_LAYOUT_EXCEPTIONS = [{
+  fields: [
+    'category', 'subType', 'colorFamily', 'pattern', 'patternScale', 'fabric', 'fit', 'occasionTags',
+  ],
+  reason: 'These values remain in their existing normalized wardrobe columns, not the recommendation_semantics JSON object.',
+}] as const;
+
+/** Display labels are overrides only; stored tokens remain the keys. */
+export const GARMENT_DISPLAY_LABEL_OVERRIDES = {
+  category: { jewelry: 'Jewellery & accessories' },
+  fabric: JUDGE_FABRIC_LABELS,
+  metalTone: { 'rose-gold': 'Rose gold' },
+} as const;
+
+export function optionDisplayLabel(value: string): string {
+  return value.replace(/-/g, ' ');
+}

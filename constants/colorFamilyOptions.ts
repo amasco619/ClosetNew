@@ -1,8 +1,6 @@
-export const COLOR_FAMILY_OPTIONS = [
-  'black', 'white', 'grey', 'cream', 'beige', 'camel', 'brown', 'khaki',
-  'mustard', 'gold', 'silver', 'red', 'maroon', 'burgundy', 'coral', 'orange', 'yellow',
-  'olive', 'green', 'mint', 'teal', 'blue', 'navy', 'lavender', 'purple', 'pink',
-] as const;
+import { PICKER_COLOURS } from '../shared/garmentVocabulary';
+
+export const COLOR_FAMILY_OPTIONS = PICKER_COLOURS;
 
 export const COLOR_FAMILY_SWATCHES: Record<string, string> = {
   black: '#1a1a1a', white: '#f5f5f5', grey: '#8B8B8B', cream: '#FFFDD0',

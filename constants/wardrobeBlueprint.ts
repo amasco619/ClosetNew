@@ -2,6 +2,7 @@ import { ImageSourcePropType } from 'react-native';
 import { ItemCategory, UserProfile, StyleGoal } from '@/constants/types';
 import { LIFESTYLE_CATEGORY_WEIGHTS } from '@/constants/blueprintPriority';
 import { STYLE_BLUEPRINT_SLOTS, STYLE_GOALS } from '@/constants/blueprintSlots';
+import { PICKER_SUBTYPES_BY_CATEGORY } from '../shared/garmentVocabulary';
 import { buildProfileBlueprintSlots } from '@/constants/blueprintCore';
 import {
   getLifestyleGatedSlots as _getLifestyleGatedSlots,
@@ -254,40 +255,15 @@ export const WARDROBE_BLUEPRINT: BlueprintItem[] = STYLE_BLUEPRINTS.classic;
  * garments stay selectable. Guarantees that every blueprint slot is
  * fillable from the UI under the strict matcher.
  */
-const EXTRA_SUBTYPES = {
-  top: [
-    't-shirt', 'long-sleeve', 'polo-shirt', 'henley', 'rugby-shirt', 'turtleneck',
-    'button-down', 'knit-top', 'sweatshirt', 'rashguard', 'linen-set', 'buba',
-  ],
-  bottom: ['chinos', 'joggers', 'shorts', 'leggings', 'pencil-skirt', 'iro', 'wrapper'],
-  dress: [
-    'cocktail-dress', 'kaftan', 'sundress', 'bodycon-dress', 'slip-dress', 'gown',
-    'aso-ebi', 'iro-and-buba', 'boubou',
-  ],
-  outerwear: ['raincoat', 'puffer', 'vest', 'windbreaker'],
-  shoes: ['ankle-boots', 'pumps', 'stilettos', 'block-heels', 'espadrilles', 'training-shoes'],
-  bag: ['gym-bag', 'wicker-bag', 'evening-bag', 'beach-bag'],
-  jewelry: [
-    'brooch', 'statement-earrings', 'sunglasses', 'sunhat',
-    'gele', 'headwrap', 'head-scarf', 'structured-headpiece', 'stole',
-  ],
-} satisfies Record<ItemCategory, string[]>;
-
-export const BLUEPRINT_SUBTYPES_BY_CATEGORY: Record<ItemCategory, string[]> = (() => {
-  const acc: Record<ItemCategory, Set<string>> = {
-    top: new Set(), bottom: new Set(), dress: new Set(), outerwear: new Set(),
-    shoes: new Set(), bag: new Set(), jewelry: new Set(),
-  };
-  for (const items of Object.values(STYLE_BLUEPRINTS)) {
-    for (const it of items) acc[it.category]?.add(it.subType);
-  }
-  for (const [cat, extras] of Object.entries(EXTRA_SUBTYPES) as Array<[ItemCategory, string[]]>) {
-    extras.forEach(s => acc[cat].add(s));
-  }
-  const out = {} as Record<ItemCategory, string[]>;
-  (Object.keys(acc) as ItemCategory[]).forEach(c => { out[c] = [...acc[c]].sort(); });
-  return out;
-})();
+export const BLUEPRINT_SUBTYPES_BY_CATEGORY: Record<ItemCategory, string[]> = {
+  top: [...PICKER_SUBTYPES_BY_CATEGORY.top],
+  bottom: [...PICKER_SUBTYPES_BY_CATEGORY.bottom],
+  dress: [...PICKER_SUBTYPES_BY_CATEGORY.dress],
+  outerwear: [...PICKER_SUBTYPES_BY_CATEGORY.outerwear],
+  shoes: [...PICKER_SUBTYPES_BY_CATEGORY.shoes],
+  bag: [...PICKER_SUBTYPES_BY_CATEGORY.bag],
+  jewelry: [...PICKER_SUBTYPES_BY_CATEGORY.jewelry],
+};
 
 /**
  * Returns the personalised wardrobe blueprint for a given user profile.

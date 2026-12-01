@@ -1,12 +1,24 @@
+import {
+  FABRIC_WEIGHTS, FITS, METAL_TONES, NECKLINES, OCCASION_TAGS, ORIGINAL_FABRICS,
+  PATTERNS, PATTERN_SCALES, RISES, SEASON_TAGS, SLEEVE_LENGTHS, TEXTILE_IDENTITIES,
+  WARMTH_BANDS,
+} from '../shared/garmentVocabulary';
+import type {
+  Fabric, FabricWeight, Fit, ItemCategory, MetalTone, Neckline, OccasionTag, Pattern,
+  PatternScale, Rise, SeasonTag, SleeveLength, TextileIdentity, WarmthBand,
+} from '../shared/garmentVocabulary';
+
+export type {
+  Fabric, FabricWeight, Fit, ItemCategory, MetalTone, Neckline, OccasionTag, Pattern,
+  PatternScale, Rise, SeasonTag, SleeveLength, TextileIdentity, WarmthBand,
+} from '../shared/garmentVocabulary';
+
 export type BodyType = 'hourglass' | 'pear' | 'apple' | 'rectangle' | 'inverted-triangle' | 'athletic';
 export type EyeColor = 'dark-brown' | 'light-brown' | 'hazel' | 'green' | 'blue' | 'grey';
 export type SkinTone = 'very-light' | 'light' | 'medium-light' | 'medium' | 'medium-dark' | 'dark' | 'very-dark';
 export type Undertone = 'cool' | 'neutral' | 'warm';
 export type StyleGoal = 'youthful' | 'elevated' | 'minimal' | 'romantic' | 'bold' | 'classic';
-export type ItemCategory = 'top' | 'bottom' | 'dress' | 'outerwear' | 'shoes' | 'bag' | 'jewelry';
-export type OccasionTag = 'work' | 'date-casual' | 'date-dressy' | 'casual' | 'event' | 'interview' | 'wedding' | 'traditional-event' | 'travel' | 'brunch' | 'active' | 'resort' | 'night-out';
 export type Industry = 'creative' | 'corporate' | 'tech' | 'unspecified';
-export type SeasonTag = 'winter' | 'summer' | 'spring' | 'fall' | 'all-season';
 
 // ─── Sophisticated stylist signals (all optional for backward compatibility) ─────
 export type HairColor = 'black' | 'dark-brown' | 'medium-brown' | 'light-brown' | 'blonde' | 'red' | 'grey' | 'silver';
@@ -15,20 +27,6 @@ export type ContrastLevel = 'high' | 'medium' | 'low';
 export type MoodGoal = 'confident' | 'soft' | 'joyful' | 'grounded' | 'romantic' | 'powerful';
 export type LifePhase = 'none' | 'pregnancy' | 'postpartum' | 'weight-flux' | 'feeling-off';
 export type MetalPreference = 'gold' | 'silver' | 'rose-gold' | 'mixed';
-
-export type Pattern = 'solid' | 'stripe' | 'floral' | 'check' | 'print' | 'wax-print' | 'color-block' | 'geometric' | 'animal';
-export type PatternScale = 'small' | 'medium' | 'large';
-export type Fabric = 'chiffon' | 'silk' | 'satin' | 'linen' | 'lace' | 'cotton' | 'jersey' | 'synthetic' | 'knit' | 'denim' | 'tweed' | 'wool' | 'cashmere' | 'suede' | 'leather' | 'velvet' | 'corduroy' | 'george' | 'swiss voile' | 'aso-oke' | 'akwete' | 'hollandais' | 'cord lace' | 'french lace' | 'beaded lace' | 'ankara/wax print' | 'adire' | 'brocade' | 'sequin' | 'crepe' | 'wool blend' | 'polyester blend';
-// Perceived fabric weight. Drives texture-pairing logic ("lighter top + heavier
-// bottom in cool seasons reads layered, not lumpy"). Captured at upload, or
-// inferred from sub-type for legacy items via `inferFabricWeight()`.
-export type FabricWeight = 'light' | 'mid' | 'heavy';
-export type Fit = 'slim' | 'regular' | 'loose' | 'oversized' | 'tailored';
-export type Neckline = 'crew' | 'v-neck' | 'scoop' | 'turtleneck' | 'boat' | 'square' | 'halter' | 'off-shoulder' | 'collared';
-export type SleeveLength = 'sleeveless' | 'short' | 'three-quarter' | 'long';
-export type Rise = 'low' | 'mid' | 'high';
-export type WarmthBand = 'cold' | 'cool' | 'mild' | 'warm' | 'hot';
-export type MetalTone = 'gold' | 'silver' | 'rose-gold' | 'mixed' | 'none';
 
 export type FaceShape = 'round' | 'oval' | 'square' | 'heart' | 'oblong';
 
@@ -111,6 +109,8 @@ export interface WardrobeItem {
   /** User-confirmed colours visible inside a non-solid print. */
   printColors?: string[];
   fabric?: Fabric;
+  /** Textile identity is persisted for round-trip compatibility; there is no picker control. */
+  textileIdentity?: TextileIdentity;
   weight?: FabricWeight;       // perceived fabric weight (texture pairing)
   fit?: Fit;
   metalTone?: MetalTone;       // for jewelry, buckles, hardware
@@ -243,26 +243,28 @@ export interface SavedLook {
 // consumer (add-item, bulk-review, BulkItemEditPanel) picks it up automatically.
 
 export const ALL_PATTERNS: readonly Pattern[] = [
-  'solid', 'stripe', 'floral', 'check', 'print', 'wax-print', 'color-block', 'geometric', 'animal',
-] as const;
+  ...PATTERNS,
+];
 
-export const ALL_PATTERN_SCALES: readonly PatternScale[] = ['small', 'medium', 'large'] as const;
+export const ALL_PATTERN_SCALES: readonly PatternScale[] = [...PATTERN_SCALES];
 
-export const ALL_FABRICS: readonly Fabric[] = [
-  'chiffon', 'silk', 'satin', 'linen', 'lace', 'cotton', 'jersey', 'synthetic',
-  'knit', 'denim', 'tweed', 'wool', 'cashmere', 'suede', 'leather', 'velvet', 'corduroy',
-] as const;
+/** Legacy first-17 vocabulary retained for existing scorer expectations. */
+export const ALL_FABRICS: readonly Fabric[] = [...ORIGINAL_FABRICS];
 
-export const ALL_FABRIC_WEIGHTS: readonly FabricWeight[] = ['light', 'mid', 'heavy'] as const;
+export const ALL_FABRIC_WEIGHTS: readonly FabricWeight[] = [...FABRIC_WEIGHTS];
 
-export const ALL_FITS: readonly Fit[] = ['slim', 'regular', 'loose', 'oversized', 'tailored'] as const;
+export const ALL_FITS: readonly Fit[] = [...FITS];
 
 export const ALL_NECKLINES: readonly Neckline[] = [
-  'crew', 'v-neck', 'scoop', 'turtleneck', 'boat', 'square', 'halter', 'off-shoulder', 'collared',
-] as const;
+  ...NECKLINES,
+];
 
-export const ALL_SLEEVES: readonly SleeveLength[] = ['sleeveless', 'short', 'three-quarter', 'long'] as const;
+export const ALL_SLEEVES: readonly SleeveLength[] = [...SLEEVE_LENGTHS];
 
-export const ALL_RISES: readonly Rise[] = ['low', 'mid', 'high'] as const;
+export const ALL_RISES: readonly Rise[] = [...RISES];
 
-export const ALL_WARMTHS: readonly WarmthBand[] = ['cold', 'cool', 'mild', 'warm', 'hot'] as const;
+export const ALL_WARMTHS: readonly WarmthBand[] = [...WARMTH_BANDS];
+
+export const ALL_OCCASIONS: readonly OccasionTag[] = [...OCCASION_TAGS];
+export const ALL_SEASONS: readonly SeasonTag[] = [...SEASON_TAGS];
+export const ALL_METAL_TONES: readonly MetalTone[] = [...METAL_TONES];

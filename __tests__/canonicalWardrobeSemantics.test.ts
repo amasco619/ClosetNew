@@ -9,7 +9,8 @@ const item: WardrobeItem = {
   id: 'item', category: 'top', subType: 'buba', colorFamily: 'blue',
   photoUri: 'https://example.invalid/signed', storagePath: 'owner/item.jpg',
   createdAt: '2026-10-12', occasionTags: ['wedding'], seasonTags: ['summer'],
-  fabric: 'lace', fit: 'loose', pattern: 'wax-print', patternScale: 'large', printColors: ['teal', 'gold'],
+  fabric: 'lace', textileIdentity: 'lace-swiss-voile', fit: 'loose',
+  pattern: 'wax-print', patternScale: 'large', printColors: ['teal', 'gold'],
   accentColor: 'gold', weight: 'light', neckline: 'boat', sleeveLength: 'long',
   warmthBand: 'warm', rise: 'high', formalityLevel: 8, metalTone: 'gold',
   dominantHsl: { h: 220, s: 0.4, l: 0.5 }, dominantLab: { L: 50, a: 12, b: -20 },
@@ -29,6 +30,7 @@ assert.equal(reloaded.subType, 'buba');
 assert.equal(reloaded.formalityLevel, 8, 'stored formality wins over generic mapper defaults');
 assert.equal(reloaded.storagePath, item.storagePath);
 assert.equal(reloaded.fabric, 'lace');
+assert.equal(reloaded.textileIdentity, 'lace-swiss-voile', 'database-valid textile identity survives the semantic round-trip');
 assert.deepEqual(reloaded.printColors, ['teal', 'gold']);
 assert.ok(reloaded.confirmedFields?.includes('printColors'));
 
@@ -36,7 +38,7 @@ const legacy = mapDbRowToWardrobeItem({
   id: 'legacy', garment_type: 'dress', sub_type: 'kaftan', color_family: 'blue',
   image_url: 'owner/legacy.jpg', created_at: 'old', recommendation_semantics: null,
 });
-for (const field of ['formalityLevel', 'fabric', 'weight', 'neckline', 'rise', 'warmthBand', 'metalTone', 'dominantHsl', 'confirmedFields', 'printColors'] as const) {
+for (const field of ['formalityLevel', 'fabric', 'textileIdentity', 'weight', 'neckline', 'rise', 'warmthBand', 'metalTone', 'dominantHsl', 'confirmedFields', 'printColors'] as const) {
   assert.equal(legacy[field], undefined, `${field}: unknown stays unknown`);
 }
 assert.deepEqual(legacy.seasonTags, []);

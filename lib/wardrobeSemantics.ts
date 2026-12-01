@@ -1,28 +1,34 @@
 import { z } from 'zod';
 import type { WardrobeItem } from '../constants/types';
 import { centroidHsl, hslToLab } from '../constants/colorPerceptual';
-import { COLOR_FAMILY_OPTIONS } from '../constants/colorFamilyOptions';
+import {
+  FABRIC_WEIGHTS, FORMALITY_RANGE, MAX_PRINT_COLOURS, METAL_TONES, NECKLINES,
+  PICKER_COLOURS, RISES, SEASON_TAGS, SLEEVE_LENGTHS, TEXTILE_IDENTITIES,
+  WARMTH_BANDS,
+} from '../shared/garmentVocabulary';
 
 export const SEMANTIC_FIELDS = [
   'category', 'subType', 'colorFamily', 'accentColor', 'pattern', 'patternScale',
   'printColors', 'fabric', 'fit', 'weight', 'neckline', 'sleeveLength', 'rise', 'warmthBand',
-  'formalityLevel', 'seasonTags', 'occasionTags', 'metalTone', 'dominantHsl', 'dominantLab',
+  'formalityLevel', 'seasonTags', 'occasionTags', 'metalTone', 'textileIdentity',
+  'dominantHsl', 'dominantLab',
 ] as const;
 
 // Existing normalized columns remain authoritative for identity/material/fit/print.
 // Only the previously unrepresented signals live in this bounded nullable object.
 export const recommendationSemanticsSchema = z.object({
   accentColor: z.string().min(1).max(64).optional(),
-  printColors: z.array(z.enum(COLOR_FAMILY_OPTIONS)).max(3)
+  printColors: z.array(z.enum(PICKER_COLOURS)).max(MAX_PRINT_COLOURS)
     .refine(values => new Set(values).size === values.length, 'Print colours must be unique').optional(),
-  weight: z.enum(['light', 'mid', 'heavy']).optional(),
-  neckline: z.enum(['crew', 'v-neck', 'scoop', 'turtleneck', 'boat', 'square', 'halter', 'off-shoulder', 'collared']).optional(),
-  sleeveLength: z.enum(['sleeveless', 'short', 'three-quarter', 'long']).optional(),
-  rise: z.enum(['low', 'mid', 'high']).optional(),
-  warmthBand: z.enum(['cold', 'cool', 'mild', 'warm', 'hot']).optional(),
-  formalityLevel: z.number().finite().min(1).max(10).optional(),
-  seasonTags: z.array(z.enum(['winter', 'summer', 'spring', 'fall', 'all-season'])).max(5).optional(),
-  metalTone: z.enum(['gold', 'silver', 'rose-gold', 'mixed', 'none']).optional(),
+  weight: z.enum(FABRIC_WEIGHTS).optional(),
+  neckline: z.enum(NECKLINES).optional(),
+  sleeveLength: z.enum(SLEEVE_LENGTHS).optional(),
+  rise: z.enum(RISES).optional(),
+  warmthBand: z.enum(WARMTH_BANDS).optional(),
+  formalityLevel: z.number().finite().min(FORMALITY_RANGE.min).max(FORMALITY_RANGE.max).optional(),
+  seasonTags: z.array(z.enum(SEASON_TAGS)).max(SEASON_TAGS.length).optional(),
+  metalTone: z.enum(METAL_TONES).optional(),
+  textileIdentity: z.enum(TEXTILE_IDENTITIES).optional(),
   dominantHsl: z.object({
     h: z.number().finite().min(0).max(360),
     s: z.number().finite().min(0).max(1),
@@ -44,7 +50,7 @@ export type RecommendationSemantics = z.infer<typeof recommendationSemanticsSche
 export function serializeRecommendationSemantics(item: Partial<WardrobeItem>): RecommendationSemantics {
   return recommendationSemanticsSchema.parse({
     accentColor: item.accentColor, weight: item.weight, neckline: item.neckline,
-    printColors: item.printColors,
+    printColors: item.printColors, textileIdentity: item.textileIdentity,
     sleeveLength: item.sleeveLength, rise: item.rise, warmthBand: item.warmthBand,
     formalityLevel: item.formalityLevel, seasonTags: item.seasonTags, metalTone: item.metalTone,
     dominantHsl: item.dominantHsl, dominantLab: item.dominantLab,

@@ -2,28 +2,28 @@ import { z } from "zod";
 import type { GarmentGroup, WardrobeItem } from "../constants/types";
 import { confirmedCoOrdPairs } from "../lib/coOrdSets";
 import {
-  ALL_FITS, ALL_NECKLINES, ALL_PATTERNS, ALL_SLEEVES,
-} from "../constants/types";
-import { STYLE_BLUEPRINT_SLOTS } from "../constants/blueprintSlots";
-import { MANUAL_ONLY_SUBTYPES } from "../constants/manualSubtypeOptions";
-import { JUDGE_FABRIC_OPTIONS } from "../constants/fabricOptions";
+  FITS, GARMENT_CATEGORIES, JUDGE_COLOURS, JUDGE_COLOUR_ALIASES,
+  JUDGE_FABRIC_OPTIONS, JUDGE_ONLY_FITS,
+  JUDGE_ONLY_NECKLINES, JUDGE_SUBTYPE_ALLOWLIST, NECKLINES, PATTERNS, PICKER_COLOURS,
+  SLEEVE_LENGTHS,
+} from "../shared/garmentVocabulary";
 import { missingFactsFromGuard } from "./checkLookJudge";
 import { guardCheckLook, type CheckLookBrief, type CheckLookGarmentFacts } from "../lib/checkLookGuard";
 import { MINIMUM_SLEEVE_LENGTHS, minimumSleeveLength, type SleeveConstraints } from "../shared/sleevePreference";
-import { COLOR_FAMILY_OPTIONS } from "../constants/colorFamilyOptions";
 
 export const CHECK_LOOK_PRINT_COLOURS_ENABLED =
   process.env.CHECK_LOOK_PRINT_COLOURS_ENABLED === "true";
 
-const colours = [
-  "black", "white", "grey", "ash", "ivory", "cream", "beige", "stone", "nude", "tan",
-  "camel", "brown", "khaki", "mustard", "gold", "silver", "champagne", "red", "wine",
-  "maroon", "burgundy", "coral", "orange", "yellow", "olive", "green", "emerald", "mint",
-  "teal", "blue", "royal blue", "navy", "lavender", "lilac", "purple", "pink", "neon",
-] as const;
-const safeFabrics = JUDGE_FABRIC_OPTIONS;
-const safeFits = [...ALL_FITS, "wide-leg"] as const;
-const safeNecklines = [...ALL_NECKLINES, "round"] as const;
+export const SAFE_JUDGE_COLOURS = JUDGE_COLOURS;
+export const SAFE_JUDGE_FABRICS = JUDGE_FABRIC_OPTIONS;
+export const SAFE_JUDGE_FITS = [...FITS, ...JUDGE_ONLY_FITS] as const;
+export const SAFE_JUDGE_NECKLINES = [...NECKLINES, ...JUDGE_ONLY_NECKLINES] as const;
+export const SAFE_JUDGE_PATTERNS = PATTERNS;
+export const SAFE_JUDGE_SLEEVES = SLEEVE_LENGTHS;
+const safeFabrics = SAFE_JUDGE_FABRICS;
+const safeFits = SAFE_JUDGE_FITS;
+const safeNecklines = SAFE_JUDGE_NECKLINES;
+const colours = SAFE_JUDGE_COLOURS;
 const choice = z.union([z.literal("none"), z.literal("not-sure"), z.string().uuid()]);
 const contextSchema = z.enum([
   "work", "interview", "date", "casual", "travel", "event", "wedding",
@@ -135,20 +135,7 @@ function allowedSafeToken(value: string | undefined, values: readonly string[]):
     ?? values.find(candidate => normaliseSafeToken(candidate) === normaliseSafeToken(trimmed));
 }
 
-const colourAliases: Readonly<Record<string, string>> = {
-  "coral red": "coral",
-  "navy blue": "navy",
-  "off white": "cream",
-  "ivory white": "ivory",
-  "emerald green": "emerald",
-  "wine red": "wine",
-  "champagne gold": "champagne",
-  "gray": "grey",
-  "coralred": "coral",
-  "navyblue": "navy",
-  "offwhite": "cream",
-  "royalblue": "royal blue",
-};
+const colourAliases = JUDGE_COLOUR_ALIASES;
 
 function normaliseColourKey(value: string): string {
   return value.normalize("NFKC").trim().toLowerCase()
@@ -188,37 +175,7 @@ function exportColour(value: string | undefined): { value: string; unmatched: st
   return { value: "unknown", unmatched: [sanitiseUnmatchedColour(value)] };
 }
 
-// Asset-free catalogue only: the app's wardrobeBlueprint also imports PNG files.
-export const SAFE_JUDGE_SUBTYPES = [...new Set([
-  ...Object.values(STYLE_BLUEPRINT_SLOTS).flat().map(slot => slot.subType),
-  ...Object.values(MANUAL_ONLY_SUBTYPES).flat(),
-  "t-shirt", "long-sleeve", "polo-shirt", "henley", "rugby-shirt", "tank-top", "crop-top",
-  "shirt", "button-down", "blouse", "sweater", "cardigan", "turtleneck", "knit-top",
-  "camisole", "hoodie", "sweatshirt", "sports-bra", "sports-hoodie", "windbreaker",
-  "rashguard", "sequin-top", "linen-set", "buba",
-  "jeans", "trousers", "chinos", "wide-leg", "joggers", "shorts", "leggings",
-  "mini-skirt", "midi-skirt", "maxi-skirt", "pencil-skirt", "iro", "wrapper",
-  "midi-dress", "maxi-dress", "mini-dress", "wrap-dress", "shirt-dress", "cocktail-dress",
-  "knit-dress", "bodycon-dress", "slip-dress", "gown", "sundress", "resort-dress",
-  "cover-up", "aso-ebi", "iro-and-buba", "boubou",
-  "blazer", "coat", "peacoat", "trench", "jacket", "bomber-jacket", "leather-jacket",
-  "puffer", "raincoat", "vest", "denim-jacket",
-  "sneakers", "training-shoes", "heels", "pumps", "stilettos", "strappy-heels",
-  "block-heels", "flats", "boots", "ankle-boots", "sandals", "espadrilles", "loafers", "mules",
-  "tote", "crossbody", "clutch", "backpack", "shoulder-bag", "mini-bag", "gym-bag",
-  "wicker-bag", "evening-bag", "beach-bag",
-  "necklace", "earrings", "bracelet", "ring", "watch",
-  "brooch", "statement-earrings", "sunglasses", "sunhat", "gele", "headwrap", "head-scarf",
-  "structured-headpiece", "stole",
-  "abaya", "kaftan", "kimono jacket", "trainers", "shorts", "skirt suit", "head tie",
-  "wrapper", "iro and buba", "gele", "ichafu", "block sandals", "trench coat",
-  "low heels", "flat sandals", "t-shirt",
-  "gele", "ichafu", "gyale", "kallabi", "mayafi", "hijab", "scarf", "turban", "headwrap", "head-scarf",
-  "buba", "iro", "wrapper", "iro-and-buba", "boubou", "kaftan", "aso-ebi", "stole",
-  "raincoat", "puffer", "vest", "windbreaker", "ankle-boots", "pumps", "stilettos",
-  "block-heels", "espadrilles", "training-shoes", "gym-bag", "wicker-bag", "evening-bag", "beach-bag",
-  "brooch", "statement-earrings", "sunglasses", "sunhat", "structured-headpiece",
-])].filter((value): value is string => typeof value === "string");
+export const SAFE_JUDGE_SUBTYPES: readonly string[] = JUDGE_SUBTYPE_ALLOWLIST;
 
 /** Generated garment labels only. No description, custom name, ID, image or URL is exported. */
 export function exportJudgeItem(
@@ -237,13 +194,13 @@ function exportJudgeItemWithUnmatchedColour(
   fabric: string | undefined; notes: string; printColours?: string;
 } {
   const name = allowedSafeToken(item.subType, SAFE_JUDGE_SUBTYPES)
-    ?? allowed(item.category, ["top", "bottom", "dress", "outerwear", "shoes", "bag", "jewelry"])
+    ?? allowed(item.category, GARMENT_CATEGORIES)
     ?? "unknown garment";
   const colour = exportColour(item.colorFamily);
   const fabric = allowedSafeToken(item.fabric, safeFabrics);
   const notes = [
-    allowed(item.pattern, ALL_PATTERNS),
-    allowed(item.sleeveLength ?? facts?.sleeveLength, ALL_SLEEVES) &&
+    allowed(item.pattern, PATTERNS),
+    allowed(item.sleeveLength ?? facts?.sleeveLength, SLEEVE_LENGTHS) &&
       `sleeves ${item.sleeveLength ?? facts?.sleeveLength}`,
     facts?.sleeveLength === "not-sure" && !item.sleeveLength && "sleeves unknown",
     allowedSafeToken(item.fit, safeFits) && `fit ${allowedSafeToken(item.fit, safeFits)}`,
@@ -256,7 +213,7 @@ function exportJudgeItemWithUnmatchedColour(
     facts?.sleeveLining && `sleeve lining ${facts.sleeveLining === "not-sure" ? "unknown" : facts.sleeveLining}`,
   ].filter(Boolean);
   const validPrintColours = item.printColors?.filter(colour =>
-    (COLOR_FAMILY_OPTIONS as readonly string[]).includes(colour),
+    (PICKER_COLOURS as readonly string[]).includes(colour),
   ) ?? [];
   const printColours = printColoursEnabled && item.pattern && item.pattern !== "solid" &&
       item.confirmedFields?.includes("printColors")

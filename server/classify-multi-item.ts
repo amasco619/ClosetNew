@@ -1,5 +1,8 @@
 import type { Request, Response } from "express";
-import { ADDITIONAL_FABRICS } from "../constants/fabricOptions";
+import {
+  CLASSIFIER_COLOURS, CLASSIFIER_FABRIC_PROMPT_OPTIONS, FITS, GARMENT_CATEGORIES,
+  NECKLINES, PATTERNS, PATTERN_SCALES, RISES, SLEEVE_LENGTHS, WARMTH_BANDS,
+} from "../shared/garmentVocabulary";
 import axios from "axios";
 import {
   processGeminiResult,
@@ -56,6 +59,9 @@ export type MultiItemClassificationResult = MultiItemResult;
 const RELATIONSHIPS = new Set<GarmentRelationshipType>(["coordinated_set", "multi_item", "layered"]);
 const SHARED_ATTRIBUTES = new Set(["colorFamily", "pattern", "fabric", "occasion"]);
 const MAX_ITEMS = 6 as const;
+const fabricPromptChoices = CLASSIFIER_FABRIC_PROMPT_OPTIONS
+  .map(value => `"${value}"`).join(" | ");
+const promptChoices = (values: readonly string[]) => values.map(value => `"${value}"`).join(" | ");
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const own = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 export const MULTI_ITEM_PROMPT = `You are a fashion classification AI for a wardrobe styling app.
@@ -73,19 +79,19 @@ Rules:
 - relationship.memberDetectionIds contains every item detectionId exactly once.
 - sharedAttributes is optional and may contain only colorFamily, pattern, fabric, or occasion when the value is genuinely shared by every item.
 - Each classification uses the scalar wardrobe contract below.
-- category is exactly one of: ${JSON.stringify([...VALID_CATEGORIES])}.
+- category is exactly one of: ${JSON.stringify(GARMENT_CATEGORIES)}.
 - subType must match its category exactly: ${JSON.stringify(VALID_SUBTYPES_BY_CATEGORY)}.
 - displayName is a concise title-case garment name.
-- colorFamily and optional accentColor are exactly one of: ${JSON.stringify([...VALID_COLOR_FAMILIES])}.
+- colorFamily and optional accentColor are exactly one of: ${JSON.stringify(CLASSIFIER_COLOURS)}.
 - Colour distinctions: purple is deeper than lavender; teal is distinct from blue and green; mint is pale green; mustard is earthy yellow; gold and silver have a metallic sheen unlike yellow and grey; khaki is distinct from beige and olive; maroon is darker and browner than burgundy.
-- Optional fabric: "cotton" | "linen" | "lace" | "silk" | "chiffon" | "satin" | "wool" | "cashmere" | "knit" | "denim" | "leather" | "suede" | "velvet" | "corduroy" | "tweed" | "jersey" | "synthetic" | ${ADDITIONAL_FABRICS.map(value => `"${value}"`).join(" | ")}.
-- Optional pattern: "solid" | "stripe" | "floral" | "check" | "print" | "wax-print" | "color-block" | "geometric" | "animal".
-- Optional patternScale: "small" | "medium" | "large".
-- Optional fit: "slim" | "regular" | "loose" | "oversized" | "tailored".
-- neckline for tops/dresses: "crew" | "v-neck" | "scoop" | "turtleneck" | "boat" | "square" | "halter" | "off-shoulder" | "collared".
-- sleeveLength for tops/dresses: "sleeveless" | "short" | "three-quarter" | "long".
-- Optional bottom rise: "low" | "mid" | "high".
-- Optional outerwear warmthBand: "cold" | "cool" | "mild" | "warm" | "hot".
+- Optional fabric: ${fabricPromptChoices}.
+- Optional pattern: ${promptChoices(PATTERNS)}.
+- Optional patternScale: ${promptChoices(PATTERN_SCALES)}.
+- Optional fit: ${promptChoices(FITS)}.
+- neckline for tops/dresses: ${promptChoices(NECKLINES)}.
+- sleeveLength for tops/dresses: ${promptChoices(SLEEVE_LENGTHS)}.
+- Optional bottom rise: ${promptChoices(RISES)}.
+- Optional outerwear warmthBand: ${promptChoices(WARMTH_BANDS)}.
 - dominantRgb is the representative [R,G,B], each integer 0-255, matching colorFamily.
 - modelConfidence is a decimal from 0 to 1.
 - Ankara/African wax print uses pattern "wax-print"; classify gele/head tie as jewelry/gele.

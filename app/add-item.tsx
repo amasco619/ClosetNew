@@ -18,6 +18,11 @@ import { wardrobeCategoryLabel, wardrobeItemDisplayName, wardrobeValueLabel } fr
 import { AppButton } from '@/components/AppButton';
 import { UI_TOKENS } from '@/constants/uiTokens';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
+import {
+  CONDITIONAL_FIELD_APPLICABILITY, CORE_GARMENT_CATEGORIES,
+  FIELD_CATEGORY_APPLICABILITY, GARMENT_CATEGORIES, METAL_TONES,
+  OCCASION_PICKER_OPTIONS, SEASON_PICKER_OPTIONS,
+} from '@/shared/garmentVocabulary';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown, useSharedValue, useAnimatedStyle, withTiming, withRepeat, withDelay, cancelAnimation, runOnJS, interpolateColor } from 'react-native-reanimated';
 import { authenticatedApiRequest } from '@/lib/query-client';
@@ -95,28 +100,25 @@ const WARMTH_LABELS: Record<WarmthBand, string> = {
 
 // ─── Categories ───────────────────────────────────────────────────────────────
 
-const CATEGORIES: { id: ItemCategory; label: string; icon: string }[] = [
-  { id: 'top',      label: 'Top',      icon: 'shirt-outline' },
-  { id: 'bottom',   label: 'Bottom',   icon: 'resize-outline' },
-  { id: 'dress',    label: 'Dress',    icon: 'body-outline' },
-  { id: 'outerwear',label: 'Outerwear',icon: 'cloudy-outline' },
-  { id: 'shoes',    label: 'Shoes',    icon: 'footsteps-outline' },
-  { id: 'bag',      label: 'Bag',      icon: 'bag-handle-outline' },
-  { id: 'jewelry',  label: wardrobeValueLabel('jewelry & accessories'), icon: 'diamond-outline' },
-];
+const CATEGORY_DISPLAY: Record<ItemCategory, { label: string; icon: string }> = {
+  top: { label: 'Top', icon: 'shirt-outline' },
+  bottom: { label: 'Bottom', icon: 'resize-outline' },
+  dress: { label: 'Dress', icon: 'body-outline' },
+  outerwear: { label: 'Outerwear', icon: 'cloudy-outline' },
+  shoes: { label: 'Shoes', icon: 'footsteps-outline' },
+  bag: { label: 'Bag', icon: 'bag-handle-outline' },
+  jewelry: { label: wardrobeValueLabel('jewelry & accessories'), icon: 'diamond-outline' },
+};
+const CATEGORIES = GARMENT_CATEGORIES.map(id => ({ id, ...CATEGORY_DISPLAY[id] }));
 
-const OCCASIONS: OccasionTag[] = [
-  'casual', 'work', 'brunch', 'active',
-  'date-casual', 'date-dressy', 'event',
-  'interview', 'travel', 'wedding', 'traditional-event', 'resort', 'night-out',
-];
+const OCCASIONS: OccasionTag[] = [...OCCASION_PICKER_OPTIONS];
 const OCCASION_LABELS: Record<OccasionTag, string> = {
   work: 'Work', casual: 'Casual', 'date-casual': 'Date · Day',
   'date-dressy': 'Date Night', event: 'Event',
   interview: 'Interview', wedding: 'Wedding', 'traditional-event': 'Traditional',
   travel: 'Travel', brunch: 'Brunch', active: 'Active', resort: 'Resort', 'night-out': 'Night Out',
 } satisfies Record<OccasionTag, string>;
-const SEASONS: SeasonTag[] = ['all-season','spring','summer','fall','winter'];
+const SEASONS: SeasonTag[] = [...SEASON_PICKER_OPTIONS];
 
 const colorDots: Record<string, string> = {
   black: '#1a1a1a', white: '#f5f5f5', grey: '#8B8B8B', cream: '#FFFDD0',
@@ -131,9 +133,15 @@ const colorDots: Record<string, string> = {
 
 // ─── Category-level requirement logic ────────────────────────────────────────
 
-const CORE_CATEGORIES = new Set<ItemCategory>(['top','bottom','dress','outerwear']);
+const CORE_CATEGORIES = new Set<ItemCategory>(CORE_GARMENT_CATEGORIES);
 
 function isCoreCategory(cat: ItemCategory) { return CORE_CATEGORIES.has(cat); }
+function appliesToCategory(
+  field: keyof typeof FIELD_CATEGORY_APPLICABILITY,
+  category: ItemCategory,
+): boolean {
+  return (FIELD_CATEGORY_APPLICABILITY[field] as readonly ItemCategory[]).includes(category);
+}
 
 // ─── Type guards ──────────────────────────────────────────────────────────────
 
@@ -494,8 +502,11 @@ export default function AddItemScreen() {
   // ─── Derived requirements ──────────────────────────────────────────────────
 
   const isCore       = isCoreCategory(category);
-  const showsTextileFields = isCore || (category === 'jewelry' && ['stole', 'gele', 'headwrap', 'head-scarf'].includes(subType));
-  const showsMaterialFields = showsTextileFields || category === 'shoes' || category === 'bag';
+  const showsTextileFields = isCore ||
+    (category === CONDITIONAL_FIELD_APPLICABILITY.textileAccessoryCategory &&
+      (CONDITIONAL_FIELD_APPLICABILITY.textileAccessorySubtypes as readonly string[]).includes(subType));
+  const showsMaterialFields = showsTextileFields ||
+    (CONDITIONAL_FIELD_APPLICABILITY.materialOnlyCategories as readonly ItemCategory[]).includes(category);
   const needsFit     = false;
   const needsPattern = false;
   const needsFabric  = false;
@@ -1945,7 +1956,7 @@ export default function AddItemScreen() {
             )}
 
             {/* ── Neckline (tops, dresses and outerwear) ──────────────────── */}
-            {(category === 'top' || category === 'dress' || category === 'outerwear') && (
+            {appliesToCategory('neckline', category) && (
               <>
                 <Text style={styles.sectionTitle}>
                   Neckline{' '}
@@ -1979,7 +1990,7 @@ export default function AddItemScreen() {
             )}
 
             {/* ── Sleeve (garments with sleeves) ──────────────────────────── */}
-            {(category === 'top' || category === 'dress' || category === 'outerwear') && (
+            {appliesToCategory('sleeveLength', category) && (
               <>
                 <Text style={styles.sectionTitle}>
                   Sleeve{' '}
@@ -2011,7 +2022,7 @@ export default function AddItemScreen() {
             )}
 
             {/* ── Rise (optional, conventional bottoms only) ──────────────── */}
-            {category === 'bottom' && (
+            {appliesToCategory('rise', category) && (
               <>
                 <Text style={styles.sectionTitle}>
                   Rise <Text style={styles.optionalLabel}>(optional)</Text>
@@ -2035,7 +2046,7 @@ export default function AddItemScreen() {
             )}
 
             {/* ── Warmth (weather-relevant layer) ─────────────────────────── */}
-            {category === 'outerwear' && (
+            {appliesToCategory('warmthBand', category) && (
               <>
                 <Text style={styles.sectionTitle}>Warmth <Text style={styles.optionalLabel}>(optional)</Text></Text>
                 <View style={styles.chipRowWrap}>
@@ -2083,13 +2094,13 @@ export default function AddItemScreen() {
             </View>
 
             {/* ── Metal tone (optional — jewelry / bag / shoes) ────────────── */}
-            {(category === 'jewelry' || category === 'bag' || category === 'shoes') && (
+            {appliesToCategory('metalTone', category) && (
               <>
                 <Text style={styles.sectionTitle}>
                   Metal tone <Text style={styles.optionalLabel}>(optional)</Text>
                 </Text>
                 <View style={styles.chipRowWrap}>
-                  {(['gold','silver','rose-gold','mixed','none'] as const).map(m => (
+                  {METAL_TONES.map(m => (
                     <Pressable
                       key={m}
                       style={[styles.chipSmall, metalTone === m && styles.chipSmallActive]}
