@@ -320,7 +320,7 @@ const guestSerialized = JSON.parse(JSON.stringify(serializeRecommendationSemanti
 assert.equal(guestSerialized.textileIdentity, 'lace-swiss-voile');
 
 type FixtureSourceItem = Record<string, unknown> & { name?: string };
-type FixtureLook = { id: string; items: FixtureSourceItem[] };
+type FixtureLook = { id?: string; look_id?: string; items: FixtureSourceItem[] };
 type FixtureException = {
   set: string;
   look: string;
@@ -386,7 +386,15 @@ export function lintGarmentFixtures(
   const exceptions: FixtureException[] = [];
   const add = (set: string, look: FixtureLook, item: FixtureSourceItem, itemIndex: number,
     field: string, value: string, reason: string) => {
-    exceptions.push({ set, look: look.id, item: String(item.name ?? itemIndex), itemIndex, field, value, reason });
+    exceptions.push({
+      set,
+      look: String(look.id ?? look.look_id ?? ''),
+      item: String(item.name ?? item.subType ?? item.subtype ?? itemIndex),
+      itemIndex,
+      field,
+      value,
+      reason,
+    });
   };
   const pickerSubtypes = new Set<string>(Object.values(PICKER_SUBTYPES_BY_CATEGORY).flat());
   const classifierSubtypes = new Set<string>(Object.values(CLASSIFIER_SUBTYPES_BY_CATEGORY).flat());
@@ -405,11 +413,13 @@ export function lintGarmentFixtures(
   for (const fixture of fixtures) {
     for (const look of fixture.looks) {
       for (const [itemIndex, item] of look.items.entries()) {
-        const name = String(item.name ?? '').trim().toLowerCase();
-        const mappings = fixtureNameMappings[name];
-        if (!mappings) throw new Error(`${fixture.set} ${look.id}: missing name mapping for ${name || '(empty)'}`);
+        const lookId = String(look.id ?? look.look_id ?? '');
+        const name = String(item.name ?? item.subType ?? item.subtype ?? item.category ?? '').trim().toLowerCase();
+        const explicitCategory = item.category;
+        const mappings = fixtureNameMappings[name] ??
+          (typeof explicitCategory === 'string' ? [{ category: explicitCategory }] : undefined);
+        if (!mappings) throw new Error(`${fixture.set} ${lookId}: missing name/category mapping for ${name || '(empty)'}`);
         for (const mapping of mappings) {
-          const explicitCategory = item.category;
           const category = typeof explicitCategory === 'string' ? explicitCategory : mapping.category;
           if (!categoryNames.has(category)) {
             add(fixture.set, look, item, itemIndex, 'category', category, 'outside canonical categories');
@@ -530,6 +540,14 @@ export function lintGarmentFixtures(
 
 const fixtureExceptions = lintGarmentFixtures([
   {
+    set: 'Set 4A',
+    looks: JSON.parse(readFileSync('attached_assets/looks4a_v2_1794442011359.json', 'utf8')),
+  },
+  {
+    set: 'Set 4B',
+    looks: JSON.parse(readFileSync('attached_assets/looks4b_1794695292968.json', 'utf8')),
+  },
+  {
     set: 'Set 5',
     looks: JSON.parse(readFileSync('attached_assets/set5-looks-structured-v2_1795298959991.json', 'utf8')),
   },
@@ -541,6 +559,72 @@ const fixtureExceptions = lintGarmentFixtures([
 const fixtureExceptionKey = (exception: FixtureException) =>
   [exception.set, exception.look, exception.item, exception.itemIndex, exception.field, exception.value].join('|');
 const KNOWN_FIXTURE_EXCEPTION_KEYS = [
+  'Set 4A|W1-C|camisole|1|colorFamily|champagne',
+  'Set 4A|W1-D|t-shirt|1|neckline|round',
+  'Set 4A|W2-A|abaya|0|neckline|round',
+  'Set 4A|W2-A|abaya|0|subType|abaya',
+  'Set 4A|W2-A|hijab|1|subType|hijab',
+  'Set 4A|W2-B|abaya|0|colorFamily|emerald',
+  'Set 4A|W2-B|abaya|0|neckline|round',
+  'Set 4A|W2-B|abaya|0|subType|abaya',
+  'Set 4A|W2-C|hijab|1|colorFamily|lilac',
+  'Set 4A|W2-C|hijab|1|subType|hijab',
+  'Set 4A|W2-C|kaftan|0|colorFamily|lilac',
+  'Set 4A|W2-C|kaftan|0|neckline|round',
+  'Set 4A|W3-A|trench|3|colorFamily|stone',
+  'Set 4A|W3-B|midi-dress|0|neckline|round',
+  'Set 4A|W3-C|mini-dress|0|neckline|round',
+  'Set 4A|W3-D|midi-dress|0|colorFamily|royal blue',
+  'Set 4A|W3-D|midi-dress|0|neckline|round',
+  'Set 4A|W4-A|low heels|1|subType|low heels',
+  'Set 4A|W4-B|gele|1|colorFamily|lilac',
+  'Set 4A|W4-B|iro-and-buba|0|colorFamily|lilac',
+  'Set 4A|W4-D|flats|1|colorFamily|tan',
+  'Set 4A|W5-A|linen-set|0|subType|linen-set',
+  'Set 4A|W5-A|sandals|1|colorFamily|tan',
+  'Set 4A|W5-B|t-shirt|2|neckline|round',
+  'Set 4A|W5-C|maxi-dress|0|colorFamily|emerald',
+  'Set 4A|W5-D|maxi-dress|0|colorFamily|ivory',
+  'Set 4A|W5-D|trainers|1|subType|trainers',
+  'Set 4A|W6-B|trainers|2|subType|trainers',
+  'Set 4A|W6-C|gele|1|colorFamily|royal blue',
+  'Set 4A|W6-C|maxi-dress|0|colorFamily|royal blue',
+  'Set 4A|W6-C|maxi-dress|0|neckline|round',
+  'Set 4A|W6-D|sandals|1|colorFamily|tan',
+  'Set 4B|B01|gele|1|colorFamily|lilac',
+  'Set 4B|B01|iro-and-buba|0|colorFamily|lilac',
+  'Set 4B|B03|maxi-dress|0|colorFamily|emerald',
+  'Set 4B|B04|midi-dress|0|neckline|round',
+  'Set 4B|B05|midi-dress|0|colorFamily|royal blue',
+  'Set 4B|B05|midi-dress|0|neckline|round',
+  'Set 4B|B08|gele|1|colorFamily|wine',
+  'Set 4B|B08|iro-and-buba|0|colorFamily|wine',
+  'Set 4B|B09|blouse|1|neckline|round',
+  'Set 4B|B09|gele|2|colorFamily|wine',
+  'Set 4B|B09|wrapper|0|colorFamily|wine',
+  'Set 4B|B10|midi-dress|0|neckline|round',
+  'Set 4B|B11|mini-dress|0|neckline|round',
+  'Set 4B|B12|flats|1|colorFamily|tan',
+  'Set 4B|B12|midi-dress|0|neckline|round',
+  'Set 4B|B13|midi-dress|0|colorFamily|emerald',
+  'Set 4B|B13|midi-dress|0|neckline|round',
+  'Set 4B|B14|mini-dress|0|neckline|round',
+  'Set 4B|B15|kaftan|0|neckline|round',
+  'Set 4B|B16|kaftan|0|neckline|round',
+  'Set 4B|B17|blouse|1|colorFamily|champagne',
+  'Set 4B|B18|maxi-dress|0|neckline|round',
+  'Set 4B|B19|linen-set|0|subType|linen-set',
+  'Set 4B|B20|slip-dress|0|colorFamily|emerald',
+  'Set 4B|B21|t-shirt|1|neckline|round',
+  'Set 4B|B22|crop-top|1|neckline|round',
+  'Set 4B|B23|gown|0|colorFamily|emerald',
+  'Set 4B|B25|bodycon-dress|0|neckline|round',
+  'Set 4B|B26|sandals|1|colorFamily|tan',
+  'Set 4B|B27|midi-dress|0|neckline|round',
+  'Set 4B|B28|midi-dress|0|neckline|round',
+  'Set 4B|B29|t-shirt|1|neckline|round',
+  'Set 4B|B30|gele|1|colorFamily|lilac',
+  'Set 4B|B30|iro-and-buba|0|colorFamily|lilac',
   'Set 5|L02|pumps|2|colorFamily|nude',
   'Set 5|L04|blouse|0|colorFamily|royal blue',
   'Set 5|L07|shirt|0|colorFamily|emerald',
