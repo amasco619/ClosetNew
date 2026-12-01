@@ -6,6 +6,7 @@ import { constructMultiItemDraft } from '../lib/multiItemConstruction';
 import type { MultiItemClassificationResult } from '../lib/multiItemConstruction';
 import { mapDbRowToWardrobeItem } from '../lib/wardrobeMapper';
 import { wardrobeCategoryLabel } from '../constants/wardrobeLabels';
+import { CONDITIONAL_FIELD_APPLICABILITY } from '../shared/garmentVocabulary';
 
 const classify = (subType: string, extra: Record<string, unknown> = {}) =>
   processGeminiResult({
@@ -102,7 +103,9 @@ const ui = readFileSync('app/add-item.tsx', 'utf8');
 const review = readFileSync('app/multi-item-review.tsx', 'utf8');
 const wardrobe = readFileSync('app/(tabs)/wardrobe.tsx', 'utf8');
 assert.match(blueprint, /jewelry:\s*\[[\s\S]*?'stole'/);
-assert.match(ui, /showsTextileFields = isCore \|\| \(category === 'jewelry' && \['stole', 'gele', 'headwrap', 'head-scarf'\]\.includes\(subType\)\)/);
+assert.deepEqual([...CONDITIONAL_FIELD_APPLICABILITY.textileAccessorySubtypes],
+  ['stole', 'gele', 'headwrap', 'head-scarf']);
+assert.match(ui, /CONDITIONAL_FIELD_APPLICABILITY\.textileAccessorySubtypes[\s\S]*?\.includes\(subType\)/);
 assert.match(review, /wardrobeCategoryLabel\(piece\.classification\.category, piece\.classification\.subType\)/);
 assert.match(wardrobe, /Stole · textile accessory/);
 

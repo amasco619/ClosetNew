@@ -8,6 +8,8 @@ import {
   recordClassifierColorResolution, resolveClassifierColor,
 } from '../server/classify-garment';
 import { FAMILY_CENTROID_HSL } from '../constants/colorPerceptual';
+import { COLOR_FAMILY_OPTIONS } from '../constants/colorFamilyOptions';
+import { JUDGE_COLOURS } from '../shared/garmentVocabulary';
 
 const expected = [
   'black', 'white', 'grey', 'cream', 'beige', 'camel', 'brown', 'khaki',
@@ -18,21 +20,16 @@ assert.equal(expected.length, 26);
 assert.equal(new Set(expected).size, 26);
 assert.deepEqual([...VALID_COLOR_FAMILIES].sort(), [...expected].sort());
 
-function arrayValues(source: string, declaration: RegExp): string[] {
-  const match = source.match(declaration);
-  assert.ok(match, `source contains ${declaration}`);
-  return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(value => value[1]);
-}
-
 const app = readFileSync('contexts/AppContext.tsx', 'utf8');
-const pickerSource = readFileSync('constants/colorFamilyOptions.ts', 'utf8');
-const picker = arrayValues(pickerSource, /COLOR_FAMILY_OPTIONS = \[([\s\S]*?)\n\] as const/);
-assert.deepEqual([...picker].sort(), [...expected].sort(), 'picker and classifier accept the same 26 colours');
+assert.deepEqual([...COLOR_FAMILY_OPTIONS].sort(), [...expected].sort(),
+  'picker and classifier accept the same 26 colours');
 assert.match(app, /const colorFamilies: string\[\] = \[\.\.\.COLOR_FAMILY_OPTIONS\]/,
   'AppContext exposes the shared 26-colour picker list');
 
 const judgeSource = readFileSync('server/checkLookJudgeInput.ts', 'utf8');
-const judgeColours = arrayValues(judgeSource, /const colours = \[([\s\S]*?)\] as const/);
+assert.match(judgeSource, /JUDGE_COLOURS/,
+  'judge exporter consumes the shared judge-colour vocabulary');
+const judgeColours: readonly string[] = JUDGE_COLOURS;
 for (const colour of expected) {
   assert.ok(judgeColours.includes(colour), `judge exporter accepts ${colour}`);
   assert.ok(GEMINI_PROMPT.includes(`"${colour}"`), `single-item prompt includes ${colour}`);
