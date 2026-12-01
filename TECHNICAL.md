@@ -3775,15 +3775,18 @@ Free projections continue to omit Premium reason and swap content, while
 feedback remains limited to Works, Almost and Rethink results with a request ID.
 The occasion line reads the brief saved with the submitted request, with the
 current form context as a pre-submit fallback. No judge, quota, request-body or
-server behavior is changed.
+server behavior is changed. The Not judged body keeps its edit guidance but no
+longer repeats the Edit action; the existing header and single sticky-footer
+Edit action remain.
 
 **Code:** `components/CheckMyLookSheet.tsx`, `components/CheckLookFeedback.tsx`,
 `constants/uiTokens.ts`.
 
 **Tests:** `__tests__/checkLookUi.test.ts` covers result branches, Ask facts,
 Free privacy, feedback eligibility, local result lists, swap/edit/reset actions
-and verdict contrast. `__tests__/conciergeUi.test.ts` covers the Free verdict
-Premium hand-off through the mounted Looks screen.
+and verdict contrast, including the single footer Edit action across result
+branches. `__tests__/conciergeUi.test.ts` covers the Free verdict Premium
+hand-off through the mounted Looks screen.
 
 ## 54. Look explanation copy
 

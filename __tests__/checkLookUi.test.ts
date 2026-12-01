@@ -286,6 +286,34 @@ async function main() {
     .find(node => node.props.testID === 'check-my-look-verdict-view');
   const feedbackView = () => screen.root.findAllByType('View')
     .find(node => node.props.testID === 'check-look-feedback');
+  type EditCheckNode = { props: Record<string, unknown>; children: unknown[] };
+  const isEditCheckNode = (value: unknown): value is EditCheckNode =>
+    typeof value === 'object' && value !== null && 'props' in value && 'children' in value;
+  const editCheckText = (node: EditCheckNode): string => node.children.map(child =>
+    typeof child === 'string' ? child : isEditCheckNode(child) ? editCheckText(child) : '',
+  ).join('');
+  const editCheckTree = (node: EditCheckNode): EditCheckNode[] => [
+    node,
+    ...node.children.filter(isEditCheckNode).flatMap(editCheckTree),
+  ];
+  const assertEditPlacement = (branch: string, footerExpected = true) => {
+    const verdictContent = screen.root.findAllByType('View')
+      .find(node => node.props.testID === 'check-my-look-verdict-content');
+    const bodyEditActions = verdictContent
+      ? editCheckTree(verdictContent).filter(node =>
+        node.props.accessibilityRole === 'button' && editCheckText(node).trim() === 'Edit this look')
+      : [];
+    assert.equal(bodyEditActions.length, 0, `${branch} has no body-level Edit this look action`);
+    const footerActions = screen.root.findAllByType('Pressable')
+      .filter(node => node.props.testID === 'check-my-look-edit-action');
+    assert.equal(footerActions.length, footerExpected ? 1 : 0,
+      `${branch} ${footerExpected ? 'has exactly one footer Edit this look action' : 'is not a verdict footer state'}`);
+    if (footerExpected) {
+      assert.equal(editCheckText(footerActions[0]).trim(), 'Edit this look');
+      assert.equal(screen.root.findAllByType('Text')
+        .filter(node => node.props.testID === 'check-my-look-edit-label').length, 1);
+    }
+  };
   const luminance = (hex: string) => {
     const [red, green, blue] = hex.slice(1).match(/../g)!.map(value => parseInt(value, 16) / 255)
       .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
@@ -962,6 +990,7 @@ async function main() {
   assert.equal(pressable('check-my-look-limit-close')?.props.style instanceof Function, true);
   assert.equal(textContent().includes(CHECK_LOOK_DAILY_LIMIT_MESSAGE), false,
     'the daily-limit card uses calm explanatory copy rather than an error');
+  assertEditPlacement('Free daily-limit form', false);
 
   await mountLimit({ freeRemaining: 3, isPremium: false, error: CHECK_LOOK_DAILY_LIMIT_MESSAGE });
   assert.ok(dailyLimitCard(),
@@ -969,12 +998,14 @@ async function main() {
   assert.equal(pressable('check-my-look-retry'), undefined,
     'a quota result does not offer a futile retry');
   assert.ok(pressable('check-my-look-limit-upgrade'));
+  assertEditPlacement('server daily-limit form', false);
 
   await mountLimit({ freeRemaining: 3, isPremium: false, error: 'Your look could not be checked just now. Please try again.' });
   assert.equal(pressable('check-my-look-daily-limit'), undefined,
     'a transient error does not masquerade as a quota limit');
   assert.ok(pressable('check-my-look-retry'),
     'a normal request error keeps the retry action');
+  assertEditPlacement('request-error form', false);
   assert.match(textContent(), /Your look could not be checked just now/);
 
   const premiumQuota = `Your Premium plan includes ${30} look checks a day. Please try again tomorrow.`;
@@ -983,6 +1014,7 @@ async function main() {
   assert.match(textContent(), /Premium includes 30 look checks a day/);
   assert.equal(pressable('check-my-look-limit-upgrade'), undefined,
     'Premium users are not offered an upgrade at their daily limit');
+  assertEditPlacement('Premium daily-limit form', false);
 
   await mountLimit({ freeRemaining: 3, isPremium: false, error: null, allowanceLoading: true });
   assert.match(textContent(), /allowance/i, 'the loading allowance notice remains visible');
@@ -1044,6 +1076,17 @@ async function main() {
     assert.ok(textContent().includes(result.verdict === 'Ask' ? 'One detail to confirm' : result.verdict),
       `the full-height verdict view renders ${result.verdict}`);
     assert.ok(verdictView());
+    assertEditPlacement(result.verdict);
+    if (result.verdict === 'Not judged') {
+      const note = screen.root.findAllByType('View')
+        .find(node => node.props.testID === 'check-my-look-not-judged-note');
+      assert.ok(note, 'Not judged keeps its edit guidance');
+      assert.equal(editCheckText(note), 'You can edit the look and check again.');
+      assert.equal(note.children.length, 1, 'the note contains no removed-button spacer or extra action');
+      const noteStyles = Array.isArray(note.props.style) ? note.props.style : [note.props.style];
+      assert.equal(noteStyles.some(style => style?.gap !== undefined), false,
+        'the retained note has no leftover button gap');
+    }
     assert.ok(focusCalls.length > 0, 'the verdict header receives screen-reader focus when the view appears');
     const expectedMark: Record<string, [string, string]> = {
       Works: ['checkmark-circle-outline', UI_TOKENS.color.verdictWorks],
@@ -1194,6 +1237,7 @@ async function main() {
         result: result as unknown as CheckLookDisplayResult,
       }));
     });
+    assertEditPlacement(`Free ${result.verdict}`);
     const upsells = screen.root.findAllByType('View')
       .filter(node => node.props.testID === 'check-my-look-free-upsell');
     assert.equal(upsells.length, expectedUpsells, 'Free sees one upgrade card, except Not judged');
@@ -1227,6 +1271,7 @@ async function main() {
       ...limitedProps, isPremium: true, freeRemaining: 5, error: null, result: legacy,
     }));
   });
+  assertEditPlacement('Premium local legacy');
   for (const copy of ['Local: works', 'Local: clash', 'Local: note', 'blouse', 'trousers', 'loafers']) {
     assert.ok(textContent().includes(copy), `the local result retains ${copy}`);
   }
@@ -1306,6 +1351,7 @@ async function main() {
   await React.act(async () => {
     screen.update(React.createElement(Component, { ...viewProps, result: swapResult }));
   });
+  assertEditPlacement('Works with a swap');
   const swapCard = screen.root.findAllByType('View')
     .find(node => node.props.testID === 'check-my-look-swap-card');
   assert.ok(swapCard);
@@ -1405,6 +1451,25 @@ async function main() {
   ).join(' ');
   const previewView = (id: string) => previewScreen.root.findAllByType('View')
     .find(node => node.props.testID === id);
+  const assertPreviewEditPlacement = (branch: string, footerExpected = true) => {
+    const body = previewView('check-my-look-verdict-content');
+    const bodyEditActions = body
+      ? editCheckTree(body).filter(node =>
+        node.props.accessibilityRole === 'button' && editCheckText(node).trim() === 'Edit this look')
+      : [];
+    assert.equal(bodyEditActions.length, 0, `${branch} has no body-level Edit this look action`);
+    const footerActions = previewScreen.root.findAllByType('Pressable')
+      .filter(node => node.props.testID === 'check-my-look-edit-action');
+    assert.equal(footerActions.length, footerExpected ? 1 : 0,
+      `${branch} ${footerExpected ? 'has exactly one footer Edit this look action' : 'is not a verdict footer state'}`);
+    assert.equal(previewScreen.root.findAllByType('Text')
+      .filter(node => node.props.testID === 'check-my-look-edit-label').length, footerExpected ? 1 : 0);
+    if (footerExpected) {
+      assert.equal(previewScreen.root.findAllByType('Pressable')
+        .filter(node => node.props.testID === 'check-my-look-edit-header').length, 1,
+      `${branch} preserves the header Edit action`);
+    }
+  };
   const previewWord = () => previewScreen.root.findAllByType('Text')
     .find(node => node.props.testID === 'check-my-look-verdict-word');
   const displayedPreviewWord = () => {
@@ -1419,12 +1484,14 @@ async function main() {
   await previewPress('check-my-look-preview-plan-premium');
   await previewPress('check-my-look-preview-result-works');
   assert.equal(displayedPreviewWord(), 'Works');
+  assertPreviewEditPlacement('Premium Works');
   assert.match(previewTexts(), /The proportions feel balanced/);
   assert.equal(previewView('check-my-look-swap-card'), undefined,
     'Premium Works has a reason and no swap card');
   assert.equal(previewTexts().includes('Work · preview mock'), true,
     'an empty selection uses the named two-piece preview outfit and Work occasion');
   await previewPress('check-my-look-preview-plan-free');
+  assertPreviewEditPlacement('Free Works');
   assert.ok(previewView('check-my-look-free-upsell'),
     'switching Plan updates the currently selected result to its Free projection');
   assert.doesNotMatch(previewTexts(), /The proportions feel balanced/);
@@ -1432,37 +1499,44 @@ async function main() {
   assert.match(previewTexts(), /The proportions feel balanced/);
   await previewPress('check-my-look-edit-action');
   assert.equal(previewView('check-my-look-verdict-view'), undefined, 'Edit returns to the form');
+  assertPreviewEditPlacement('edited form', false);
   assert.equal(previewTexts().includes('Free includes 5 look checks a day'), true,
     'preview plan changes do not alter the real Free allowance line');
 
   for (const choice of ['almost', 'rethink'] as const) {
     await previewPress(`check-my-look-preview-result-${choice}`);
     assert.ok(displayedPreviewWord() === (choice === 'almost' ? 'Almost' : 'Rethink'));
+    assertPreviewEditPlacement(`Premium ${choice}`);
     assert.match(previewTexts(), /The proportions feel balanced/);
     assert.ok(previewView('check-my-look-swap-card'), `Premium ${choice} has a swap card`);
   }
   await previewPress('check-my-look-try-swap');
   assert.equal(previewView('check-my-look-verdict-view'), undefined);
+  assertPreviewEditPlacement('tried-swap form', false);
   assert.match(previewTexts(), /Selected pieces: ivory preview mock shirt, navy preview mock trousers/,
     'Try this swap updates only the local preview selection');
 
   await previewPress('check-my-look-preview-plan-free');
   await previewPress('check-my-look-preview-result-works');
   assert.equal(displayedPreviewWord(), 'Works');
+  assertPreviewEditPlacement('Free Works');
   assert.ok(previewView('check-my-look-free-upsell'), 'Free Works shows its single Premium card');
   assert.equal(previewView('check-my-look-swap-card'), undefined);
   await previewPress('check-my-look-preview-result-almost');
   assert.equal(displayedPreviewWord(), 'Almost');
+  assertPreviewEditPlacement('Free Almost');
   assert.ok(previewView('check-my-look-free-upsell'), 'Free Almost hides the Premium reason and swap');
   assert.equal(previewView('check-my-look-swap-card'), undefined);
   await previewPress('check-my-look-preview-result-rethink');
   assert.equal(displayedPreviewWord(), 'Rethink');
+  assertPreviewEditPlacement('Free Rethink');
   assert.ok(previewView('check-my-look-free-upsell'), 'Free Rethink uses the same single Premium card');
   assert.equal(previewView('check-my-look-swap-card'), undefined);
 
   await previewPress('check-my-look-preview-result-ask');
   assert.equal(displayedPreviewWord(), "Can't judge",
     'Free Ask is projected to the Free R-42 result');
+  assertPreviewEditPlacement('Free Ask');
   assert.match(previewTexts(), /Premium can ask the one question that settles it/);
   assert.equal(previewView('check-my-look-ask'), undefined);
   await previewPress('check-my-look-see-premium');
@@ -1470,6 +1544,7 @@ async function main() {
   await previewPress('check-my-look-preview-plan-premium');
   await previewPress('check-my-look-preview-result-ask');
   assert.equal(displayedPreviewWord(), 'One detail to confirm');
+  assertPreviewEditPlacement('Premium Ask');
   assert.match(previewTexts(), /Which colours are visible in this print/);
   assert.ok(previewView('check-my-look-ask'));
   assert.ok(previewPressable('check-my-look-save-print-colours'));
@@ -1480,19 +1555,25 @@ async function main() {
 
   await previewPress('check-my-look-preview-result-cant-judge');
   assert.equal(displayedPreviewWord(), "Can't judge");
+  assertPreviewEditPlacement("Premium Can't judge");
   assert.match(previewTexts(), /There is not enough information to assess/);
   await previewPress('check-my-look-preview-result-not-judged');
   assert.equal(displayedPreviewWord(), 'Not judged');
+  assertPreviewEditPlacement('Not judged');
+  assert.ok(previewView('check-my-look-not-judged-note'));
   assert.match(previewTexts(), /Traditional looks need a stylist's eye/);
+  assert.match(previewTexts(), /You can edit the look and check again\./);
   assert.equal(previewView('check-my-look-free-upsell'), undefined,
     'Not judged has no Premium upsell');
   await previewPress('check-my-look-preview-result-local-free');
   assert.equal(displayedPreviewWord(), 'Almost');
+  assertPreviewEditPlacement('local Free result');
   assert.ok(previewView('check-my-look-free-upsell'));
   assert.doesNotMatch(previewTexts(), /The proportions feel balanced/,
     'the local Free verdict has no reason');
   await previewPress('check-my-look-preview-result-local-premium');
   assert.equal(displayedPreviewWord(), 'Almost');
+  assertPreviewEditPlacement('local Premium lists');
   for (const content of [
     'What works', 'The ivory top brightens', 'Worth reconsidering',
     'Possible swaps', 'A note', 'Try a quieter shoe',
@@ -1501,23 +1582,27 @@ async function main() {
   await previewPress('check-my-look-preview-plan-free');
   await previewPress('check-my-look-preview-result-daily-limit');
   assert.ok(previewView('check-my-look-daily-limit'));
+  assertPreviewEditPlacement('Free daily-limit form', false);
   assert.match(previewTexts(), /Free includes 5 look checks a day\. Premium includes 30/);
   assert.ok(previewPressable('check-my-look-limit-upgrade'));
   await previewPress('check-my-look-limit-upgrade');
   assert.equal(previewCalls.upgrades, 2, 'the Free daily-limit Upgrade uses the same parent path');
   await previewPress('check-my-look-preview-plan-premium');
   await previewPress('check-my-look-preview-result-daily-limit');
+  assertPreviewEditPlacement('Premium daily-limit form', false);
   assert.match(previewTexts(), /Premium includes 30 look checks a day/);
   assert.equal(previewPressable('check-my-look-limit-upgrade'), undefined,
     'the Premium daily limit has no Upgrade button');
   await previewPress('check-my-look-preview-result-request-error');
   assert.equal(previewView('check-my-look-verdict-view'), undefined);
+  assertPreviewEditPlacement('request-error form', false);
   assert.match(previewTexts(), /Your look could not be checked just now\. Please try again/);
   await previewPress('check-my-look-retry');
   assert.equal(previewCalls.checks, 0, 'request-error retry does not call the judge');
 
   await previewPress('check-my-look-preview-result-long-reason');
   assert.equal(displayedPreviewWord(), 'Almost');
+  assertPreviewEditPlacement('Premium long reason');
   assert.ok(previewTexts().includes('intentionally very long garment name'),
     'the long reason state uses an overlong garment name for wrap and scroll review');
   assert.match(previewTexts(), /overall combination has a thoughtful foundation/);
@@ -1525,9 +1610,11 @@ async function main() {
   await previewPress('check-my-look-preview-result-feedback');
   assert.equal(previewView('check-look-feedback'), undefined,
     'Free does not receive preview-only feedback controls');
+  assertPreviewEditPlacement('Free feedback-capable result');
   await previewPress('check-my-look-preview-plan-premium');
   await previewPress('check-my-look-preview-result-feedback');
   assert.ok(previewView('check-look-feedback'));
+  assertPreviewEditPlacement('Premium feedback result');
   assert.match(previewTexts(), /Preview only — feedback isn’t sent/);
   await previewPress('check-look-thumb-down');
   await previewPress('check-look-reason-too_strict');

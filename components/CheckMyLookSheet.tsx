@@ -1811,18 +1811,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                   {displayResult.verdict === 'Not judged' ? (
                     <>
                       <Text style={[styles.reasonText, styles.mutedReasonText]}>{displayResult.message}</Text>
-                      <View style={styles.notJudgedEdit}>
+                      <View testID="check-my-look-not-judged-note" style={styles.notJudgedNote}>
                         <Text style={[styles.reasonText, styles.mutedReasonText]}>
                           You can edit the look and check again.
                         </Text>
-                        <AppButton
-                          testID="check-my-look-not-judged-edit"
-                          label="Edit this look"
-                          onPress={editDisplayedLook}
-                          variant="primary"
-                          stitch={false}
-                          buttonStyle={styles.primaryButton}
-                        />
                       </View>
                     </>
                   ) : displayResult.verdict === "Can't judge" ? (
@@ -2347,7 +2339,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
-  notJudgedEdit: { marginTop: 14, gap: 8 },
+  notJudgedNote: { marginTop: 14 },
   upsellCard: {
     marginTop: 18,
     padding: 16,
