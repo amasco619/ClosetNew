@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, Pressable, TextInput, ScrollView, Dimensions, Platform } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { StatusBar } from 'expo-status-bar';
@@ -80,6 +80,27 @@ function BodyTypeSVG({ id }: { id: BodyType }) {
         <Line x1={37} y1={80} x2={63} y2={80} stroke={accent} strokeWidth={0.9} strokeDasharray="2.5 2" opacity={0.55} strokeLinecap="round" />
       </>}
     </Svg>
+  );
+}
+
+function SelectedCardMark() {
+  return (
+    <View testID="onboarding-selected-card-mark" style={styles.selectedCardMark} pointerEvents="none">
+      <Ionicons name="checkmark" size={13} color={UI_TOKENS.color.ivory} />
+    </View>
+  );
+}
+
+function SelectedChipMark() {
+  return <Ionicons testID="onboarding-selected-chip-mark" name="checkmark" size={14} color={UI_TOKENS.color.ivory} />;
+}
+
+function OnboardingChipLabel({ active, children }: { active: boolean; children: ReactNode }) {
+  return (
+    <View testID="onboarding-chip-content" style={styles.chipContent}>
+      {active && <SelectedChipMark />}
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{children}</Text>
+    </View>
   );
 }
 
@@ -337,7 +358,7 @@ export default function OnboardingScreen() {
 
             {/* Luxury headline */}
             <Animated.View entering={FadeInDown.delay(120).duration(280)} style={styles.nameHeaderGroup}>
-              <Text style={styles.stepTitle}>May we have your name?</Text>
+              <Text testID="onboarding-step-title" style={styles.stepTitle}>May we have your name?</Text>
               <Text style={styles.stepSubtitle}>
                 To begin your personal calibration, how should your quiet-luxury stylist address you?
               </Text>
@@ -362,18 +383,21 @@ export default function OnboardingScreen() {
       case 1:
         return (
           <Animated.View entering={FadeInRight.duration(280)} style={styles.stepContent}>
-            <Text style={styles.stepTitle}>Body Shape</Text>
+            <Text testID="onboarding-step-title" style={styles.stepTitle}>Body Shape</Text>
             <Text style={styles.stepSubtitle}>This helps us recommend the most flattering silhouettes</Text>
             <View style={styles.optionsGrid}>
               {BODY_TYPES.map(bt => (
                 <Pressable
                   key={bt.id}
-                  style={[styles.optionCard, bodyType === bt.id && styles.optionCardSelected]}
+                  testID={`onboarding-card-body-${bt.id}`}
+                  accessibilityState={{ selected: bodyType === bt.id }}
+                  style={[styles.optionCard, bodyType === bt.id && styles.selectedCard]}
                   onPress={() => { setBodyType(bt.id); Haptics.selectionAsync(); }}
                 >
                   <BodyTypeSVG id={bt.id} />
+                  {bodyType === bt.id && <SelectedCardMark />}
                   <Text style={[styles.optionLabel, bodyType === bt.id && styles.optionLabelSelected]}>{bt.label}</Text>
-                  <Text style={styles.optionDesc}>{bt.desc}</Text>
+                  <Text style={[styles.optionDesc, bodyType === bt.id && styles.optionDescSelected]}>{bt.desc}</Text>
                 </Pressable>
               ))}
             </View>
@@ -382,7 +406,7 @@ export default function OnboardingScreen() {
       case 2:
         return (
           <Animated.View entering={FadeInRight.duration(280)} style={styles.stepContent}>
-            <Text style={styles.stepTitle}>Face Shape</Text>
+            <Text testID="onboarding-step-title" style={styles.stepTitle}>Face Shape</Text>
             <Text style={styles.stepSubtitle}>Helps us suggest necklines that flatter your features. You can skip this.</Text>
             <View style={styles.optionsGrid}>
               {FACE_SHAPES.map(fs => {
@@ -391,7 +415,9 @@ export default function OnboardingScreen() {
                 return (
                   <Pressable
                     key={fs.id}
-                    style={[styles.optionCard, selected && styles.optionCardSelected]}
+                    testID={`onboarding-card-face-${fs.id}`}
+                    accessibilityState={{ selected }}
+                    style={[styles.optionCard, selected && styles.selectedCard]}
                     onPress={() => { setFaceShape(selected ? null : fs.id); Haptics.selectionAsync(); }}
                   >
                     <View style={styles.faceShapeIllustration}>
@@ -402,38 +428,40 @@ export default function OnboardingScreen() {
                             width: shapeStyle.width,
                             height: shapeStyle.height,
                             borderRadius: shapeStyle.borderRadius,
-                            borderColor: selected ? Colors.secondary : Colors.textLight,
+                            borderColor: selected ? UI_TOKENS.color.navy : Colors.textLight,
                           },
                           fs.id === 'heart' && styles.faceShapeHeart,
                         ]}
                       />
                     </View>
+                    {selected && <SelectedCardMark />}
                     <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{fs.label}</Text>
-                    <Text style={styles.optionDesc}>{fs.desc}</Text>
+                    <Text style={[styles.optionDesc, selected && styles.optionDescSelected]}>{fs.desc}</Text>
                   </Pressable>
                 );
               })}
             </View>
-            <AppButton label={"Skip — I'll decide later"} onPress={skipStep}
+            <AppButton testID="onboarding-skip-face" label={"Skip — I'll decide later"} onPress={skipStep}
               variant="text" size="compact" buttonStyle={styles.skipRow} labelStyle={styles.skipText} />
           </Animated.View>
         );
       case 3:
         return (
           <Animated.View entering={FadeInRight.duration(280)} style={styles.stepContent}>
-            <Text style={styles.stepTitle}>Eye Colour</Text>
+            <Text testID="onboarding-step-title" style={styles.stepTitle}>Eye Colour</Text>
             <Text style={styles.stepSubtitle}>{"We'll suggest jewellery and colours that complement your eyes"}</Text>
             <View style={styles.eyeGrid}>
               {EYE_COLORS.map(ec => (
                 <Pressable
                   key={ec.id}
-                  style={[styles.eyeCard, eyeColor === ec.id && styles.eyeCardSelected]}
+                  testID={`onboarding-card-eye-${ec.id}`}
+                  accessibilityState={{ selected: eyeColor === ec.id }}
+                  style={[styles.eyeCard, eyeColor === ec.id && styles.selectedCard]}
                   onPress={() => { setEyeColor(ec.id); Haptics.selectionAsync(); }}
                 >
-                  <View style={[styles.eyeSwatch, { backgroundColor: ec.hex }]}>
-                    {eyeColor === ec.id && <Ionicons name="checkmark" size={18} color={Colors.white} />}
-                  </View>
-                  <Text style={[styles.eyeLabel, eyeColor === ec.id && { color: Colors.primary }]}>{ec.label}</Text>
+                  <View style={[styles.eyeSwatch, { backgroundColor: ec.hex }]} />
+                  {eyeColor === ec.id && <SelectedCardMark />}
+                  <Text style={[styles.eyeLabel, eyeColor === ec.id && styles.eyeLabelSelected]}>{ec.label}</Text>
                 </Pressable>
               ))}
             </View>
@@ -442,20 +470,21 @@ export default function OnboardingScreen() {
       case 4:
         return (
           <Animated.View entering={FadeInRight.duration(280)} style={styles.stepContent}>
-            <Text style={styles.stepTitle}>Skin Tone & Undertone</Text>
+            <Text testID="onboarding-step-title" style={styles.stepTitle}>Skin Tone & Undertone</Text>
             <Text style={styles.stepSubtitle}>For the most harmonious colour recommendations</Text>
             <Text style={styles.subLabel}>Skin Tone</Text>
             <View style={styles.skinRow}>
               {SKIN_TONES.map(st => (
                 <Pressable
                   key={st.id}
-                  style={[styles.skinCard, skinTone === st.id && styles.skinCardSelected]}
+                  testID={`onboarding-card-skin-${st.id}`}
+                  accessibilityState={{ selected: skinTone === st.id }}
+                  style={[styles.skinCard, skinTone === st.id && styles.selectedCard]}
                   onPress={() => { setSkinTone(st.id); Haptics.selectionAsync(); }}
                 >
-                  <View style={[styles.skinSwatch, { backgroundColor: st.hex }]}>
-                    {skinTone === st.id && <Ionicons name="checkmark" size={14} color={skinTone === 'very-light' || skinTone === 'light' ? Colors.primary : Colors.white} />}
-                  </View>
-                  <Text style={styles.skinLabel} numberOfLines={1}>{st.label}</Text>
+                  <View style={[styles.skinSwatch, { backgroundColor: st.hex }]} />
+                  {skinTone === st.id && <SelectedCardMark />}
+                  <Text style={[styles.skinLabel, skinTone === st.id && styles.skinLabelSelected]} numberOfLines={1}>{st.label}</Text>
                 </Pressable>
               ))}
             </View>
@@ -464,11 +493,14 @@ export default function OnboardingScreen() {
               {UNDERTONES.map(ut => (
                 <Pressable
                   key={ut.id}
-                  style={[styles.undertoneCard, undertone === ut.id && styles.undertoneCardSelected]}
+                  testID={`onboarding-card-undertone-${ut.id}`}
+                  accessibilityState={{ selected: undertone === ut.id }}
+                  style={[styles.undertoneCard, undertone === ut.id && styles.selectedCard]}
                   onPress={() => { setUndertone(ut.id); Haptics.selectionAsync(); }}
                 >
+                  {undertone === ut.id && <SelectedCardMark />}
                   <Text style={[styles.undertoneLabel, undertone === ut.id && styles.undertoneLabelSelected]}>{ut.label}</Text>
-                  <Text style={styles.undertoneDesc}>{ut.desc}</Text>
+                  <Text style={[styles.undertoneDesc, undertone === ut.id && styles.undertoneDescSelected]}>{ut.desc}</Text>
                 </Pressable>
               ))}
             </View>
@@ -477,7 +509,7 @@ export default function OnboardingScreen() {
       case 5:
         return (
           <Animated.View entering={FadeInRight.duration(280)} style={styles.stepContent}>
-            <Text style={styles.stepTitle}>Style Goals</Text>
+            <Text testID="onboarding-step-title" style={styles.stepTitle}>Style Goals</Text>
             <Text style={styles.stepSubtitle}>Pick your primary style, and optionally a secondary one</Text>
             <View style={styles.styleGrid}>
               {STYLE_GOALS.map(sg => {
@@ -487,7 +519,9 @@ export default function OnboardingScreen() {
                 return (
                   <Pressable
                     key={sg.id}
-                    style={[styles.styleCard, isSelected && styles.styleCardSelected]}
+                    testID={`onboarding-card-style-${sg.id}`}
+                    accessibilityState={{ selected: isSelected }}
+                    style={[styles.styleCard, isSelected && styles.selectedCard]}
                     onPress={() => {
                       Haptics.selectionAsync();
                       if (isPrimary) {
@@ -504,11 +538,12 @@ export default function OnboardingScreen() {
                       }
                     }}
                   >
-                    <Ionicons name={sg.icon as any} size={24} color={isSelected ? Colors.secondary : Colors.textLight} />
+                    <Ionicons name={sg.icon as any} size={24} color={isSelected ? UI_TOKENS.color.navy : Colors.textLight} />
+                    {isSelected && <SelectedCardMark />}
                     <Text style={[styles.styleLabel, isSelected && styles.styleLabelSelected]}>{sg.label}</Text>
-                    <Text style={styles.styleDesc}>{sg.desc}</Text>
-                    {isPrimary && <View style={styles.primaryBadge}><Text style={styles.primaryBadgeText}>Primary</Text></View>}
-                    {isSecondary && <View style={styles.secondaryBadge}><Text style={styles.secondaryBadgeText}>Secondary</Text></View>}
+                    <Text style={[styles.styleDesc, isSelected && styles.styleDescSelected]}>{sg.desc}</Text>
+                    {isPrimary && <View style={[styles.primaryBadge, styles.selectedBadge]}><Text style={styles.primaryBadgeText}>Primary</Text></View>}
+                    {isSecondary && <View style={[styles.secondaryBadge, styles.selectedBadge]}><Text style={styles.secondaryBadgeText}>Secondary</Text></View>}
                   </Pressable>
                 );
               })}
@@ -518,7 +553,7 @@ export default function OnboardingScreen() {
       case 6:
         return (
           <Animated.View entering={FadeInRight.duration(280)} style={styles.stepContent}>
-            <Text style={styles.stepTitle}>Your Lifestyle</Text>
+            <Text testID="onboarding-step-title" style={styles.stepTitle}>Your Lifestyle</Text>
             <Text style={styles.stepSubtitle}>{"How often do you dress for each occasion? We'll tailor your wardrobe blueprint accordingly."}</Text>
             {LIFESTYLE_SCENARIOS.map(scenario => (
               <View key={scenario.key} style={styles.lifestyleRow}>
@@ -532,27 +567,30 @@ export default function OnboardingScreen() {
                     return (
                       <Pressable
                         key={opt.value}
+                        testID={`onboarding-chip-lifestyle-${scenario.key}-${opt.value}`}
+                        accessibilityState={{ selected: active }}
+                        hitSlop={5}
                         style={[styles.chip, active && styles.chipActive]}
                         onPress={() => {
                           Haptics.selectionAsync();
                           setLifestyleAlloc(prev => ({ ...prev, [scenario.key]: opt.value }));
                         }}
                       >
-                        <Text style={[styles.chipText, active && styles.chipTextActive]}>{opt.label}</Text>
+                        <OnboardingChipLabel active={active}>{opt.label}</OnboardingChipLabel>
                       </Pressable>
                     );
                   })}
                 </View>
               </View>
             ))}
-            <AppButton label="Skip — use defaults" onPress={skipStep}
+            <AppButton testID="onboarding-skip-lifestyle" label="Skip — use defaults" onPress={skipStep}
               variant="text" size="compact" buttonStyle={styles.skipRow} labelStyle={styles.skipText} />
           </Animated.View>
         );
       case 7:
         return (
           <Animated.View entering={FadeInRight.duration(280)} style={styles.stepContent}>
-            <Text style={styles.stepTitle}>A few finishing touches</Text>
+            <Text testID="onboarding-step-title" style={styles.stepTitle}>A few finishing touches</Text>
             <Text style={styles.stepSubtitle}>Optional — each one sharpens your recommendations. You can skip anything.</Text>
 
             <Text style={styles.subLabel}>Hair</Text>
@@ -560,9 +598,9 @@ export default function OnboardingScreen() {
               {HAIR_OPTS.map(h => {
                 const active = hairColor === h.id;
                 return (
-                  <Pressable key={h.id} onPress={() => { Haptics.selectionAsync(); setHairColor(active ? null : h.id); }}
+                  <Pressable key={h.id} testID={`onboarding-chip-hair-${h.id}`} accessibilityState={{ selected: active }} hitSlop={5} onPress={() => { Haptics.selectionAsync(); setHairColor(active ? null : h.id); }}
                     style={[styles.chip, active && styles.chipActive]}>
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{h.label}</Text>
+                    <OnboardingChipLabel active={active}>{h.label}</OnboardingChipLabel>
                   </Pressable>
                 );
               })}
@@ -573,11 +611,11 @@ export default function OnboardingScreen() {
               {HEIGHT_OPTS.map(h => {
                 const active = heightBand === h;
                 return (
-                  <Pressable key={h} onPress={() => { Haptics.selectionAsync(); setHeightBand(active ? null : h); }}
+                  <Pressable key={h} testID={`onboarding-chip-height-${h}`} accessibilityState={{ selected: active }} hitSlop={5} onPress={() => { Haptics.selectionAsync(); setHeightBand(active ? null : h); }}
                     style={[styles.chip, active && styles.chipActive]}>
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                    <OnboardingChipLabel active={active}>
                       {h.charAt(0).toUpperCase() + h.slice(1)}
-                    </Text>
+                    </OnboardingChipLabel>
                   </Pressable>
                 );
               })}
@@ -590,15 +628,15 @@ export default function OnboardingScreen() {
               {CONTRAST_OPTS.map(c => {
                 const active = (contrastManual ? contrastLevel : derivedContrast) === c;
                 return (
-                  <Pressable key={c} onPress={() => {
+                  <Pressable key={c} testID={`onboarding-chip-contrast-${c}`} accessibilityState={{ selected: active }} hitSlop={5} onPress={() => {
                     Haptics.selectionAsync();
                     if (active && contrastManual) { setContrastManual(false); setContrastLevel(null); }
                     else { setContrastManual(true); setContrastLevel(c); }
                   }}
                     style={[styles.chip, active && styles.chipActive]}>
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                    <OnboardingChipLabel active={active}>
                       {c.charAt(0).toUpperCase() + c.slice(1)}
-                    </Text>
+                    </OnboardingChipLabel>
                   </Pressable>
                 );
               })}
@@ -609,11 +647,11 @@ export default function OnboardingScreen() {
               {METAL_OPTS.map(m => {
                 const active = metalPreference === m;
                 return (
-                  <Pressable key={m} onPress={() => { Haptics.selectionAsync(); setMetalPreference(active ? null : m); }}
+                  <Pressable key={m} testID={`onboarding-chip-metal-${m}`} accessibilityState={{ selected: active }} hitSlop={5} onPress={() => { Haptics.selectionAsync(); setMetalPreference(active ? null : m); }}
                     style={[styles.chip, active && styles.chipActive]}>
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                    <OnboardingChipLabel active={active}>
                       {m === 'rose-gold' ? 'Rose gold' : m.charAt(0).toUpperCase() + m.slice(1)}
-                    </Text>
+                    </OnboardingChipLabel>
                   </Pressable>
                 );
               })}
@@ -624,11 +662,11 @@ export default function OnboardingScreen() {
               {MOOD_OPTS.map(m => {
                 const active = defaultMood === m;
                 return (
-                  <Pressable key={m} onPress={() => { Haptics.selectionAsync(); setDefaultMood(active ? null : m); }}
+                  <Pressable key={m} testID={`onboarding-chip-mood-${m}`} accessibilityState={{ selected: active }} hitSlop={5} onPress={() => { Haptics.selectionAsync(); setDefaultMood(active ? null : m); }}
                     style={[styles.chip, active && styles.chipActive]}>
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                    <OnboardingChipLabel active={active}>
                       {m.charAt(0).toUpperCase() + m.slice(1)}
-                    </Text>
+                    </OnboardingChipLabel>
                   </Pressable>
                 );
               })}
@@ -640,9 +678,9 @@ export default function OnboardingScreen() {
               {INDUSTRY_OPTS.map(i => {
                 const active = industry === i.id;
                 return (
-                  <Pressable key={i.id} onPress={() => { Haptics.selectionAsync(); setIndustry(i.id); }}
+                  <Pressable key={i.id} testID={`onboarding-chip-industry-${i.id}`} accessibilityState={{ selected: active }} hitSlop={5} onPress={() => { Haptics.selectionAsync(); setIndustry(i.id); }}
                     style={[styles.chip, active && styles.chipActive]}>
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{i.label}</Text>
+                    <OnboardingChipLabel active={active}>{i.label}</OnboardingChipLabel>
                   </Pressable>
                 );
               })}
@@ -653,9 +691,9 @@ export default function OnboardingScreen() {
               {LIFE_PHASE_OPTS.map(l => {
                 const active = lifePhase === l.id;
                 return (
-                  <Pressable key={l.id} onPress={() => { Haptics.selectionAsync(); setLifePhase(active ? null : l.id); }}
+                  <Pressable key={l.id} testID={`onboarding-chip-life-phase-${l.id}`} accessibilityState={{ selected: active }} hitSlop={5} onPress={() => { Haptics.selectionAsync(); setLifePhase(active ? null : l.id); }}
                     style={[styles.chip, active && styles.chipActive]}>
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{l.label}</Text>
+                    <OnboardingChipLabel active={active}>{l.label}</OnboardingChipLabel>
                   </Pressable>
                 );
               })}
@@ -666,17 +704,17 @@ export default function OnboardingScreen() {
               {AVERSION_OPTS.map(c => {
                 const active = colorAversions.includes(c);
                 return (
-                  <Pressable key={c} onPress={() => { Haptics.selectionAsync(); toggleAversion(c); }}
+                  <Pressable key={c} testID={`onboarding-chip-aversion-${c}`} accessibilityState={{ selected: active }} hitSlop={5} onPress={() => { Haptics.selectionAsync(); toggleAversion(c); }}
                     style={[styles.chip, active && styles.chipActive]}>
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                    <OnboardingChipLabel active={active}>
                       {c.charAt(0).toUpperCase() + c.slice(1)}
-                    </Text>
+                    </OnboardingChipLabel>
                   </Pressable>
                 );
               })}
             </View>
 
-            <AppButton label={"Skip for now — I'll add these later"} onPress={skipStep}
+            <AppButton testID="onboarding-skip-finishing" label={"Skip for now — I'll add these later"} onPress={skipStep}
               variant="text" size="compact" buttonStyle={styles.skipRow} labelStyle={styles.skipText} />
           </Animated.View>
         );
@@ -686,7 +724,7 @@ export default function OnboardingScreen() {
             <View style={styles.finishIcon}>
               <Ionicons name="checkmark-circle" size={56} color={Colors.success} />
             </View>
-            <Text style={styles.stepTitle}>{"You're all set."}</Text>
+            <Text testID="onboarding-step-title" style={styles.stepTitle}>{"You're all set."}</Text>
             <Text style={styles.stepSubtitle}>
               We{"'"}ve personalised Amodka for your {bodyType ? BODY_TYPES.find(b => b.id === bodyType)?.label : ''} shape
               {styleGoalPrimary ? ` with a ${STYLE_GOALS.find(s => s.id === styleGoalPrimary)?.label} aesthetic` : ''}.
@@ -707,7 +745,7 @@ export default function OnboardingScreen() {
       <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
         <StatusBar style="dark" />
         {/* Top Navigation with Liquid Capsule Progress */}
-        <View style={styles.topBar}>
+        <View testID="onboarding-top-bar" style={styles.topBar}>
           {(step > 0 || params.guest === 'true') ? (
             <Pressable
               onPress={handleBackPress}
@@ -731,9 +769,8 @@ export default function OnboardingScreen() {
             >
               <Animated.View style={[styles.progressFill, progressFillStyle]} />
             </View>
-            <Text style={styles.microTracker}>
+            <Text testID="onboarding-tracker" numberOfLines={1} style={styles.microTracker}>
               STEP {step + 1} OF {TOTAL_STEPS}
-              {step === 0 ? '  ·  PERSONAL CALIBRATION' : ''}
             </Text>
           </View>
 
@@ -873,51 +910,69 @@ const styles = StyleSheet.create({
   subLabel: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.primary, marginBottom: 12 },
   optionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   optionCard: { width: (width - 58) / 2, backgroundColor: Colors.white, borderRadius: 14, padding: 14, borderWidth: 1.5, borderColor: Colors.border, alignItems: 'center' as const },
-  optionCardSelected: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '08' },
+  selectedCard: {
+    borderColor: UI_TOKENS.color.navy,
+    borderWidth: 2,
+    backgroundColor: UI_TOKENS.color.sand,
+  },
+  selectedCardMark: {
+    position: 'absolute' as const,
+    top: 8,
+    right: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: UI_TOKENS.color.navy,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
   optionLabel: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.primary, marginTop: 8 },
-  optionLabelSelected: { color: Colors.secondary },
+  optionLabelSelected: { color: UI_TOKENS.color.navy },
   optionDesc: { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textSecondary, marginTop: 4, lineHeight: 15 },
+  optionDescSelected: { color: UI_TOKENS.color.navy },
   faceShapeIllustration: { width: 80, height: 90, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   faceShapeOutline: { borderWidth: 2 },
   faceShapeHeart: { borderTopLeftRadius: 32, borderTopRightRadius: 32, borderBottomLeftRadius: 50, borderBottomRightRadius: 50 },
   eyeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   eyeCard: { width: (width - 72) / 3, backgroundColor: Colors.white, borderRadius: 14, padding: 14, alignItems: 'center', borderWidth: 1.5, borderColor: Colors.border },
-  eyeCardSelected: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '08' },
   eyeSwatch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   eyeLabel: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.textSecondary, textAlign: 'center' },
+  eyeLabelSelected: { color: UI_TOKENS.color.navy },
   skinRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   skinCard: { alignItems: 'center', backgroundColor: Colors.white, borderRadius: 12, padding: 8, borderWidth: 1.5, borderColor: Colors.border, width: (width - 104) / 4 },
-  skinCardSelected: { borderColor: Colors.secondary },
   skinSwatch: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   skinLabel: { fontFamily: 'Inter_400Regular', fontSize: rs(9), color: Colors.textSecondary, textAlign: 'center' },
+  skinLabelSelected: { color: UI_TOKENS.color.navy },
   undertoneRow: { gap: 10 },
-  undertoneCard: { backgroundColor: Colors.white, borderRadius: 14, padding: 14, borderWidth: 1.5, borderColor: Colors.border },
-  undertoneCardSelected: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '08' },
+  undertoneCard: { position: 'relative' as const, backgroundColor: Colors.white, borderRadius: 14, padding: 14, borderWidth: 1.5, borderColor: Colors.border },
   undertoneLabel: { fontFamily: 'Inter_600SemiBold', fontSize: rs(16), color: Colors.primary },
-  undertoneLabelSelected: { color: Colors.secondary },
+  undertoneLabelSelected: { color: UI_TOKENS.color.navy },
   undertoneDesc: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary, marginTop: 4 },
+  undertoneDescSelected: { color: UI_TOKENS.color.navy },
   styleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  styleCard: { width: (width - 58) / 2, backgroundColor: Colors.white, borderRadius: 14, padding: 14, borderWidth: 1.5, borderColor: Colors.border },
-  styleCardSelected: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '08' },
+  styleCard: { position: 'relative' as const, width: (width - 58) / 2, backgroundColor: Colors.white, borderRadius: 14, padding: 14, borderWidth: 1.5, borderColor: Colors.border },
   styleLabel: { fontFamily: 'Inter_600SemiBold', fontSize: rs(15), color: Colors.primary, marginTop: 8 },
-  styleLabelSelected: { color: Colors.secondary },
+  styleLabelSelected: { color: UI_TOKENS.color.navy },
   styleDesc: { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textSecondary, marginTop: 4, lineHeight: 15 },
+  styleDescSelected: { color: UI_TOKENS.color.navy },
   primaryBadge: { marginTop: 6, backgroundColor: Colors.secondary + '20', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, alignSelf: 'flex-start' },
-  primaryBadgeText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(10), color: Colors.secondary },
+  selectedBadge: { backgroundColor: UI_TOKENS.color.sand },
+  primaryBadgeText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(10), color: UI_TOKENS.color.bronze },
   secondaryBadge: { marginTop: 6, backgroundColor: Colors.sage + '20', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, alignSelf: 'flex-start' },
-  secondaryBadgeText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(10), color: Colors.sage },
+  secondaryBadgeText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(10), color: UI_TOKENS.color.navy },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { backgroundColor: Colors.white, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1.5, borderColor: Colors.border },
-  chipActive: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '15' },
+  chipActive: { borderColor: UI_TOKENS.color.navy, backgroundColor: UI_TOKENS.color.navy },
+  chipContent: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipText: { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.textSecondary },
-  chipTextActive: { color: Colors.secondary },
+  chipTextActive: { color: UI_TOKENS.color.ivory },
   lifestyleRow: { marginBottom: 16, backgroundColor: Colors.white, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: Colors.border },
   lifestyleRowHeader: { marginBottom: 10 },
   lifestyleLabel: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.primary, marginBottom: 2 },
   lifestyleDesc: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary, lineHeight: 17 },
   lifestyleChips: { flexDirection: 'row' as const, gap: 8, flexWrap: 'wrap' as const },
   skipRow: { width: '100%', minHeight: 48, marginTop: 24, marginBottom: 8, alignItems: 'center' as const },
-  skipText: { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.textLight, textDecorationLine: 'underline' as const },
+  skipText: { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: UI_TOKENS.color.muted, textDecorationLine: 'underline' as const },
   finishIcon: { alignSelf: 'center', marginBottom: 20, marginTop: 40 },
 
   // Footer CTA — Navy with Champagne Gold text
