@@ -231,6 +231,8 @@ const EMPTY_SELECTION: LocalSelection = {
   headwear: null,
 };
 
+export const VERDICT_EYEBROW = "THE ATELIER'S VERDICT";
+
 const VERDICT_PRESENTATION = {
   Works: { icon: 'checkmark-circle-outline', color: UI_TOKENS.color.verdictWorks },
   Almost: { icon: 'contrast-outline', color: UI_TOKENS.color.bronze },
@@ -1769,7 +1771,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 >
                   <View testID="check-my-look-verdict-content" collapsable={false}>
                   <Text testID="check-my-look-verdict-eyebrow" style={styles.resultEyebrow}>
-                    {displayResult.tier === 'premium' ? 'AMODKA’S REVIEW' : 'YOUR VERDICT'}
+                    {VERDICT_EYEBROW}
                   </Text>
                   <View style={styles.verdictWordRow}>
                     <Ionicons
@@ -1967,22 +1969,6 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                       buttonStyle={styles.primaryButton}
                     />
                   )}
-                  <View
-                    testID="check-my-look-edit-container"
-                    style={styles.editActionContainer}
-                  >
-                    <Pressable
-                      testID="check-my-look-edit-action"
-                      accessibilityRole="button"
-                      onPress={editDisplayedLook}
-                      style={({ pressed }) => [styles.secondaryActionButton, pressed && styles.pressed]}
-                    >
-                      <Text
-                        testID="check-my-look-edit-label"
-                        style={styles.editActionText}
-                      >Edit this look</Text>
-                    </Pressable>
-                  </View>
                 </>
               ) : displayDailyLimitReached ? (
                 <View testID="check-my-look-daily-limit" accessibilityLiveRegion="polite" style={styles.dailyLimitCard}>
@@ -2296,6 +2282,7 @@ const styles = StyleSheet.create({
   limitClose: { minHeight: 48, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', paddingHorizontal: 16 },
   limitCloseText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 14 },
   resultEyebrow: {
+    flexShrink: 1,
     color: UI_TOKENS.color.bronze,
     fontFamily: UI_TOKENS.type.ui.medium,
     fontSize: 12,
@@ -2395,9 +2382,6 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     textAlign: 'center',
   },
-  editActionContainer: { flexShrink: 0, alignItems: 'center' },
-  secondaryActionButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
-  editActionText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 16, textAlign: 'center' },
   primaryButton: { width: '100%', minHeight: 54, height: 54, paddingHorizontal: 18, borderRadius: 16 },
   remainingCount: { marginTop: 8, textAlign: 'center', color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 13 },
   pressed: { opacity: 0.82 },

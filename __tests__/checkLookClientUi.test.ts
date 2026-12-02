@@ -327,7 +327,7 @@ async function main() {
   }
 
   handler = reply({ useLocalCheck: true, reason: 'unavailable' });
-  await mount(); await submit(); await press('check-my-look-edit-action'); await submit();
+  await mount(); await submit(); await press('check-my-look-edit-header'); await submit();
   assert.equal(calls.length, 2); assert.equal(localCalls, 2);
   assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'directive_unavailable'));
   assert.equal(controls.error, null); await unmount();
@@ -337,21 +337,21 @@ async function main() {
   Date.now = () => now;
   try {
     handler = reply({ useLocalCheck: true, reason: 'disabled' });
-    await mount(); await submit(); await press('check-my-look-edit-action'); await submit();
+    await mount(); await submit(); await press('check-my-look-edit-header'); await submit();
     assert.equal(calls.length, 1, 'cached disabled directive sends no second request');
     assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'directive_disabled'));
     assert.ok(judgeDevLogs.some(entry => entry.reason_code === 'cached_disabled'));
     now += 14 * 60_000;
-    await press('check-my-look-edit-action'); await submit(); assert.equal(calls.length, 1);
+    await press('check-my-look-edit-header'); await submit(); assert.equal(calls.length, 1);
     api.recordJudgeActivity(false);
     now += 2 * 60 * 60_000;
     api.recordJudgeActivity(true);
-    await press('check-my-look-edit-action'); await submit(); assert.equal(calls.length, 1, 'background time does not expire capability');
+    await press('check-my-look-edit-header'); await submit(); assert.equal(calls.length, 1, 'background time does not expire capability');
     await unmount();
     await mount(false, false); await submit();
     assert.equal(calls.length, 0, 'disabled capability survives closing/reopening the sheet');
     now += 60_001;
-    await press('check-my-look-edit-action'); await submit(); assert.equal(calls.length, 1, '15 foreground minutes re-asks the server');
+    await press('check-my-look-edit-header'); await submit(); assert.equal(calls.length, 1, '15 foreground minutes re-asks the server');
     await unmount();
   } finally { Date.now = realNow; }
 

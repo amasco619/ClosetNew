@@ -147,7 +147,7 @@ async function main() {
   const bundled = await build({
     stdin: {
       contents: `
-        export {CheckMyLookSheet} from './components/CheckMyLookSheet';
+        export {CheckMyLookSheet, VERDICT_EYEBROW} from './components/CheckMyLookSheet';
       `,
       resolveDir: process.cwd(), loader: 'ts',
     },
@@ -160,6 +160,8 @@ async function main() {
   new Function('require', 'module', 'exports', bundled.outputFiles[0].text)(
     requireProject, module, module.exports,
   );
+  const VERDICT_EYEBROW = module.exports.VERDICT_EYEBROW as string;
+  assert.equal(VERDICT_EYEBROW, "THE ATELIER'S VERDICT");
   const Component = module.exports.CheckMyLookSheet as React.ComponentType<{
     visible: boolean;
     items: WardrobeItem[];
@@ -296,7 +298,7 @@ async function main() {
     node,
     ...node.children.filter(isEditCheckNode).flatMap(editCheckTree),
   ];
-  const assertEditPlacement = (branch: string, footerExpected = true) => {
+  const assertEditPlacement = (branch: string, verdictExpected = true) => {
     const verdictContent = screen.root.findAllByType('View')
       .find(node => node.props.testID === 'check-my-look-verdict-content');
     const bodyEditActions = verdictContent
@@ -304,14 +306,45 @@ async function main() {
         node.props.accessibilityRole === 'button' && editCheckText(node).trim() === 'Edit this look')
       : [];
     assert.equal(bodyEditActions.length, 0, `${branch} has no body-level Edit this look action`);
-    const footerActions = screen.root.findAllByType('Pressable')
-      .filter(node => node.props.testID === 'check-my-look-edit-action');
-    assert.equal(footerActions.length, footerExpected ? 1 : 0,
-      `${branch} ${footerExpected ? 'has exactly one footer Edit this look action' : 'is not a verdict footer state'}`);
-    if (footerExpected) {
-      assert.equal(editCheckText(footerActions[0]).trim(), 'Edit this look');
-      assert.equal(screen.root.findAllByType('Text')
-        .filter(node => node.props.testID === 'check-my-look-edit-label').length, 1);
+    assert.equal(screen.root.findAllByType('Pressable')
+      .filter(node => node.props.testID === 'check-my-look-edit-action').length, 0,
+    `${branch} has no footer Edit this look action`);
+    assert.equal(screen.root.findAllByType('View')
+      .some(node => node.props.testID === 'check-my-look-edit-container'), false,
+    `${branch} has no empty footer Edit container`);
+    assert.equal(screen.root.findAllByType('Text')
+      .filter(node => node.props.testID === 'check-my-look-edit-label').length, 0);
+    assert.equal(screen.root.findAllByType('Pressable')
+      .filter(node => node.props.testID === 'check-my-look-edit-header').length, verdictExpected ? 1 : 0,
+    `${branch} ${verdictExpected ? 'keeps the header Edit action' : 'is not a verdict view'}`);
+    if (verdictExpected) {
+      const stickyBar = screen.root.findAllByType('View')
+        .find(node => node.props.testID === 'check-my-look-sticky-bar');
+      assert.equal(stickyBar?.children.filter(isEditCheckNode).length, 1,
+        `${branch} leaves only the primary action or daily-limit card in the footer`);
+    }
+    const headerEditLabels = screen.root.findAllByType('Text')
+      .filter(node => editCheckText(node).trim() === 'Edit this look');
+    assert.equal(headerEditLabels.length, verdictExpected ? 1 : 0,
+      `${branch} only shows Edit this look in the header`);
+    const eyebrows = screen.root.findAllByType('Text')
+      .filter(node => node.props.testID === 'check-my-look-verdict-eyebrow');
+    assert.equal(eyebrows.length, verdictExpected ? 1 : 0,
+      `${branch} keeps its existing eyebrow visibility`);
+    if (verdictExpected) {
+      const eyebrow = eyebrows[0];
+      assert.equal(editCheckText(eyebrow), VERDICT_EYEBROW,
+        `${branch} uses the shared verdict eyebrow`);
+      const eyebrowStyles = Array.isArray(eyebrow.props.style)
+        ? eyebrow.props.style as Array<Record<string, unknown>>
+        : [eyebrow.props.style as Record<string, unknown>];
+      assert.ok(eyebrowStyles.some(style => style?.fontSize === 12 &&
+        style?.letterSpacing === 1.2 && style?.color === UI_TOKENS.color.bronze &&
+        style?.flexShrink === 1),
+      `${branch} keeps the tracked 12 pt bronze style and may wrap at large text sizes`);
+      assert.equal(eyebrow.props.numberOfLines, undefined,
+        `${branch} does not clip the eyebrow at large text sizes`);
+      assert.doesNotMatch(textContent(), /YOUR VERDICT|AMODKA’S REVIEW|AMODKA'S REVIEW/);
     }
   };
   const luminance = (hex: string) => {
@@ -1103,6 +1136,10 @@ async function main() {
     const verdictText = screen.root.findAllByType('Text')
       .find(node => node.props.testID === 'check-my-look-verdict-word');
     assert.ok(verdictText);
+    assert.equal(verdictText.props.accessibilityRole, 'header');
+    assert.equal(verdictText.props.accessibilityLiveRegion, 'polite');
+    assert.equal(editCheckText(verdictText), result.verdict === 'Ask' ? 'One detail to confirm' : result.verdict,
+      `${result.verdict} remains the politely announced verdict heading`);
     const verdictStyles = Array.isArray(verdictText.props.style) ? verdictText.props.style : [verdictText.props.style];
     assert.ok(verdictStyles.some(style => style?.color === UI_TOKENS.color.ink),
       'the verdict word stays ink; the icon carries the verdict colour');
@@ -1125,7 +1162,8 @@ async function main() {
   assert.ok(formWrapper.children.length > 0, 'the hidden form stays mounted');
   assert.ok(pressable('check-my-look-edit-header'), 'Edit this look stays in the verdict header');
   assert.ok(pressable('check-my-look-another'), 'the sticky bar offers Check another look');
-  assert.ok(pressable('check-my-look-edit-action'), 'the sticky bar also offers Edit this look');
+  assert.equal(pressable('check-my-look-edit-action'), undefined,
+    'the sticky bar has no second Edit this look action');
   const verdictScroll = () => screen.root.findAllByType('ScrollView')
     .find(node => node.props.testID === 'check-my-look-verdict-scroll');
   const verdictTextNodes = (verdictScroll() as unknown as {
@@ -1164,18 +1202,13 @@ async function main() {
       result: { source: 'judge', tier: 'premium', verdict: 'Works', reason: 'Action bar check.', swapSuggestion: null },
     });
     assert.ok(pressable('check-my-look-another'), `${platform} renders Check another look`);
-    const editAction = pressable('check-my-look-edit-action');
-    assert.ok(editAction, `${platform} renders Edit this look below the primary action`);
-    const editStyles = (editAction.props.style as (state: { pressed: boolean }) => Array<Record<string, unknown>>)({ pressed: false });
-    assert.ok(editStyles.some(style => style?.minHeight === 48));
-    const editLabel = screen.root.findAllByType('Text')
-      .find(node => node.props.testID === 'check-my-look-edit-label');
-    assert.equal((editLabel?.props.style as Record<string, unknown>).color, UI_TOKENS.color.bronze);
+    assert.ok(pressable('check-my-look-edit-header'), `${platform} keeps Edit this look in the header`);
+    assert.equal(pressable('check-my-look-edit-action'), undefined,
+      `${platform} has no footer Edit this look action`);
     const actionBarStyle = screen.root.findAllByType('View')
       .find(node => node.props.testID === 'check-my-look-sticky-bar')?.props.style as Array<Record<string, unknown>>;
-    assert.ok(actionBarStyle.some(style => style?.gap === 12), `${platform} keeps the 12 dp button gap`);
     assert.ok(actionBarStyle.some(style => style?.paddingBottom === Math.max(bottomInset, 16) + 12),
-      `${platform} applies the safe-area/gesture-bar inset beneath both buttons`);
+      `${platform} retains the safe-area/gesture-bar inset beneath the remaining footer action`);
   }
   assert.deepEqual(verdictView()?.props.entering, { name: 'SlideInDown', durationMs: 250 });
   assert.deepEqual(verdictView()?.props.exiting, { name: 'SlideOutDown', durationMs: 250 });
@@ -1319,12 +1352,13 @@ async function main() {
   await React.act(async () => {
     screen.update(React.createElement(Component, { ...viewProps, result: askForEdit }));
   });
+  assertEditPlacement('Premium Ask before edit');
   const board = () => screen.root.findAllByType('View').find(node =>
     node.props.testID === 'check-my-look-outfit-board');
   assert.ok(board(), 'the verdict view uses the read-only OutfitBoard');
   assert.ok(textContent().includes('cream blouse') && textContent().includes('navy midi-skirt'));
-  await press('check-my-look-edit-action');
-  assert.equal(verdictView(), undefined, 'the native bottom Edit action restores the mounted form');
+  await press('check-my-look-edit-header');
+  assert.equal(verdictView(), undefined, 'the header Edit action restores the mounted form');
   const restoredForm = screen.root.findAllByType('View')
     .find(node => node.props.testID === 'check-my-look-form-wrapper');
   assert.equal((restoredForm?.props.style as Array<Record<string, unknown>>)
@@ -1395,7 +1429,7 @@ async function main() {
   previewBuildEnabled = true;
   const previewBundle = await build({
     stdin: {
-      contents: `export {CheckMyLookSheet} from './components/CheckMyLookSheet';`,
+      contents: `export {CheckMyLookSheet, VERDICT_EYEBROW} from './components/CheckMyLookSheet';`,
       resolveDir: process.cwd(), loader: 'ts',
     },
     bundle: true, platform: 'node', format: 'cjs', write: false, jsx: 'automatic',
@@ -1407,6 +1441,8 @@ async function main() {
   new Function('require', 'module', 'exports', previewBundle.outputFiles[0].text)(
     requireProject, previewModule, previewModule.exports,
   );
+  assert.equal(previewModule.exports.VERDICT_EYEBROW, VERDICT_EYEBROW,
+    'the preview bundle uses the same exported eyebrow constant');
   const PreviewComponent = previewModule.exports.CheckMyLookSheet as typeof Component;
   const previewCalls = { checks: 0, saves: 0, clears: 0, retries: 0, links: 0, upgrades: 0 };
   const previewProps: React.ComponentProps<typeof PreviewComponent> = {
@@ -1451,23 +1487,50 @@ async function main() {
   ).join(' ');
   const previewView = (id: string) => previewScreen.root.findAllByType('View')
     .find(node => node.props.testID === id);
-  const assertPreviewEditPlacement = (branch: string, footerExpected = true) => {
+  const assertPreviewEditPlacement = (branch: string, verdictExpected = true) => {
     const body = previewView('check-my-look-verdict-content');
     const bodyEditActions = body
       ? editCheckTree(body).filter(node =>
         node.props.accessibilityRole === 'button' && editCheckText(node).trim() === 'Edit this look')
       : [];
     assert.equal(bodyEditActions.length, 0, `${branch} has no body-level Edit this look action`);
-    const footerActions = previewScreen.root.findAllByType('Pressable')
-      .filter(node => node.props.testID === 'check-my-look-edit-action');
-    assert.equal(footerActions.length, footerExpected ? 1 : 0,
-      `${branch} ${footerExpected ? 'has exactly one footer Edit this look action' : 'is not a verdict footer state'}`);
+    assert.equal(previewScreen.root.findAllByType('Pressable')
+      .filter(node => node.props.testID === 'check-my-look-edit-action').length, 0,
+    `${branch} has no footer Edit this look action`);
+    assert.equal(previewView('check-my-look-edit-container'), undefined,
+      `${branch} has no empty footer Edit container`);
     assert.equal(previewScreen.root.findAllByType('Text')
-      .filter(node => node.props.testID === 'check-my-look-edit-label').length, footerExpected ? 1 : 0);
-    if (footerExpected) {
-      assert.equal(previewScreen.root.findAllByType('Pressable')
-        .filter(node => node.props.testID === 'check-my-look-edit-header').length, 1,
-      `${branch} preserves the header Edit action`);
+      .filter(node => node.props.testID === 'check-my-look-edit-label').length, 0);
+    assert.equal(previewScreen.root.findAllByType('Pressable')
+      .filter(node => node.props.testID === 'check-my-look-edit-header').length, verdictExpected ? 1 : 0,
+    `${branch} ${verdictExpected ? 'preserves the header Edit action' : 'is not a verdict view'}`);
+    if (verdictExpected) {
+      const stickyBar = previewView('check-my-look-sticky-bar');
+      assert.equal(stickyBar?.children.filter(isEditCheckNode).length, 1,
+        `${branch} leaves only the primary action or daily-limit card in the footer`);
+    }
+    const headerLabels = previewScreen.root.findAllByType('Text')
+      .filter(node => editCheckText(node).trim() === 'Edit this look');
+    assert.equal(headerLabels.length, verdictExpected ? 1 : 0,
+      `${branch} only shows Edit this look in the header`);
+    const eyebrows = previewScreen.root.findAllByType('Text')
+      .filter(node => node.props.testID === 'check-my-look-verdict-eyebrow');
+    assert.equal(eyebrows.length, verdictExpected ? 1 : 0,
+      `${branch} keeps its existing eyebrow visibility`);
+    if (verdictExpected) {
+      const eyebrow = eyebrows[0];
+      assert.equal(editCheckText(eyebrow), VERDICT_EYEBROW,
+        `${branch} uses the shared verdict eyebrow`);
+      const eyebrowStyles = Array.isArray(eyebrow.props.style)
+        ? eyebrow.props.style as Array<Record<string, unknown>>
+        : [eyebrow.props.style as Record<string, unknown>];
+      assert.ok(eyebrowStyles.some(style => style?.fontSize === 12 &&
+        style?.letterSpacing === 1.2 && style?.color === UI_TOKENS.color.bronze &&
+        style?.flexShrink === 1),
+      `${branch} keeps tracked bronze styling and can wrap at large text sizes`);
+      assert.equal(eyebrow.props.numberOfLines, undefined,
+        `${branch} does not clip the eyebrow at large text sizes`);
+      assert.doesNotMatch(previewTexts(), /YOUR VERDICT|AMODKA’S REVIEW|AMODKA'S REVIEW/);
     }
   };
   const previewWord = () => previewScreen.root.findAllByType('Text')
@@ -1497,7 +1560,7 @@ async function main() {
   assert.doesNotMatch(previewTexts(), /The proportions feel balanced/);
   await previewPress('check-my-look-preview-plan-premium');
   assert.match(previewTexts(), /The proportions feel balanced/);
-  await previewPress('check-my-look-edit-action');
+  await previewPress('check-my-look-edit-header');
   assert.equal(previewView('check-my-look-verdict-view'), undefined, 'Edit returns to the form');
   assertPreviewEditPlacement('edited form', false);
   assert.equal(previewTexts().includes('Free includes 5 look checks a day'), true,
