@@ -5,6 +5,7 @@ import React from 'react';
 import { build, type Plugin } from 'esbuild';
 import { virtualMockModule } from './helpers/virtualMockModule';
 import { appButtonBoundary } from './helpers/appButtonBoundary';
+import { UI_TOKENS } from '../constants/uiTokens';
 
 const mocks = {
   params: {} as { guest?: string },
@@ -110,11 +111,14 @@ const modules: Record<string, string> = {
   'react-native-safe-area-context': `export const useSafeAreaInsets = () => ({ top: 10, bottom: 10, left: 0, right: 0 })`,
   '@/components/AppButton': appButtonBoundary,
   '@/constants/uiTokens': `
-    export const UI_TOKENS={color:{ink:'#0E1116',navy:'#101A2B',ivory:'#F6F2EA',sand:'#EDE6D9',champagne:'#CDB48E',muted:'#5E5A52'},type:{display:{fontFamily:'CormorantGaramond_500Medium'},ui:{regular:'Inter_400Regular',medium:'Inter_500Medium',semibold:'Inter_600SemiBold'}},radius:{button:16}}
+    export const UI_TOKENS={color:{ink:'#0E1116',navy:'#101A2B',ivory:'#F6F2EA',sand:'#EDE6D9',champagne:'#CDB48E',bronze:'#7A5C2E',muted:'#5E5A52'},type:{display:{fontFamily:'CormorantGaramond_500Medium'},ui:{regular:'Inter_400Regular',medium:'Inter_500Medium',semibold:'Inter_600SemiBold'}},radius:{button:16}}
     export const getUiTypeStyles=()=>({display:{fontFamily:'Georgia'}})
   `,
   'expo-font': `export const isLoaded = () => false`,
-  '@expo/vector-icons': `export const Ionicons = () => null`,
+  '@expo/vector-icons': `
+    import React from 'react'
+    export const Ionicons = props => React.createElement('Ionicons', props)
+  `,
   '@/contexts/AppContext': `
     const m = globalThis.__onboardingNavigationMocks
     export const useApp = () => m.app
@@ -152,7 +156,10 @@ const modules: Record<string, string> = {
     export const Easing = { in: value => value, out: value => value, inOut: value => value, ease: 'ease', quad: 'quad' }
   `,
   '@/constants/lifestyle': `
-    export const LIFESTYLE_OPTIONS = [{ value: 20, label: '20%' }]
+    export const LIFESTYLE_OPTIONS = [
+      { value: 0, label: 'None' }, { value: 20, label: 'Some' },
+      { value: 40, label: 'Often' }, { value: 60, label: 'Mostly' }
+    ]
     export const LIFESTYLE_SCENARIOS = [{ key: 'work', label: 'Work', desc: '' }]
   `,
   '../lib/responsive': `export const rs = value => value`,
@@ -196,6 +203,7 @@ const renderer = requireFromProject('react-test-renderer') as {
   create: (element: React.ReactElement) => MountedTree;
 };
 type Node = {
+  type?: unknown;
   children: Array<Node | string>;
   props: Record<string, any>;
   findAllByType: (type: string) => Node[];
@@ -280,6 +288,66 @@ function words(node: Node | string): string {
   return typeof node === 'string' ? node : node.children.map(words).join('');
 }
 
+function styleValues(node: Node): Record<string, unknown> {
+  const style = node.props.style;
+  return Array.isArray(style) ? Object.assign({}, ...style.filter(Boolean)) : style ?? {};
+}
+
+function luminance(hex: string): number {
+  const channels = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255);
+  const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+function assertSelectedCard(tree: MountedTree, testID: string) {
+  const card = tree.root.findAllByType('Pressable').find(node => node.props.testID === testID);
+  assert.ok(card, `${testID} is mounted`);
+  assert.equal(card.props.accessibilityState.selected, true);
+  assert.equal(styleValues(card).backgroundColor, UI_TOKENS.color.sand);
+  assert.equal(styleValues(card).borderColor, UI_TOKENS.color.navy);
+  assert.equal(styleValues(card).borderWidth, 2);
+  const mark = card.findAllByType('View').find(node => node.props.testID === 'onboarding-selected-card-mark');
+  assert.ok(mark, `${testID} shows its check marker`);
+  assert.equal(styleValues(mark).width, 20);
+  assert.equal(styleValues(mark).height, 20);
+  assert.equal(styleValues(mark).borderRadius, 10);
+  assert.equal(styleValues(mark).backgroundColor, UI_TOKENS.color.navy);
+  assert.equal(styleValues(mark).top, 8);
+  assert.equal(styleValues(mark).right, 8);
+  const check = mark.findAllByType('Ionicons')[0];
+  assert.equal(check?.props.color, UI_TOKENS.color.ivory);
+  assert.equal(check?.props.name, 'checkmark');
+}
+
+function assertCardTextColor(card: Node, label: string, color: string) {
+  const text = card.findAllByType('Text').find(node => words(node).trim() === label);
+  assert.ok(text, `${label} is rendered inside the selected card`);
+  assert.equal(styleValues(text).color, color, `${label} uses the accessible selected text colour`);
+}
+
+function assertSelectedChip(tree: MountedTree, label: string) {
+  const chip = pressableWithText(tree, label);
+  assert.equal(chip.props.accessibilityState.selected, true, `${label} is selected`);
+  assert.equal(chip.props.hitSlop, 5, `${label} has a 44dp minimum tap target`);
+  assert.equal(styleValues(chip).backgroundColor, UI_TOKENS.color.navy);
+  assert.equal(styleValues(chip).borderColor, UI_TOKENS.color.navy);
+  const content = chip.findAllByType('View').find(node => node.props.testID === 'onboarding-chip-content');
+  assert.ok(content);
+  const leading = content.children.find(child => typeof child !== 'string') as Node | undefined;
+  assert.ok(leading?.findAllByType('Ionicons').some(node =>
+    node.props.testID === 'onboarding-selected-chip-mark'), `${label} shows a leading check`);
+  assert.equal(content.findAllByType('Ionicons')[0]?.props.color, UI_TOKENS.color.ivory);
+  const text = chip.findAllByType('Text').find(node => words(node).trim() === label);
+  assert.equal(styleValues(text!).color, UI_TOKENS.color.ivory);
+  assert.equal(styleValues(chip).paddingVertical, 8);
+  assert.equal(styleValues(chip).borderRadius, 20);
+}
+
 function pressableWithText(tree: MountedTree, text: string): Node {
   const pressables = tree.root.findAllByType('Pressable');
   const found = pressables.find(node => words(node).trim() === text) ??
@@ -325,18 +393,30 @@ async function testOnboardingPhaseA(Onboarding: React.ComponentType) {
   assert.equal(initialProgress?.props.accessibilityRole, 'progressbar');
   assert.equal(initialProgress?.props.accessibilityValue.text, 'Step 1 of 9');
   assert.equal(initialProgress?.props.style.height, 6);
-  const title = tree.root.findAllByType('Text').find(node => words(node) === 'May we have your name?');
-  assert.equal(title?.props.style.fontFamily, 'CormorantGaramond_500Medium');
-  assert.equal(title?.props.style.fontSize, 30);
-  assert.equal(title?.props.style.lineHeight, 36);
-  assert.equal(title?.props.style.color, '#0E1116');
+  const title = tree.root.findAllByType('Text').find(node => node.props.testID === 'onboarding-step-title');
+  assert.equal(styleValues(title!).fontFamily, 'CormorantGaramond_500Medium');
+  assert.equal(styleValues(title!).fontSize, 30);
+  assert.equal(styleValues(title!).lineHeight, 36);
+  assert.equal(styleValues(title!).color, UI_TOKENS.color.ink);
   const subtitle = tree.root.findAllByType('Text').find(node => words(node).startsWith('To begin your personal calibration'));
   assert.equal(subtitle?.props.style.fontFamily, 'Inter_400Regular');
   assert.equal(subtitle?.props.style.fontSize, 15);
   assert.equal(subtitle?.props.style.lineHeight, 22);
-  const tracker = tree.root.findAllByType('Text').find(node => words(node).includes('STEP 1 OF 9'));
-  assert.equal(tracker?.props.style.fontSize, 12);
-  assert.equal(tracker?.props.style.color, '#5E5A52');
+  const tracker = tree.root.findAllByType('Text').find(node => node.props.testID === 'onboarding-tracker');
+  assert.equal(words(tracker!), 'STEP 1 OF 9');
+  assert.equal(tracker?.props.numberOfLines, 1);
+  assert.equal(styleValues(tracker!).fontSize, 12);
+  assert.equal(styleValues(tracker!).color, UI_TOKENS.color.muted);
+  const selectedTextPairs: Array<[string, string]> = [
+    [UI_TOKENS.color.navy, UI_TOKENS.color.sand],
+    [UI_TOKENS.color.bronze, UI_TOKENS.color.sand],
+    [UI_TOKENS.color.ivory, UI_TOKENS.color.navy],
+    [UI_TOKENS.color.muted, UI_TOKENS.color.ivory],
+  ];
+  for (const [foreground, background] of selectedTextPairs) {
+    assert.ok(contrastRatio(foreground, background) >= 4.5,
+      `${foreground} on ${background} meets the 4.5:1 contrast minimum`);
+  }
   assert.equal(tree.root.findAllByType('Pressable').find(node => node.props.hitSlop === 12)?.props.style.width, 44);
   assert.equal(tree.root.findAllByType('TextInput')[0].props.placeholderTextColor, '#5E5A52');
 
@@ -374,6 +454,21 @@ async function testOnboardingPhaseA(Onboarding: React.ComponentType) {
   assert.deepEqual(mocks.layouts.filter(event => event.testID === 'onboarding-helper-slot').map(event => event.height), [36, 36]);
 
   for (let step = 0; step < 9; step++) {
+    const currentTracker = tree.root.findAllByType('Text').find(node => node.props.testID === 'onboarding-tracker');
+    assert.equal(words(currentTracker!), `STEP ${step + 1} OF 9`, `step ${step + 1} tracker stays on one line with no suffix`);
+    assert.equal(currentTracker?.props.numberOfLines, 1);
+    const topBar = tree.root.findAllByType('View').find(node => node.props.testID === 'onboarding-top-bar');
+    assert.deepEqual(styleValues(topBar!), {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    });
+    const currentTitle = tree.root.findAllByType('Text').find(node => node.props.testID === 'onboarding-step-title');
+    assert.equal(styleValues(currentTitle!).fontFamily, 'CormorantGaramond_500Medium');
+    assert.equal(styleValues(currentTitle!).fontSize, 30);
+    assert.equal(styleValues(currentTitle!).lineHeight, 36);
     const fraction = 0.15 + 0.85 * (step + 1) / 9;
     if (step === 0) {
       assert.equal(progressFillWidth(tree), `${fraction * 100}%`, 'initial progress renders before animation');
@@ -382,6 +477,8 @@ async function testOnboardingPhaseA(Onboarding: React.ComponentType) {
     }
     const progress = tree.root.findAllByType('View').find(node => node.props.testID === 'onboarding-progress');
     assert.equal(progress?.props.accessibilityValue.text, `Step ${step + 1} of 9`);
+    assert.equal(styleValues(progress!).height, 6);
+    assert.equal(styleValues(progress!).width, '100%');
     assert.ok(fraction >= 0.24 - Number.EPSILON, `step ${step + 1} starts at or above 24%`);
     assert.equal(step === 8 ? fraction === 1 : fraction < 1, true);
 
@@ -389,39 +486,90 @@ async function testOnboardingPhaseA(Onboarding: React.ComponentType) {
       await React.act(async () => continueButton(tree).props.onPress());
     } else if (step === 1) {
       assertHelper(expectedHints[1]);
-      await React.act(async () => pressableWithText(tree, 'Pear').props.onPress());
+      await React.act(async () => pressableWithText(tree, 'Hourglass').props.onPress());
+      assertSelectedCard(tree, 'onboarding-card-body-hourglass');
+      assertCardTextColor(pressableWithText(tree, 'Hourglass'), 'Hourglass', UI_TOKENS.color.navy);
+      assertCardTextColor(pressableWithText(tree, 'Hourglass'), 'Balanced shoulders & hips, defined waist', UI_TOKENS.color.navy);
       assert.equal(visibleHelper(tree), undefined);
       assert.equal(continueButton(tree).props.disabled, false);
       await React.act(async () => continueButton(tree).props.onPress());
     } else if (step === 2) {
       assert.equal(visibleHelper(tree), undefined, 'optional face-shape step has no helper');
+      await React.act(async () => pressableWithText(tree, 'Round').props.onPress());
+      assertSelectedCard(tree, 'onboarding-card-face-round');
+      assertCardTextColor(pressableWithText(tree, 'Round'), 'Round', UI_TOKENS.color.navy);
+      assertCardTextColor(pressableWithText(tree, 'Round'), 'Equal width and length, soft angles', UI_TOKENS.color.navy);
       const skip = pressableWithText(tree, "Skip — I'll decide later");
+      assert.equal(skip.props.testID, 'onboarding-skip-face');
+      assert.equal(skip.props.buttonStyle.minHeight, 48);
+      assert.equal(skip.props.labelStyle.color, UI_TOKENS.color.muted);
+      assert.equal(skip.props.labelStyle.textDecorationLine, 'underline');
       await React.act(async () => skip.props.onPress());
     } else if (step === 3) {
       assertHelper(expectedHints[2]);
       await React.act(async () => pressableWithText(tree, 'Blue').props.onPress());
+      assertSelectedCard(tree, 'onboarding-card-eye-blue');
+      assertCardTextColor(pressableWithText(tree, 'Blue'), 'Blue', UI_TOKENS.color.navy);
       assert.equal(visibleHelper(tree), undefined);
       assert.equal(continueButton(tree).props.disabled, false);
       await React.act(async () => continueButton(tree).props.onPress());
     } else if (step === 4) {
       assertHelper(expectedHints[3]);
       await React.act(async () => pressableWithText(tree, 'Light').props.onPress());
+      assertSelectedCard(tree, 'onboarding-card-skin-light');
+      assertCardTextColor(pressableWithText(tree, 'Light'), 'Light', UI_TOKENS.color.navy);
       assertHelper('Now choose an undertone to continue');
-      await React.act(async () => pressableWithText(tree, 'Cool').props.onPress());
+      await React.act(async () => pressableWithText(tree, 'Neutral').props.onPress());
+      assertSelectedCard(tree, 'onboarding-card-undertone-neutral');
+      assertCardTextColor(pressableWithText(tree, 'Neutral'), 'Neutral', UI_TOKENS.color.navy);
+      assertCardTextColor(pressableWithText(tree, 'Neutral'), 'Mix of blue & green veins', UI_TOKENS.color.navy);
       assert.equal(visibleHelper(tree), undefined);
       assert.equal(continueButton(tree).props.disabled, false);
       await React.act(async () => continueButton(tree).props.onPress());
     } else if (step === 5) {
       assertHelper(expectedHints[4]);
+      await React.act(async () => pressableWithText(tree, 'Youthful').props.onPress());
+      assertSelectedCard(tree, 'onboarding-card-style-youthful');
+      const youthfulCard = pressableWithText(tree, 'Youthful');
+      assertCardTextColor(youthfulCard, 'Youthful', UI_TOKENS.color.navy);
+      assertCardTextColor(youthfulCard, 'Fresh, trendy, energetic looks', UI_TOKENS.color.navy);
+      const primaryText = youthfulCard.findAllByType('Text').find(node => words(node).trim() === 'Primary');
+      assert.equal(styleValues(primaryText!).color, UI_TOKENS.color.bronze);
+      const primaryBadge = youthfulCard.findAllByType('View').find(node =>
+        styleValues(node).backgroundColor === UI_TOKENS.color.sand);
+      assert.ok(primaryBadge, 'Primary badge sits on the sand selected-card fill');
       await React.act(async () => pressableWithText(tree, 'Romantic').props.onPress());
+      assertSelectedCard(tree, 'onboarding-card-style-romantic');
+      assertCardTextColor(pressableWithText(tree, 'Romantic'), 'Romantic', UI_TOKENS.color.navy);
+      const romanticCard = pressableWithText(tree, 'Romantic');
+      const secondaryText = romanticCard.findAllByType('Text').find(node => words(node).trim() === 'Secondary');
+      assert.equal(styleValues(secondaryText!).color, UI_TOKENS.color.navy);
       assert.equal(visibleHelper(tree), undefined);
       assert.equal(continueButton(tree).props.disabled, false);
       await React.act(async () => continueButton(tree).props.onPress());
     } else if (step === 6) {
       assert.equal(visibleHelper(tree), undefined, 'lifestyle step has no helper');
+      for (const label of ['None', 'Some', 'Often', 'Mostly']) {
+        await React.act(async () => pressableWithText(tree, label).props.onPress());
+        assertSelectedChip(tree, label);
+      }
+      const skip = pressableWithText(tree, 'Skip — use defaults');
+      assert.equal(skip.props.testID, 'onboarding-skip-lifestyle');
+      assert.equal(skip.props.buttonStyle.minHeight, 48);
+      assert.equal(skip.props.labelStyle.color, UI_TOKENS.color.muted);
+      assert.equal(skip.props.labelStyle.textDecorationLine, 'underline');
       await React.act(async () => pressableWithText(tree, 'Skip — use defaults').props.onPress());
     } else if (step === 7) {
       assert.equal(visibleHelper(tree), undefined, 'finishing-touches step has no helper');
+      for (const label of ['Average', 'Medium', 'Rose gold', 'Other', 'None']) {
+        await React.act(async () => pressableWithText(tree, label).props.onPress());
+        assertSelectedChip(tree, label);
+      }
+      const skip = pressableWithText(tree, "Skip for now — I'll add these later");
+      assert.equal(skip.props.testID, 'onboarding-skip-finishing');
+      assert.equal(skip.props.buttonStyle.minHeight, 48);
+      assert.equal(skip.props.labelStyle.color, UI_TOKENS.color.muted);
+      assert.equal(skip.props.labelStyle.textDecorationLine, 'underline');
       await React.act(async () => pressableWithText(tree, "Skip for now — I'll add these later").props.onPress());
     } else {
       assert.equal(visibleHelper(tree), undefined, 'final step has no helper');
