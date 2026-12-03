@@ -1,6 +1,6 @@
 import { ALL_PATTERNS } from "../constants/types";
 import type { GarmentGroup, WardrobeItem } from "../constants/types";
-import { COLOR_FAMILY_OPTIONS } from "../constants/colorFamilyOptions";
+import { PICKER_COLOURS } from "../shared/garmentVocabulary";
 import { confirmedCoOrdPairs } from "../lib/coOrdSets";
 import type { JudgeRequest } from "./checkLookJudgeInput";
 
@@ -14,7 +14,7 @@ export type PrintColoursCantJudgeCondition =
 const NEUTRAL_COLOURS = new Set([
   "black", "white", "grey", "ash", "ivory", "cream", "beige", "stone", "tan", "camel", "navy",
 ]);
-const PICKER_COLOURS = new Set<string>(COLOR_FAMILY_OPTIONS);
+const STORED_COLOURS = new Set<string>(PICKER_COLOURS);
 const MAIN_GARMENT_CATEGORIES = new Set(["top", "bottom", "dress"]);
 
 function isPrint(item: WardrobeItem): boolean {
@@ -32,7 +32,7 @@ function isPickerNonNeutralColour(value: string | undefined): boolean {
   const normalized = value?.trim().toLowerCase();
   if (!normalized) return false;
   const colours = normalized.split(/\s+and\s+|[,/&+-]/i).map(part => part.trim()).filter(Boolean);
-  if (!colours.length || colours.some(colour => !PICKER_COLOURS.has(colour))) return false;
+  if (!colours.length || colours.some(colour => !STORED_COLOURS.has(colour))) return false;
   return colours.some(colour => !NEUTRAL_COLOURS.has(colour));
 }
 

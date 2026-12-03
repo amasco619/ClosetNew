@@ -50,7 +50,7 @@ const SUBTYPE_OCCASIONS: Record<string, OccasionTag[]> = {
   // Outerwear
   "blazer":         ["work", "event", "date-dressy", "interview"],
   "coat":           ["work", "casual"],
-  "peacoat":        ["work", "casual", "date-dressy"],
+  "pea-coat":       ["work", "casual", "date-dressy"],
   "trench":         ["work", "casual", "travel"],
   "jacket":         ["casual", "date-casual"],
   "bomber-jacket":  ["casual", "date-casual"],
@@ -101,6 +101,12 @@ const SUBTYPE_OCCASIONS: Record<string, OccasionTag[]> = {
   "espadrilles":    ["casual", "brunch", "resort"],
   "loafers":        ["work", "casual", "brunch"],
   "mules":          ["casual", "date-casual", "date-dressy"],
+  "kitten-heels":   ["work", "date-dressy", "event"],
+  "slingbacks":     ["work", "date-dressy", "event"],
+  "sheath-dress":   ["work", "date-dressy", "event", "interview"],
+  "fitted-top":     ["casual", "date-casual"],
+  "graphic-tee":    ["casual"],
+  "varsity-jacket": ["casual", "active"],
   // Bags
   "tote":           ["work", "casual", "brunch"],
   "crossbody":      ["casual", "date-casual", "brunch", "travel"],
@@ -223,7 +229,7 @@ const SUBTYPE_SEASONS: Partial<Record<string, SeasonTag[]>> = {
   "hoodie":        ["fall", "winter"],
   "sweatshirt":    ["fall", "winter"],
   "puffer":        ["fall", "winter"],
-  "peacoat":       ["fall", "winter"],
+  "pea-coat":      ["fall", "winter"],
   "coat":          ["fall", "winter"],
   "boots":         ["fall", "winter"],
   "ankle-boots":   ["fall", "winter"],
@@ -336,12 +342,16 @@ export const SERVER_FAMILY_CENTROID_HSL: Record<string, { h: number; s: number; 
   black:    { h:   0, s: 0.00, l: 0.05 },
   white:    { h:   0, s: 0.00, l: 0.97 },
   grey:     { h:   0, s: 0.00, l: 0.55 },
+  ivory:    { h:  48, s: 0.35, l: 0.94 },
   cream:    { h:  42, s: 0.45, l: 0.92 },
+  stone:    { h:  35, s: 0.08, l: 0.64 },
   beige:    { h:  36, s: 0.30, l: 0.78 },
+  tan:      { h:  32, s: 0.45, l: 0.58 },
   camel:    { h:  33, s: 0.45, l: 0.55 },
   brown:    { h:  25, s: 0.50, l: 0.30 },
   red:      { h:   0, s: 0.85, l: 0.45 },
   burgundy: { h: 345, s: 0.65, l: 0.30 },
+  wine:     { h: 345, s: 0.60, l: 0.27 },
   coral:    { h:  10, s: 0.80, l: 0.65 },
   orange:   { h:  25, s: 0.85, l: 0.55 },
   yellow:   { h:  55, s: 0.90, l: 0.60 },
@@ -350,9 +360,11 @@ export const SERVER_FAMILY_CENTROID_HSL: Record<string, { h: number; s: number; 
   olive:    { h:  75, s: 0.45, l: 0.35 },
   khaki:    { h:  50, s: 0.30, l: 0.55 },
   green:    { h: 140, s: 0.50, l: 0.40 },
+  emerald:  { h: 155, s: 0.65, l: 0.40 },
   mint:     { h: 150, s: 0.40, l: 0.80 },
   teal:     { h: 175, s: 0.55, l: 0.40 },
   blue:     { h: 215, s: 0.70, l: 0.50 },
+  "royal blue": { h: 225, s: 0.78, l: 0.47 },
   navy:     { h: 220, s: 0.55, l: 0.20 },
   silver:   { h:   0, s: 0.00, l: 0.75 },
   lavender: { h: 265, s: 0.40, l: 0.75 },
@@ -769,6 +781,7 @@ subType (required): Exactly one value from the list for the chosen category:
 ${promptSubtypeLines}
 
 African/Nigerian garment guidance:
+- Cardigan, hoodie and sports-hoodie are outerwear layers, not tops. Classify abaya as a dress and ichafu as jewelry.
 - Do not refuse a clear fashion head covering just because it is culturally specific or is not a conventional Western garment.
 - Classify a gele/head tie, including an Ankara or aso-oke gele, as category "jewelry", subType "gele". For Ankara, describe the textile with pattern "wax-print"; only name a fabric when it is supported by the available fabric values.
 - Use "headwrap" for a wrapped head covering that is not specifically a gele; use "head-scarf" for a soft scarf worn on the head (fabric "chiffon" only when applicable); use "structured-headpiece" for sculptural or structured ceremonial headwear.
@@ -787,11 +800,12 @@ colorFamily (required): The primary/dominant colour of the garment. Exactly one 
 
 accentColor (optional): If the garment has a clearly visible secondary colour, provide it using the same list. Omit if solid or no distinct accent.
 
-Colour distinctions: purple is deeper than lavender; teal is distinct from blue and green; mint is pale green; mustard is earthy yellow; gold and silver have a metallic sheen unlike yellow and grey; khaki is distinct from beige and olive; maroon is darker and browner than burgundy.
+Colour distinctions: ivory is a warm off-white distinct from cream; stone is a muted grey-beige neutral; tan is a warm medium brown distinct from beige and camel; wine is a deep red distinct from burgundy and maroon; emerald is a saturated green; royal blue is a vivid blue distinct from navy. Purple is deeper than lavender; teal is distinct from blue and green; mint is pale green; mustard is earthy yellow; gold and silver have a metallic sheen unlike yellow and grey; khaki is distinct from beige and olive; maroon is darker and browner than burgundy.
 
 fabric (optional): Best-guess material. One of:
   ${promptChoices(classifierFabricBase)}
   | ${promptChoices(classifierFabricAdditional)}
+  For shoes and bags, include fabric only when the material is visually supported. Do not infer culturally specific textiles from a plain garment, wearer, setting, or Nigerian styling context.
   Omit if genuinely unclear.
 
 pattern (optional): One of: ${promptChoices(PATTERNS)}

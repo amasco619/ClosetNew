@@ -20,7 +20,7 @@ import { UI_TOKENS } from '@/constants/uiTokens';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 import {
   CONDITIONAL_FIELD_APPLICABILITY, CORE_GARMENT_CATEGORIES,
-  FIELD_CATEGORY_APPLICABILITY, GARMENT_CATEGORIES, METAL_TONES,
+  FIELD_CATEGORY_APPLICABILITY, GARMENT_CATEGORIES, METAL_TONES, PICKER_COLOURS,
   OCCASION_PICKER_OPTIONS, SEASON_PICKER_OPTIONS,
 } from '@/shared/garmentVocabulary';
 import * as Haptics from 'expo-haptics';
@@ -121,13 +121,14 @@ const OCCASION_LABELS: Record<OccasionTag, string> = {
 const SEASONS: SeasonTag[] = [...SEASON_PICKER_OPTIONS];
 
 const colorDots: Record<string, string> = {
-  black: '#1a1a1a', white: '#f5f5f5', grey: '#8B8B8B', cream: '#FFFDD0',
-  beige: '#D4C5A9', camel: '#C19A6B', brown: '#6B4226', khaki: '#BDB76B',
+  black: '#1a1a1a', white: '#f5f5f5', grey: '#8B8B8B', ivory: '#FFFFF0',
+  cream: '#FFFDD0', stone: '#A8A29E', beige: '#D4C5A9', tan: '#D2B48C',
+  camel: '#C19A6B', brown: '#6B4226', khaki: '#BDB76B',
   mustard: '#C9A227', gold: '#C8A951', silver: '#BFC1C2',
   red: '#C0392B', maroon: '#800000', burgundy: '#7D2027',
   coral: '#FF7F50', orange: '#E67E22', yellow: '#F4C542',
-  olive: '#556B2F', green: '#27AE60', mint: '#98D8B9', teal: '#1F7A7A',
-  blue: '#3498DB', navy: '#1B2A4A',
+  wine: '#722F37', olive: '#556B2F', green: '#27AE60', emerald: '#50C878',
+  mint: '#98D8B9', teal: '#1F7A7A', blue: '#3498DB', 'royal blue': '#4169E1', navy: '#1B2A4A',
   lavender: '#B57EDC', purple: '#7D3C98', pink: '#E8A0BF',
 };
 
@@ -271,7 +272,7 @@ export default function AddItemScreen() {
   };
   const initColorFamily = (): string => {
     if (!hasPreClassified || !pcColorFamily) return '';
-    return colorFamilies.includes(pcColorFamily) ? pcColorFamily : '';
+    return (PICKER_COLOURS as readonly string[]).includes(pcColorFamily) ? pcColorFamily : '';
   };
   const initOccasions = (): OccasionTag[] => {
     if (hasPreClassified && pcOccasionTags) {
@@ -920,7 +921,7 @@ export default function AddItemScreen() {
             const validSub = correctedFieldsRef.current.has('subType')
               ? (subTypes[resultCategory]?.includes(subTypeRef.current) ? subTypeRef.current : '')
               : modelSub;
-            const validCol = colorFamilies.includes(classified.colorFamily) ? classified.colorFamily : '';
+            const validCol = (PICKER_COLOURS as readonly string[]).includes(classified.colorFamily) ? classified.colorFamily : '';
             if (validSub && !correctedFieldsRef.current.has('subType')) {
               subTypeRef.current = validSub;
               setSubType(validSub);
@@ -1274,7 +1275,7 @@ export default function AddItemScreen() {
         fabric:       asFabric(fabric),
         weight:       asWeight(weight),
         fit:          asFit(fit),
-        accentColor:  accentColor && colorFamilies.includes(accentColor) ? accentColor : undefined,
+        accentColor:  accentColor && (PICKER_COLOURS as readonly string[]).includes(accentColor) ? accentColor : undefined,
         metalTone:    (metalTone === 'gold' || metalTone === 'silver' || metalTone === 'rose-gold' || metalTone === 'mixed' || metalTone === 'none') ? metalTone : undefined,
         neckline:     asNeckline(neckline),
         sleeveLength: asSleeve(sleeveLength),

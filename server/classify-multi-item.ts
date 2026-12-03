@@ -83,8 +83,9 @@ Rules:
 - subType must match its category exactly: ${JSON.stringify(VALID_SUBTYPES_BY_CATEGORY)}.
 - displayName is a concise title-case garment name.
 - colorFamily and optional accentColor are exactly one of: ${JSON.stringify(CLASSIFIER_COLOURS)}.
-- Colour distinctions: purple is deeper than lavender; teal is distinct from blue and green; mint is pale green; mustard is earthy yellow; gold and silver have a metallic sheen unlike yellow and grey; khaki is distinct from beige and olive; maroon is darker and browner than burgundy.
+- Colour distinctions: ivory is a warm off-white distinct from cream; stone is a muted grey-beige neutral; tan is a warm medium brown distinct from beige and camel; wine is a deep red distinct from burgundy and maroon; emerald is a saturated green; royal blue is a vivid blue distinct from navy. Purple is deeper than lavender; teal is distinct from blue and green; mint is pale green; mustard is earthy yellow; gold and silver have a metallic sheen unlike yellow and grey; khaki is distinct from beige and olive; maroon is darker and browner than burgundy.
 - Optional fabric: ${fabricPromptChoices}.
+- For shoes and bags, include fabric only when the material is visually supported. Do not infer culturally specific textiles from a plain garment, wearer, setting, or Nigerian styling context.
 - Optional pattern: ${promptChoices(PATTERNS)}.
 - Optional patternScale: ${promptChoices(PATTERN_SCALES)}.
 - Optional fit: ${promptChoices(FITS)}.
@@ -95,6 +96,7 @@ Rules:
 - dominantRgb is the representative [R,G,B], each integer 0-255, matching colorFamily.
 - modelConfidence is a decimal from 0 to 1.
 - Ankara/African wax print uses pattern "wax-print"; classify gele/head tie as jewelry/gele.
+- Cardigan, hoodie and sports-hoodie are outerwear layers, not tops. Classify abaya as a dress and ichafu as jewelry. The canonical subtype is "pea-coat"; accept "peacoat" only as an input alias.
 - Classify a clearly identifiable shoulder/neck stole as jewelry/stole and set wearPosition "shoulder-neck" on that member; refuse a loose/decorative Kente textile instead of making it a member. Never map Kente to wax-print or infer cotton/silk solely from its motif. Keep waist sashes, neck scarves, lower-body wrappers and gele/headwrap distinct.
 No markdown, code fences, commentary, URLs, tokens, image bytes, or provider metadata.`;
 

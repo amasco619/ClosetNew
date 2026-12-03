@@ -88,7 +88,7 @@ Content-Type: application/json
 | `sleeveLength` | string or omitted | Sleeve length: `sleeveless`, `short`, `three-quarter`, `long`. Field is omitted when not applicable (e.g. bottoms, bags). |
 | `rise` | string or omitted | Waistband rise for bottoms: `low`, `mid`, `high`. Field is omitted for all non-bottom categories. |
 | `warmthBand` | string or omitted | Thermal weight band from Gemini: `cold`, `cool`, `mild`, `warm`, `hot`. Field is omitted when not applicable. |
-| `fabric` | string or omitted | Primary fabric: `chiffon`, `silk`, `satin`, `linen`, `lace`, `cotton`, `jersey`, `synthetic`, `knit`, `denim`, `tweed`, `wool`, `cashmere`, `suede`, `leather`, `velvet`, `corduroy`, `george`, `swiss voile`, `aso-oke`, `akwete`, `hollandais`, `cord lace`, `french lace`, `beaded lace`, `ankara/wax print`, `adire`, `brocade`, `sequin`, `crepe`, `wool blend`, `polyester blend`. Field is omitted when not detected. |
+| `fabric` | string or omitted | Primary fabric: `chiffon`, `silk`, `satin`, `linen`, `lace`, `cotton`, `jersey`, `synthetic`, `knit`, `denim`, `tweed`, `wool`, `cashmere`, `suede`, `leather`, `velvet`, `corduroy`, `george`, `swiss voile`, `aso-oke`, `akwete`, `hollandais`, `cord lace`, `french lace`, `beaded lace`, `ankara/wax print`, `adire`, `brocade`, `sequin`, `crepe`, `wool blend`, `polyester blend`, `viscose`, `canvas`. Field is omitted when not detected. Shoes and bags may carry a visually supported fabric value; the manual controls are deferred to R-55. |
 | `weight` | string or omitted | Derived thermal weight from fabric: `light` (silk / satin / linen / chiffon), `heavy` (wool / cashmere / leather / velvet / tweed / suede), `mid` (all other fabrics). Field is omitted when `fabric` is absent. |
 | `dominantHsl` | object or undefined | Perceptual HSL values `{ h, s, l }` derived from the representative RGB Gemini reported. Used by the outfit scoring engine for colour harmony. Omitted when no RGB is available. |
 | `dominantLab` | object or undefined | Perceptual CIE Lab values `{ L, a, b }` derived from the same representative RGB. Used by the outfit scoring engine. Omitted when no RGB is available. |
@@ -99,17 +99,17 @@ Content-Type: application/json
 
 | Category | Subtypes |
 |---|---|
-| `top` | `t-shirt`, `long-sleeve`, `polo-shirt`, `henley`, `rugby-shirt`, `tank-top`, `crop-top`, `shirt`, `button-down`, `blouse`, `sweater`, `cardigan`, `turtleneck`, `knit-top`, `camisole`, `hoodie`, `sweatshirt`, `sports-bra`, `sports-hoodie`, `rashguard`, `sequin-top`, `linen-set` |
+| `top` | `t-shirt`, `long-sleeve`, `polo-shirt`, `henley`, `rugby-shirt`, `tank-top`, `crop-top`, `shirt`, `button-down`, `blouse`, `sweater`, `turtleneck`, `knit-top`, `camisole`, `sweatshirt`, `sports-bra`, `rashguard`, `sequin-top`, `linen-set`, `buba`, `fitted-top`, `graphic-tee` |
 | `bottom` | `jeans`, `trousers`, `chinos`, `wide-leg`, `joggers`, `shorts`, `leggings`, `mini-skirt`, `midi-skirt`, `maxi-skirt`, `pencil-skirt` |
-| `dress` | `midi-dress`, `maxi-dress`, `mini-dress`, `wrap-dress`, `shirt-dress`, `cocktail-dress`, `knit-dress`, `bodycon-dress`, `slip-dress`, `gown`, `sundress`, `resort-dress`, `cover-up`, `kaftan` |
-| `outerwear` | `blazer`, `coat`, `peacoat`, `trench`, `jacket`, `hoodie`, `bomber-jacket`, `leather-jacket`, `puffer`, `raincoat`, `vest`, `denim-jacket`, `windbreaker` |
-| `shoes` | `sneakers`, `training-shoes`, `heels`, `pumps`, `stilettos`, `strappy-heels`, `block-heels`, `flats`, `boots`, `ankle-boots`, `sandals`, `espadrilles`, `loafers`, `mules` |
+| `dress` | `midi-dress`, `maxi-dress`, `mini-dress`, `wrap-dress`, `shirt-dress`, `cocktail-dress`, `knit-dress`, `bodycon-dress`, `slip-dress`, `gown`, `sundress`, `resort-dress`, `cover-up`, `kaftan`, `aso-ebi`, `iro-and-buba`, `boubou`, `abaya`, `sheath-dress` |
+| `outerwear` | `blazer`, `coat`, `pea-coat`, `trench`, `jacket`, `cardigan`, `hoodie`, `sports-hoodie`, `bomber-jacket`, `leather-jacket`, `puffer`, `raincoat`, `vest`, `denim-jacket`, `windbreaker`, `varsity-jacket` |
+| `shoes` | `sneakers`, `training-shoes`, `heels`, `pumps`, `stilettos`, `strappy-heels`, `block-heels`, `flats`, `boots`, `ankle-boots`, `sandals`, `espadrilles`, `loafers`, `mules`, `kitten-heels`, `slingbacks` |
 | `bag` | `tote`, `crossbody`, `clutch`, `backpack`, `shoulder-bag`, `mini-bag`, `gym-bag`, `wicker-bag`, `evening-bag`, `beach-bag` |
-| `jewelry` | `necklace`, `earrings`, `bracelet`, `ring`, `watch`, `brooch`, `statement-earrings`, `sunglasses`, `sunhat` |
+| `jewelry` | `necklace`, `earrings`, `bracelet`, `ring`, `watch`, `brooch`, `statement-earrings`, `sunglasses`, `sunhat`, `gele`, `headwrap`, `head-scarf`, `structured-headpiece`, `stole`, `ichafu` |
 
 #### Supported colour families
 
-`black`, `white`, `grey`, `cream`, `beige`, `camel`, `brown`, `red`, `burgundy`, `coral`, `orange`, `yellow`, `olive`, `green`, `blue`, `navy`, `lavender`, `pink`
+`black`, `white`, `grey`, `ivory`, `cream`, `stone`, `beige`, `tan`, `camel`, `brown`, `red`, `burgundy`, `coral`, `orange`, `yellow`, `olive`, `green`, `blue`, `navy`, `lavender`, `pink`, `purple`, `teal`, `mint`, `mustard`, `gold`, `silver`, `khaki`, `maroon`, `wine`, `emerald`, `royal blue`
 
 ### Content Guardrails
 
