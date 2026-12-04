@@ -153,17 +153,17 @@ async function main() {
   const welcome = readFileSync('app/welcome.tsx', 'utf8')
   assert.match(
     startup,
-    /if \(isAuthenticated\) \{[\s\S]*?fadeOutThenNavigate\('\/\(tabs\)'\);[\s\S]*?\}\s*if \(profile\.isGuest\) \{/,
+    /if \(isAuthenticated\) \{[\s\S]*?navigateTo\('\/\(tabs\)'\);[\s\S]*?\}\s*if \(profile\.isGuest\) \{/,
     'startup only opens the private tab stack for an authenticated session',
   )
   assert.match(
     startup,
-    /if \(profile\.isGuest\) \{[\s\S]*?\}\s*fadeOutThenNavigate\('\/welcome'\);/,
+    /if \(profile\.isGuest\) \{[\s\S]*?\}\s*navigateTo\('\/welcome'\);/,
     'a signed-out non-guest restart opens the welcome/auth entry instead of Profile',
   )
   assert.match(
     welcome,
-    /const handleSignIn = \(\) => \{\s*router\.replace\('\/sign-in'\);\s*\};/,
+    /const handleSignIn = \(\) => \{\s*logArrival\('router-replace', \{ source: 'welcome', target: '\/sign-in' \}\);\s*router\.replace\('\/sign-in'\);\s*\};/,
     'the signed-out startup screen provides a direct path to Sign In',
   )
 

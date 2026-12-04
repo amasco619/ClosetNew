@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import Colors from '@/constants/colors';
 import { Skeleton } from '@/components/Skeleton';
 import { rs } from '@/lib/responsive';
@@ -17,19 +17,20 @@ type HomeStatsProps = {
   onCardLayout?: (stat: HomeStat, height: number) => void;
 };
 
-const STAT_CARDS: Array<{
+const STAT_CARDS: {
   key: HomeStat;
   label: string;
   value: (props: HomeStatsProps) => number;
-}> = [
+}[] = [
   { key: 'items', label: 'Items', value: props => props.itemCount },
   { key: 'ready-outfits', label: 'Ready Outfits', value: props => props.readyOutfits },
   { key: 'outfit-ideas', label: 'Outfit Ideas', value: props => props.outfitIdeas },
 ];
 
 export function HomeStats(props: HomeStatsProps) {
+  const reduceMotion = useReducedMotion();
   return (
-    <Animated.View entering={FadeIn.delay(120).duration(280)} style={styles.statsRow}>
+    <Animated.View style={styles.statsRow}>
       {STAT_CARDS.map(card => (
         <Pressable
           key={card.key}
@@ -39,9 +40,9 @@ export function HomeStats(props: HomeStatsProps) {
           onLayout={event => props.onCardLayout?.(card.key, event.nativeEvent.layout.height)}
         >
           <View style={styles.numberSlot}>
-            {props.wardrobeDataComplete && (
+            {props.wardrobeDataComplete && !props.showSkeletons && (
               <Animated.Text
-                entering={FadeIn.duration(150)}
+                entering={reduceMotion ? undefined : FadeIn.duration(150)}
                 testID={`home-stat-value-${card.key}`}
                 style={styles.statNumber}
               >

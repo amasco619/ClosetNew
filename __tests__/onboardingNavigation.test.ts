@@ -16,9 +16,13 @@ const mocks = {
   sharedValues: [] as Array<{ value: number }>,
   layouts: [] as Array<{ testID?: string; height: number }>,
   reduceMotion: false,
+  freshArrival: false,
+  arrivalSeen: false,
+  deferredArrival: null as string | null,
   backCalls: 0,
   app: {
     isAuthenticated: false,
+    authenticatedUserId: null as string | null,
     profile: {
       name: '',
       bodyType: null,
@@ -58,6 +62,18 @@ globalThis.requestAnimationFrame = callback => {
 };
 
 const modules: Record<string, string> = {
+  '@/lib/arrivalCeremony': `
+    const m=globalThis.__onboardingNavigationMocks;
+    export const logArrival=()=>{};
+    export const hasPendingFreshSignIn=()=>m.freshArrival;
+    export const consumeFreshSignIn=()=>{m.freshArrival=false};
+    export const arrivalSeenKey=id=>'arrival-ceremony-seen:'+id;
+    export const isArrivalCeremonyDue=({userId,isGuest,freshSignIn,alreadySeen})=>Boolean(userId&&!isGuest&&freshSignIn&&!alreadySeen);
+    export const deferArrivalDestination=path=>{m.deferredArrival=path};
+  `,
+  '@react-native-async-storage/async-storage': `
+    export default {getItem:async()=>globalThis.__onboardingNavigationMocks.arrivalSeen?'1':null};
+  `,
   'react-native': `
     import React from 'react'
     const host = name => ({ children, ...props }) => React.createElement(name, {
@@ -237,6 +253,10 @@ function reset(params: typeof mocks.params = {}) {
   mocks.sharedValues = [];
   mocks.layouts = [];
   mocks.reduceMotion = false;
+  mocks.freshArrival = false;
+  mocks.arrivalSeen = false;
+  mocks.deferredArrival = null;
+  mocks.app.authenticatedUserId = null;
   mocks.backCalls = 0;
   mocks.savedProfile = null;
   mocks.app.updateProfile = updates => {
@@ -642,6 +662,28 @@ async function testFirstPieceRouting(Onboarding: React.ComponentType) {
     await flushAnimationFrames();
     assert.deepEqual(mocks.events, ['save', 'replace:/(tabs)', 'push:/add-item']);
     assert.deepEqual(mocks.routes, ['/(tabs)', '/add-item']);
+    await unmount(tree);
+  }
+  for (const seen of [false, true]) {
+    reset();
+    mocks.app.authenticatedUserId = 'new-account';
+    mocks.freshArrival = true;
+    mocks.arrivalSeen = seen;
+    Object.assign(mocks.app.profile, {
+      name: 'Ava', bodyType: 'pear', eyeColor: 'blue', skinTone: 'light',
+      undertone: 'cool', styleGoalPrimary: 'romantic', onboardingProgressStep: 8,
+    });
+    const tree = await mount(Onboarding);
+    await React.act(async () => continueButton(tree).props.onPress());
+    assert.deepEqual(mocks.events, ['save', 'replace:/(tabs)']);
+    await flushAnimationFrames();
+    if (seen) {
+      assert.deepEqual(mocks.events, ['save', 'replace:/(tabs)', 'push:/add-item']);
+      assert.equal(mocks.deferredArrival, null, 'already seen retains the U-4 hand-off');
+    } else {
+      assert.deepEqual(mocks.events, ['save', 'replace:/(tabs)'], 'no premature push during the ceremony');
+      assert.equal(mocks.deferredArrival, '/add-item', 'the root onDone owns the deferred push');
+    }
     await unmount(tree);
   }
 }

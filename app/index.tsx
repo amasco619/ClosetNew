@@ -1,12 +1,6 @@
 import { useEffect } from 'react';
 import { router } from 'expo-router';
-import { View, StyleSheet } from 'react-native';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  Easing,
-} from 'react-native-reanimated';
+import { View, StyleSheet, Text } from 'react-native';
 import { useApp } from '@/contexts/AppContext';
 import Colors from '@/constants/colors';
 import * as Linking from 'expo-linking';
@@ -17,15 +11,10 @@ import { reportError } from '@/shared/observability';
 
 import { hasRequiredOnboardingFields } from '../shared/profile-personalization';
 import { UI_TOKENS } from '@/constants/uiTokens';
-import { logArrival } from '@/lib/arrivalCeremony';
+import { hideArrivalSplash, logArrival } from '@/lib/arrivalCeremony';
 
 export default function IndexScreen() {
   const { profile, appReady, isLoading, startupError, retryInitialization, isAuthenticated } = useApp();
-
-  const containerOpacity = useSharedValue(0);
-  const wordmarkOpacity = useSharedValue(0);
-  const accentScaleX = useSharedValue(0);
-  const taglineOpacity = useSharedValue(0);
 
   useEffect(() => {
     logArrival('app-index-render', { backgroundColor: UI_TOKENS.color.ivory });
@@ -35,14 +24,6 @@ export default function IndexScreen() {
     logArrival('app-ready-state', { appReady, isLoading });
     if (!isLoading) logArrival('is-loading-false', { appReady });
   }, [appReady, isLoading]);
-
-  useEffect(() => {
-    containerOpacity.value = withTiming(1, { duration: 200, easing: Easing.out(Easing.ease) });
-    wordmarkOpacity.value = withTiming(1, { duration: 280, easing: Easing.out(Easing.ease) });
-    accentScaleX.value = withTiming(1, { duration: 320, easing: Easing.out(Easing.cubic) });
-
-    taglineOpacity.value = withTiming(1, { duration: 400, easing: Easing.out(Easing.ease) });
-  }, [containerOpacity, wordmarkOpacity, accentScaleX, taglineOpacity]);
 
   const url = Linking.useLinkingURL();
   useEffect(() => {
@@ -84,29 +65,13 @@ export default function IndexScreen() {
     navigateTo('/welcome');
   }, [appReady, startupError, isAuthenticated, profile]);
 
-  const containerStyle = useAnimatedStyle(() => ({
-    opacity: containerOpacity.value,
-  }));
-
-  const wordmarkStyle = useAnimatedStyle(() => ({
-    opacity: wordmarkOpacity.value,
-  }));
-
-  const accentStyle = useAnimatedStyle(() => ({
-    width: accentScaleX.value * 32,
-  }));
-
-  const taglineStyle = useAnimatedStyle(() => ({
-    opacity: taglineOpacity.value,
-  }));
-
   if (startupError) {
     logArrival('full-screen-view-background', {
       route: 'app-index-startup-error',
       backgroundColor: UI_TOKENS.color.ivory,
     });
     return (
-      <View style={styles.container}>
+      <View style={styles.container} onLayout={() => hideArrivalSplash('startup-error-drawn')}>
         <AmodkaErrorState type="network" onRetry={retryInitialization} />
       </View>
     );
@@ -121,15 +86,15 @@ export default function IndexScreen() {
       accessibilityLiveRegion={!appReady ? 'polite' : undefined}
       aria-live={!appReady ? 'polite' : undefined}
     >
-      <Animated.View style={[styles.content, containerStyle]}>
-        <Animated.Text style={[styles.wordmark, wordmarkStyle]}>
+      <View style={styles.content}>
+        <Text style={styles.wordmark}>
           Amodka
-        </Animated.Text>
-        <Animated.View style={[styles.accent, accentStyle]} />
-        <Animated.Text style={[styles.tagline, taglineStyle]}>
+        </Text>
+        <View style={styles.accent} />
+        <Text style={styles.tagline}>
           Your quiet-luxury stylist in your pocket
-        </Animated.Text>
-      </Animated.View>
+        </Text>
+      </View>
     </View>
   );
 }
@@ -151,6 +116,7 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
   accent: {
+    width: 32,
     height: 1.5,
     backgroundColor: Colors.secondary,
     marginTop: 10,

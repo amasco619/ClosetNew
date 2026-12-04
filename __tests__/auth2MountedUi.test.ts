@@ -19,6 +19,8 @@ const mocks = {
   signInCalls: 0,
   resetCalls: 0,
   resetError: null as Error | null,
+  reducedMotion: false,
+  hangerSequences: 0,
   platformOS: 'web',
   windowWidth: 390,
   windowHeight: 844,
@@ -129,8 +131,12 @@ const modules: Record<string, string> = {
     export const FadeInUp = { delay: () => ({ duration: () => null }) }
     export const useSharedValue = value => ({ value })
     export const useAnimatedStyle = callback => callback()
-    export const useReducedMotion = () => false
+    export const useReducedMotion = () => globalThis.__auth2MountedMocks.reducedMotion
     export const withRepeat = value => value
+    export const withSequence = (...values) => {
+      globalThis.__auth2MountedMocks.hangerSequences++
+      return values.at(-1)
+    }
     export const withTiming = (value, _config, callback) => {
       if (callback) callback(true)
       return value
@@ -332,6 +338,8 @@ function reset(params: typeof mocks.params = {}) {
   mocks.signInCalls = 0
   mocks.resetCalls = 0
   mocks.resetError = null
+  mocks.reducedMotion = false
+  mocks.hangerSequences = 0
   mocks.platformOS = 'web'
   mocks.windowWidth = 390
   mocks.windowHeight = 844
@@ -554,8 +562,9 @@ async function main() {
     await unmount(tree)
   }
 
-  for (const outcome of ['failure', 'success']) {
+  for (const outcome of ['failure', 'success', 'reduced-success']) {
     reset({ code: 'valid-recovery-code' })
+    mocks.reducedMotion = outcome === 'reduced-success'
     const tree = await mount(UpdatePassword)
     const [password, confirmation] = tree.root.findAllByType('TextInput')
     await React.act(async () => {
@@ -577,9 +586,13 @@ async function main() {
       assert.ok(hasText(tree, 'Password could not be updated. Please try again.'))
       assert.ok(hasText(tree, 'Set a new password'))
       assert.deepEqual(mocks.routes, [])
+      assert.equal(tree.root.findAllByType('View').filter(node => node.props.testID === 'password-updated-hanger').length, 0)
     } else {
       await React.act(async () => pending.resolve())
       assert.ok(hasText(tree, 'Password updated'))
+      assert.equal(tree.root.findAllByType('View').filter(node => node.props.testID === 'password-updated-hanger').length, 1,
+        'the hanger is rendered only in the successful state')
+      assert.equal(mocks.hangerSequences, mocks.reducedMotion ? 0 : 1, 'reduced motion keeps the success hanger static')
       await React.act(async () => button(tree, 'Go to my wardrobe').props.onPress())
       assert.deepEqual(mocks.routes, ['/(tabs)'])
     }

@@ -11,7 +11,7 @@ import { countRecommendedOutfits } from '@/constants/wardrobeBlueprint';
 import { defaultTempUnit, formatTemp, formatTempValue } from '@/constants/weather';
 import { EMAIL_CONFIRMED_KEY } from '@/lib/auth';
 import Colors from '@/constants/colors';
-import Animated, { FadeInDown, FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeInUp, FadeOutUp, useReducedMotion } from 'react-native-reanimated';
 import { rs } from '../../lib/responsive';
 import { WardrobeGapCard } from '@/components/WardrobeGapCard';
 import { diagnoseWeatherGap } from '@/lib/wardrobeGapDiagnosis';
@@ -21,6 +21,7 @@ import { HomeGreeting } from '@/components/HomeGreeting';
 import { HomeStats } from '@/components/HomeStats';
 import { Skeleton, useDelayedSkeleton } from '@/components/Skeleton';
 import { hideArrivalSplash, logArrival, notifyHomeFirstPaint } from '@/lib/arrivalCeremony';
+import { UI_TOKENS } from '@/constants/uiTokens';
 
 const styleGoalLabels: Record<string, string> = {
   youthful: 'Youthful', elevated: 'Elevated', minimal: 'Minimal',
@@ -52,6 +53,8 @@ const LIFESTYLE_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+  const homePaintFrames = useRef<number[]>([]);
   const {
     profile, authenticatedUserId, wardrobeItems, activeWardrobeItems, wardrobeTotalCount, wardrobeHasMore, loadAllWardrobeItems, outfitSets, isPremium, canAddItem,
     appReady, isLoading,
@@ -122,18 +125,10 @@ export default function HomeScreen() {
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
   useEffect(() => {
-    logArrival('home-mount', { accountKey: arrivalHomeKey, backgroundColor: Colors.background });
-    let secondFrame = 0;
-    const firstFrame = requestAnimationFrame(() => {
-      secondFrame = requestAnimationFrame(() => {
-        logArrival('home-first-paint', { accountKey: arrivalHomeKey });
-        notifyHomeFirstPaint(arrivalHomeKey);
-        hideArrivalSplash('home-first-paint');
-      });
-    });
+    logArrival('home-mount', { accountKey: arrivalHomeKey, backgroundColor: UI_TOKENS.color.ivory });
     return () => {
-      cancelAnimationFrame(firstFrame);
-      if (secondFrame) cancelAnimationFrame(secondFrame);
+      homePaintFrames.current.forEach(cancelAnimationFrame);
+      homePaintFrames.current = [];
     };
   }, [arrivalHomeKey]);
 
@@ -204,7 +199,7 @@ export default function HomeScreen() {
 
   const [showEmailConfirmed, setShowEmailConfirmed] = useState(false);
   const emailConfirmedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const homeLayoutLogged = useRef(false);
+  const homeLayoutLogged = useRef<string | null>(null);
   useEffect(() => {
     AsyncStorage.getItem(EMAIL_CONFIRMED_KEY).then((val) => {
       if (val === '1') {
@@ -222,13 +217,20 @@ export default function HomeScreen() {
     <View
       style={[styles.container, { paddingTop: insets.top + webTopInset }]}
       onLayout={event => {
-        if (homeLayoutLogged.current) return;
-        homeLayoutLogged.current = true;
+        if (homeLayoutLogged.current === arrivalHomeKey) return;
+        homeLayoutLogged.current = arrivalHomeKey;
         logArrival('home-layout', {
           accountKey: arrivalHomeKey,
           width: event.nativeEvent.layout.width,
           height: event.nativeEvent.layout.height,
         });
+        homePaintFrames.current.push(requestAnimationFrame(() => {
+          homePaintFrames.current.push(requestAnimationFrame(() => {
+            logArrival('home-first-paint', { accountKey: arrivalHomeKey });
+            notifyHomeFirstPaint(arrivalHomeKey);
+            hideArrivalSplash('home-first-paint');
+          }));
+        }));
       }}
     >
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -244,7 +246,7 @@ export default function HomeScreen() {
             Loading your wardrobe
           </Text>
         )}
-        <Animated.View entering={FadeInDown.delay(60).duration(280)} style={styles.header}>
+        <Animated.View style={styles.header}>
           <HomeGreeting name={profile.name} />
           {isPremium && (
             <View style={styles.premiumBadge}>
@@ -267,8 +269,8 @@ export default function HomeScreen() {
 
         {showEmailConfirmed && (
           <Animated.View
-            entering={FadeInUp.duration(280)}
-            exiting={FadeOutUp.duration(200)}
+            entering={reduceMotion ? undefined : FadeInUp.duration(280)}
+            exiting={reduceMotion ? undefined : FadeOutUp.duration(200)}
             style={styles.confirmedBanner}
           >
             <Ionicons name="checkmark-circle" size={16} color={Colors.sage} />
@@ -297,7 +299,7 @@ export default function HomeScreen() {
         )}
 
         {orphanedItems.length > 0 && (
-          <Animated.View entering={FadeInDown.delay(100).duration(280)} style={styles.orphanCard}>
+          <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(100).duration(280)} style={styles.orphanCard}>
             <View style={styles.orphanHeader}>
               <Ionicons name="warning-outline" size={15} color={Colors.blush} />
               <Text style={styles.orphanTitle}>
@@ -430,7 +432,7 @@ export default function HomeScreen() {
           );
           if (!condition) return null;
           return (
-            <Animated.View entering={FadeInDown.delay(165).duration(280)}>
+            <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(150)}>
               <WardrobeGapCard condition={condition} wardrobeSize={activeWardrobeItems.length} />
             </Animated.View>
           );
@@ -455,7 +457,7 @@ export default function HomeScreen() {
         )}
 
         {showWardrobeSections && todaysPick && (
-          <Animated.View entering={FadeInDown.delay(180).duration(280)} style={styles.pickCard}>
+          <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(150)} style={styles.pickCard}>
             <View style={styles.pickHeader}>
               <Ionicons name="sparkles" size={16} color={Colors.secondary} />
               <Text style={styles.pickTitle}>{"Today's Pick"}</Text>
@@ -534,7 +536,7 @@ export default function HomeScreen() {
         )}
 
         {showWardrobeSections && readyOutfits > 0 && (
-          <Animated.View entering={FadeInDown.delay(210).duration(280)} style={styles.learningStrip}>
+          <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(150)} style={styles.learningStrip}>
             <Ionicons
               name={affinityActive ? 'sparkles' : 'time-outline'}
               size={13}
@@ -551,7 +553,7 @@ export default function HomeScreen() {
         )}
 
         {profile.styleGoalPrimary && (
-          <Animated.View entering={FadeInDown.delay(220).duration(280)} style={styles.styleCard}>
+          <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(220).duration(280)} style={styles.styleCard}>
             <View style={styles.styleCardHeader}>
               <MaterialCommunityIcons name="hanger" size={20} color={Colors.secondary} />
               <Text style={styles.styleCardTitle}>Your Style</Text>
@@ -564,7 +566,7 @@ export default function HomeScreen() {
         )}
 
         {todaysWear.length > 0 && (
-          <Animated.View entering={FadeInDown.delay(250).duration(280)} style={styles.todayCard}>
+          <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(250).duration(280)} style={styles.todayCard}>
             <View style={styles.todayCardHeader}>
               <Ionicons name="calendar" size={18} color={Colors.secondary} />
               <Text style={styles.todayCardTitle}>{"Today's Looks"}</Text>
@@ -584,7 +586,7 @@ export default function HomeScreen() {
           </Animated.View>
         )}
 
-        <Animated.View entering={FadeInDown.delay(290).duration(280)}>
+        <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(290).duration(280)}>
           <Text style={styles.sectionTitle}>Quick Actions</Text>
           <View style={styles.actionsRow}>
             <Pressable
@@ -634,7 +636,7 @@ export default function HomeScreen() {
         )}
 
         {showWardrobeSections && Object.values(starterRecommendations).some(Boolean) && (
-          <Animated.View entering={FadeInDown.delay(340).duration(280)}>
+          <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(150)}>
             <Text style={styles.sectionTitle}>Starter Recommendations</Text>
             <Text style={styles.recSubtitle}>
               {profile.styleGoalPrimary
@@ -663,8 +665,8 @@ export default function HomeScreen() {
           </Animated.View>
         )}
 
-        {showWardrobeSections && lifestyleSlotGroups.map((group, gi) => (
-          <Animated.View key={group.lifestyle} entering={FadeInDown.delay(360 + gi * 40).duration(280)}>
+        {showWardrobeSections && lifestyleSlotGroups.map(group => (
+          <Animated.View key={group.lifestyle} entering={reduceMotion ? undefined : FadeIn.duration(150)}>
             <View style={styles.lifestyleGroupHeader}>
               <Ionicons
                 name={LIFESTYLE_ICON[group.lifestyle]}
@@ -702,7 +704,7 @@ export default function HomeScreen() {
         ))}
 
         {showWardrobeSections && activeWardrobeItems.length > 0 && (
-          <Animated.View entering={FadeInDown.delay(380).duration(280)}>
+          <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(150)}>
             <Text style={styles.sectionTitle}>Wardrobe Breakdown</Text>
             <View style={styles.breakdownCard}>
               {Object.entries(categoryCounts).sort((a, b) => b[1] - a[1]).map(([cat, count]) => (
@@ -723,7 +725,7 @@ export default function HomeScreen() {
           </Animated.View>
         )}
 
-        <Animated.View entering={FadeInDown.delay(420).duration(280)}>
+        <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(420).duration(280)}>
           <Text style={styles.sectionTitle}>Style Tips</Text>
           {quickTips.map((tip, i) => (
             <View key={i} style={styles.tipCard}>
@@ -746,7 +748,7 @@ export default function HomeScreen() {
           style={styles.promptOverlay}
           onPress={() => { setShowAccountPrompt(false); setPromptDismissed(true); }}
         >
-          <Animated.View entering={FadeInUp.duration(280)} style={styles.promptSheet}>
+          <Animated.View entering={reduceMotion ? undefined : FadeInUp.duration(280)} style={styles.promptSheet}>
             <View style={styles.promptDrag} />
             <Text style={styles.promptTitle}>Save your wardrobe</Text>
             <Text style={styles.promptBody}>
@@ -772,7 +774,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1, backgroundColor: UI_TOKENS.color.ivory },
   scrollContent: { paddingHorizontal: 20 },
 
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 20 },
@@ -829,7 +831,7 @@ const styles = StyleSheet.create({
 
   screenReaderOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden' },
   starterSkeletonSection: { marginBottom: 24 },
-  starterSkeletonRow: { flexDirection: 'row', gap: 12 },
+  starterSkeletonRow: { flexDirection: 'row', gap: 12, overflow: 'hidden' },
   wardrobeLoadNotice: {
     marginBottom: 16, padding: 16, backgroundColor: Colors.white, borderRadius: 16,
     borderWidth: 1, borderColor: Colors.border,

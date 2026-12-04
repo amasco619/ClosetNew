@@ -43,7 +43,7 @@ assert.match(
 );
 assert.match(
   layout,
-  /if \(!authSessionEnded\) return;[\s\S]*?dismissAllIfPossible\(router\);\s*router\.replace\("\/sign-in"\);/,
+  /if \(!authSessionEnded\) return;[\s\S]*?dismissAllIfPossible\(router\);\s*logArrival\('router-replace', \{ source: 'expired-auth-session', target: '\/sign-in' \}\);\s*router\.replace\("\/sign-in"\);/,
   'an ended auth session resets navigation to sign-in',
 );
 const navigationDismissSites = [

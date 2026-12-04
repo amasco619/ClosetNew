@@ -19,6 +19,7 @@ import { rs } from '../lib/responsive';
 import { ONBOARDING_STEP_COUNT, onboardingResumeStep, onboardingStyleGoal } from '../shared/profile-personalization';
 import {
   arrivalSeenKey,
+  consumeFreshSignIn,
   deferArrivalDestination,
   hasPendingFreshSignIn,
   isArrivalCeremonyDue,
@@ -336,26 +337,34 @@ export default function OnboardingScreen() {
       saveProgress(step + 1);
       setStep(step + 1);
     } else {
+      const tappedAt = Date.now();
       let arrivalDue = false;
       if (
         authenticatedUserId &&
         !profile.isGuest &&
         hasPendingFreshSignIn(authenticatedUserId)
       ) {
+        let readDeadline: ReturnType<typeof setTimeout> | undefined;
         try {
-          const alreadySeen = (await AsyncStorage.getItem(arrivalSeenKey(authenticatedUserId))) === '1';
-          arrivalDue = isArrivalCeremonyDue({
+          const seen = await Promise.race([
+            AsyncStorage.getItem(arrivalSeenKey(authenticatedUserId)),
+            new Promise<undefined>(resolve => { readDeadline = setTimeout(() => resolve(undefined), 150); }),
+          ]);
+          arrivalDue = seen !== undefined && isArrivalCeremonyDue({
             userId: authenticatedUserId,
             isGuest: false,
             freshSignIn: true,
-            alreadySeen,
+            alreadySeen: seen === '1',
           });
         } catch (error) {
           logArrival('doors-storage-error', { source: 'onboarding', message: String(error) });
+        } finally {
+          clearTimeout(readDeadline);
         }
+        if (!arrivalDue) consumeFreshSignIn(authenticatedUserId);
       }
       saveProgress(step, true);
-      if (arrivalDue) deferArrivalDestination('/add-item');
+      if (arrivalDue) deferArrivalDestination('/add-item', authenticatedUserId!, tappedAt);
       logArrival('router-replace', { source: 'onboarding-complete', target: '/(tabs)' });
       router.replace('/(tabs)');
       if (arrivalDue) return;

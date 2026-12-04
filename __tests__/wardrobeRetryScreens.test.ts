@@ -89,9 +89,15 @@ const model = {
   }),
 };
 
-Object.assign(globalThis, { __wardrobeRetryUi: model, IS_REACT_ACT_ENVIRONMENT: true });
+Object.assign(globalThis, {
+  __wardrobeRetryUi: model, IS_REACT_ACT_ENVIRONMENT: true,
+  cancelAnimationFrame: () => {},
+});
 
 const hostMocks: Record<string, string> = {
+  '@/lib/arrivalCeremony': `export const logArrival=()=>{},hideArrivalSplash=()=>{},notifyHomeFirstPaint=()=>{};`,
+  '@/components/HomeStats': `export const HomeStats=()=>null;`,
+  '@/components/Skeleton': `export const Skeleton=()=>null,useDelayedSkeleton=()=>false;`,
   '@/components/AppButton': appButtonBoundary,
   '../../hooks/useCheckLookReview': `const noop=()=>{};export const useCheckLookReview=()=>({checking:false,result:null,error:null,run:async()=>{},clear:noop,cancel:noop});`,
   '../../lib/checkLookClient': `export class CheckLookClientError extends Error {}`,

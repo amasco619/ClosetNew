@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Animated, {
   cancelAnimation,
@@ -25,27 +25,31 @@ export function ArrivalDoors({ onDone }: ArrivalDoorsProps) {
   const crossFadeOpacity = useSharedValue(1);
   const completed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onDoneRef = useRef(onDone);
+  useLayoutEffect(() => { onDoneRef.current = onDone; }, [onDone]);
 
   const finish = useCallback(() => {
     if (completed.current) return;
     completed.current = true;
     if (timer.current) clearTimeout(timer.current);
     logArrival('doors-finished', { reducedMotion: Boolean(reduceMotion) });
-    onDone();
-  }, [onDone, reduceMotion]);
+    onDoneRef.current();
+  }, [reduceMotion]);
 
   useEffect(() => {
     completed.current = false;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     logArrival('doors-started', { reducedMotion: Boolean(reduceMotion) });
+    const deadline = setTimeout(finish, 1050);
 
     if (reduceMotion) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       crossFadeOpacity.value = withTiming(0, { duration: 200 }, finished => {
         if (finished) runOnJS(finish)();
       });
     } else {
       diamondOpacity.value = withTiming(1, { duration: 250 });
       timer.current = setTimeout(() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         diamondOpacity.value = withTiming(0, { duration: 650 });
         progress.value = withTiming(1, {
           duration: 650,
@@ -57,6 +61,7 @@ export function ArrivalDoors({ onDone }: ArrivalDoorsProps) {
     }
 
     return () => {
+      clearTimeout(deadline);
       if (timer.current) clearTimeout(timer.current);
       cancelAnimation(progress);
       cancelAnimation(diamondOpacity);
@@ -94,7 +99,7 @@ export function ArrivalDoors({ onDone }: ArrivalDoorsProps) {
         <>
           <Animated.View style={[styles.door, styles.leftDoor, leftDoorStyle]} />
           <Animated.View style={[styles.door, styles.rightDoor, rightDoorStyle]} />
-          <View pointerEvents="none" style={styles.seam} />
+          <Animated.View pointerEvents="none" style={[styles.seam, diamondStyle]} />
           <Animated.View pointerEvents="none" style={[styles.diamond, diamondStyle]} />
         </>
       )}

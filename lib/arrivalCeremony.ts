@@ -24,7 +24,7 @@ export function arrivalSeenKey(userId: string): string {
 }
 
 let freshSignInUserId: string | null = null;
-let deferredDestination: string | null = null;
+let deferredDestination: { path: string; owner: string; deadline: number } | null = null;
 let homePaintedKey: string | null = null;
 const homePaintListeners = new Set<(key: string) => void>();
 let splashHideStarted = false;
@@ -50,6 +50,7 @@ export function hideArrivalSplash(reason: string): void {
 export function markFreshSignIn(userId: string): void {
   freshSignInUserId = userId;
   homePaintedKey = null;
+  deferredDestination = null;
 }
 
 export function consumeFreshSignIn(userId: string): boolean {
@@ -62,18 +63,23 @@ export function hasPendingFreshSignIn(userId: string): boolean {
   return freshSignInUserId === userId;
 }
 
-export function deferArrivalDestination(path: string): void {
-  deferredDestination = path;
+export function deferArrivalDestination(path: string, owner: string, startedAt: number): void {
+  deferredDestination = { path, owner, deadline: startedAt + 1200 };
 }
 
-export function takeArrivalDestination(): string | null {
+export function arrivalDeadline(owner: string): number | null {
+  return deferredDestination?.owner === owner ? deferredDestination.deadline : null;
+}
+
+export function takeArrivalDestination(owner: string): string | null {
+  if (deferredDestination?.owner !== owner) return null;
   const destination = deferredDestination;
   deferredDestination = null;
-  return destination;
+  return destination.path;
 }
 
-export function pushDeferredArrivalDestination(push: (path: string) => void): string | null {
-  const destination = takeArrivalDestination();
+export function pushDeferredArrivalDestination(owner: string, push: (path: string) => void): string | null {
+  const destination = takeArrivalDestination(owner);
   if (destination) push(destination);
   return destination;
 }

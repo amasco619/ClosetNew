@@ -253,6 +253,7 @@ test('actual skip → completion → local restart and remote restart satisfy st
   const saveTestProfile = (updates: Partial<UserProfile>) => { completed = mergeProfile({ ...readyGuest, ...updates }); };
   callback(onboardingSource, 'const handleNext =', 'const handleBack =', 'handleNext', {
     step: 9, TOTAL_STEPS: 10, Haptics: haptics, setStep: () => {},
+    authenticatedUserId: null, logArrival: () => {},
     name: readyGuest.name, bodyType: readyGuest.bodyType, faceShape: readyGuest.faceShape,
     eyeColor: readyGuest.eyeColor, skinTone: readyGuest.skinTone, undertone: readyGuest.undertone,
     styleGoalPrimary: null, styleGoalSecondary: null, onboardingStyleGoal,

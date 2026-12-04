@@ -86,21 +86,24 @@ export default function SignInScreen() {
   }, []);
 
   // The first render guards routes reached with an already-restored session.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!isAuthenticated) return;
     logArrival('router-replace', { source: 'sign-in-restored-session', target: '/' });
     router.replace('/');
+    // Existing mount-only restored-session guard; this task only instruments it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
     if (isAuthenticated && intentionalSignIn.current && authActionDone) {
       if (authenticatedUserId && !isGuest) markFreshSignIn(authenticatedUserId);
-      intentionalSignIn.current = false;
       if (router.canDismiss()) router.dismissAll()
       logArrival('router-replace', { source: 'sign-in-success', target: '/' });
       router.replace('/')
     }
-  }, [authenticatedUserId, authActionDone, isAuthenticated, isGuest])
+    // Identity is captured at the existing successful-submit transition;
+    // it must not add a new condition or trigger to auth navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, authActionDone])
 
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => {
