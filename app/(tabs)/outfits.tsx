@@ -44,7 +44,13 @@ import { loadCheckLookMembershipsOnOpen } from '../../lib/checkLookMembership';
 import { guardCheckLook } from '../../lib/checkLookGuard';
 import type { CheckLookRequest } from '../../lib/checkLookGuard';
 import { CheckMyLookSheet } from '@/components/CheckMyLookSheet';
+import { CheckMyLookAccountGate } from '@/components/CheckMyLookAccountGate';
 import { lookHeadingFontFamily } from '@/lib/lookHeadingTypography';
+import {
+  AUTH_RETURN_TO_STORAGE_KEY,
+  CHECK_MY_LOOK_RETURN_TO,
+  canUseCheckMyLook,
+} from '@/lib/checkMyLookGate';
 import {
   accessoryDisplayLabel,
   getLookRationale,
@@ -474,6 +480,7 @@ export default function OutfitsScreen() {
   const wardrobeDataComplete = !wardrobeHasMore && wardrobeItems.length >= wardrobeTotalCount;
   const checkLookPremium = isAuthenticated && !!authenticatedUserId && isPremium && !entitlementUnavailable;
   const [checkLookVisible, setCheckLookVisible] = useState(false);
+  const [checkLookGateVisible, setCheckLookGateVisible] = useState(false);
   const [checkLookOwner, setCheckLookOwner] = useState<string | null>(null);
   const [checkLookGroups, setCheckLookGroups] = useState<GarmentGroup[] | undefined>();
   const [checkLookMembershipLoading, setCheckLookMembershipLoading] = useState(false);
@@ -548,6 +555,10 @@ export default function OutfitsScreen() {
 
   const openCheckMyLook = useCallback(() => {
     if (checkLookVisibleRef.current) return;
+    if (!canUseCheckMyLook(isAuthenticated, authenticatedUserId)) {
+      setCheckLookGateVisible(true);
+      return;
+    }
     const requestId = ++checkLookRequest.current;
     const ownerId = authenticatedUserId;
     checkLookOwnerRef.current = ownerId;
@@ -564,7 +575,16 @@ export default function OutfitsScreen() {
       return;
     }
     loadCheckLookMemberships(ownerId, requestId);
-  }, [authenticatedUserId, clearCheckLookResult, loadCheckLookMemberships]);
+  }, [authenticatedUserId, clearCheckLookResult, isAuthenticated, loadCheckLookMemberships]);
+
+  const openCheckLookAuth = useCallback(async (mode: 'sign-in' | 'sign-up') => {
+    setCheckLookGateVisible(false);
+    await AsyncStorage.setItem(AUTH_RETURN_TO_STORAGE_KEY, CHECK_MY_LOOK_RETURN_TO).catch(() => {});
+    router.push({
+      pathname: '/sign-in',
+      params: { mode, returnTo: CHECK_MY_LOOK_RETURN_TO },
+    });
+  }, []);
 
   const retryCheckLookMemberships = useCallback(() => {
     const ownerId = checkLookOwnerRef.current;
@@ -597,7 +617,8 @@ export default function OutfitsScreen() {
   }, [closeCheckMyLook]);
 
   const runCheckMyLook = useCallback(async ({ selection, brief, garmentFacts }: CheckLookRequest) => {
-    if (checkLookChecking ||
+    if (!canUseCheckMyLook(isAuthenticated, authenticatedUserId) ||
+        checkLookChecking ||
         checkLookMembershipLoading ||
         !isValidCheckLookSelection(wardrobeItems, selection.itemIds)) return;
     if (authenticatedUserId && (checkLookMembershipUnavailable || !checkLookGroups)) {
@@ -617,7 +638,7 @@ export default function OutfitsScreen() {
   }, [
     checkLookChecking, checkLookMembershipLoading,
     wardrobeItems, wardrobeDataComplete, dataUnavailable, startupError,
-    checkLookToast, authenticatedUserId,
+    checkLookToast, authenticatedUserId, isAuthenticated,
     checkLookMembershipUnavailable, checkLookGroups, reviewCheckLook,
   ]);
 
@@ -1049,6 +1070,13 @@ export default function OutfitsScreen() {
         onRetryMembership={retryCheckLookMemberships}
         onUpgrade={requestCheckLookUpgrade}
         onClearResult={clearCheckLookResult}
+        requiresAccount={!canUseCheckMyLook(isAuthenticated, authenticatedUserId)}
+      />
+      <CheckMyLookAccountGate
+        visible={checkLookGateVisible}
+        onDismiss={() => setCheckLookGateVisible(false)}
+        onCreateAccount={() => { void openCheckLookAuth('sign-up'); }}
+        onLogIn={() => { void openCheckLookAuth('sign-in'); }}
       />
       <View style={styles.planningRow}>
         <Ionicons name="sparkles-outline" size={17} color={Colors.secondary} />

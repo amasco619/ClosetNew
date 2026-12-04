@@ -7,11 +7,27 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { EMAIL_CONFIRMED_KEY } from '../../lib/auth'
 import { AppButton } from '@/components/AppButton'
 import { logArrival } from '@/lib/arrivalCeremony'
+import {
+  AUTH_RETURN_TO_STORAGE_KEY,
+  safeAuthReturnTo,
+  type CheckMyLookReturnTo,
+} from '@/lib/checkMyLookGate'
 
 export default function AuthCallback() {
   const [error, setError] = useState(false)
+  const [returnTo, setReturnTo] = useState('/')
   useEffect(() => {
-    supabase.auth.getClaims().then(({ data, error: claimsError }) => {
+    let cancelled = false
+    void (async () => {
+      let destination: CheckMyLookReturnTo | '/' = '/'
+      try {
+        destination = safeAuthReturnTo(await AsyncStorage.getItem(AUTH_RETURN_TO_STORAGE_KEY)) ?? '/'
+      } catch {
+        // The normal signed-in route remains available if local storage fails.
+      }
+      const { data, error: claimsError } = await supabase.auth.getClaims()
+      if (cancelled) return
+      setReturnTo(destination)
       if (claimsError || !data?.claims) {
         setError(true)
         return
@@ -19,11 +35,13 @@ export default function AuthCallback() {
       if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('type') === 'signup') {
         AsyncStorage.setItem(EMAIL_CONFIRMED_KEY, '1').catch(() => {})
       }
-      // Route through index.tsx so it can run the onboarding-complete check
-      // before deciding whether to land on /(tabs) or /onboarding.
-      logArrival('router-replace', { source: 'auth-callback', target: '/' })
-      router.replace('/')
-    }).catch(() => setError(true))
+      if (destination !== '/') {
+        await AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {})
+      }
+      logArrival('router-replace', { source: 'auth-callback', target: destination })
+      router.replace(destination)
+    })().catch(() => { if (!cancelled) setError(true) })
+    return () => { cancelled = true }
   }, [])
 
   return (
@@ -36,7 +54,9 @@ export default function AuthCallback() {
             label="Back to sign in or request a new link"
             onPress={() => {
               logArrival('router-replace', { source: 'auth-callback-error', target: '/sign-in' })
-              router.replace('/sign-in')
+              router.replace(returnTo === '/'
+                ? '/sign-in'
+                : { pathname: '/sign-in', params: { returnTo } })
             }}
             variant="text"
             size="compact"

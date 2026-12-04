@@ -1,0 +1,1 @@
+export const MULTI_ITEM_CLASSIFIER_UI_ENABLED = false;

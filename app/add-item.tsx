@@ -23,6 +23,7 @@ import {
   FIELD_CATEGORY_APPLICABILITY, GARMENT_CATEGORIES, METAL_TONES, PICKER_COLOURS,
   OCCASION_PICKER_OPTIONS, SEASON_PICKER_OPTIONS,
 } from '@/shared/garmentVocabulary';
+import { MULTI_ITEM_CLASSIFIER_UI_ENABLED } from '@/constants/featureFlags';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown, useSharedValue, useAnimatedStyle, withTiming, withRepeat, withDelay, cancelAnimation, runOnJS, interpolateColor } from 'react-native-reanimated';
 import { authenticatedApiRequest } from '@/lib/query-client';
@@ -1484,7 +1485,7 @@ export default function AddItemScreen() {
                 </View>}
               />
             </View>
-            {!replaceItemId && <Pressable
+            {MULTI_ITEM_CLASSIFIER_UI_ENABLED && !replaceItemId && <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: multiplePieces }}
               onPress={() => setMultiplePieces(value => !value)}
@@ -1494,9 +1495,9 @@ export default function AddItemScreen() {
                 {multiplePieces ? '✓ ' : '○ '}Several pieces in one photo
               </Text>
             </Pressable>}
-            {multiplePieces && <Text style={{ color: Colors.textSecondary, marginTop: 8 }}>Choose one photo of 2–6 separate garments to review as a set.</Text>}
+            {MULTI_ITEM_CLASSIFIER_UI_ENABLED && multiplePieces && <Text style={{ color: Colors.textSecondary, marginTop: 8 }}>Choose one photo of 2–6 separate garments to review as a set.</Text>}
 
-            <Text style={[styles.sectionTitle, { marginTop: 28 }]}>Category</Text>
+            <Text style={[styles.sectionTitle, { marginTop: MULTI_ITEM_CLASSIFIER_UI_ENABLED ? 28 : 24 }]}>Category</Text>
             <View style={styles.categoryGrid}>
               {CATEGORIES.map(cat => (
                 <Pressable

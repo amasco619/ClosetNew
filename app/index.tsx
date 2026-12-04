@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { router } from 'expo-router';
 import { View, StyleSheet, Text } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '@/contexts/AppContext';
 import Colors from '@/constants/colors';
 import * as Linking from 'expo-linking';
@@ -12,9 +13,14 @@ import { reportError } from '@/shared/observability';
 import { hasRequiredOnboardingFields } from '../shared/profile-personalization';
 import { UI_TOKENS } from '@/constants/uiTokens';
 import { hideArrivalSplash, logArrival } from '@/lib/arrivalCeremony';
+import {
+  AUTH_RETURN_TO_STORAGE_KEY,
+  safeAuthReturnTo,
+} from '@/lib/checkMyLookGate';
 
 export default function IndexScreen() {
   const { profile, appReady, isLoading, startupError, retryInitialization, isAuthenticated } = useApp();
+  const authReturnHandled = useRef(false);
 
   useEffect(() => {
     logArrival('app-index-render', { backgroundColor: UI_TOKENS.color.ivory });
@@ -52,25 +58,46 @@ export default function IndexScreen() {
       router.replace(path as Parameters<typeof router.replace>[0]);
     };
 
-    if (isAuthenticated) {
-      if (profile.onboardingComplete && hasRequiredOnboardingFields(profile)) {
-        navigateTo('/(tabs)');
-      } else {
-        navigateTo('/onboarding');
+    let cancelled = false;
+    void (async () => {
+      if (isAuthenticated && !authReturnHandled.current) {
+        let pendingReturnTo: string | null = null;
+        try {
+          pendingReturnTo = await AsyncStorage.getItem(AUTH_RETURN_TO_STORAGE_KEY);
+        } catch {
+          // Continue through the ordinary signed-in route if local storage is unavailable.
+        }
+        const returnTo = safeAuthReturnTo(pendingReturnTo);
+        if (cancelled) return;
+        if (returnTo) {
+          authReturnHandled.current = true;
+          await AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {});
+          if (!cancelled) navigateTo(returnTo);
+          return;
+        }
       }
-      return;
-    }
-
-    if (profile.isGuest) {
-      if (profile.onboardingComplete && hasRequiredOnboardingFields(profile)) {
-        navigateTo('/(tabs)');
-      } else {
-        navigateTo('/onboarding?guest=true');
+      if (cancelled) return;
+      if (isAuthenticated) {
+        if (profile.onboardingComplete && hasRequiredOnboardingFields(profile)) {
+          navigateTo('/(tabs)');
+        } else {
+          navigateTo('/onboarding');
+        }
+        return;
       }
-      return;
-    }
 
-    navigateTo('/welcome');
+      if (profile.isGuest) {
+        if (profile.onboardingComplete && hasRequiredOnboardingFields(profile)) {
+          navigateTo('/(tabs)');
+        } else {
+          navigateTo('/onboarding?guest=true');
+        }
+        return;
+      }
+
+      navigateTo('/welcome');
+    })();
+    return () => { cancelled = true; };
   }, [appReady, startupError, isAuthenticated, profile]);
 
   if (startupError) {

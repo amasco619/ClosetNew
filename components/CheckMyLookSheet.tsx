@@ -43,6 +43,7 @@ import type {
 import { wardrobeItemDisplayName } from '@/constants/wardrobeLabels';
 import { isHeadwearSubtype } from '@/lib/lookCardPresentation';
 import { lookHeadingFontFamily } from '@/lib/lookHeadingTypography';
+import { CHECK_MY_LOOK_GATE_COPY } from '@/lib/checkMyLookGate';
 import type { CheckLookDisplayResult, JudgeMissingFact } from '@/lib/checkLookClient';
 import { CHECK_LOOK_NOT_JUDGED_COPY } from '@/lib/checkLook';
 import {
@@ -87,6 +88,7 @@ export interface CheckMyLookSheetProps {
   onClearResult(): void;
   coOrdOwnerId?: string;
   onLinkCoOrd?(top: WardrobeItem, bottom: WardrobeItem): Promise<void>;
+  requiresAccount?: boolean;
 }
 
 type SlotKey = OutfitBoardSlotKey;
@@ -1370,7 +1372,9 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
       <Pressable
         testID="check-my-look-entry"
         accessibilityRole="button"
-        accessibilityLabel="Check my look"
+        accessibilityLabel={props.requiresAccount
+          ? `Check my look. ${CHECK_MY_LOOK_GATE_COPY.accountNeeded}`
+          : 'Check my look'}
         accessibilityHint="Choose pieces from your wardrobe and review the combination"
         onPress={props.onOpen}
         style={({ pressed }) => [styles.entry, pressed && styles.pressed]}
@@ -1382,6 +1386,12 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
           <Text style={styles.entryTitle}>Check my look</Text>
           <Text style={styles.entrySubtitle}>A second opinion on pieces you own</Text>
         </View>
+        {props.requiresAccount && (
+          <View style={styles.accountNeeded}>
+            <Ionicons name="lock-closed-outline" size={12} color={UI_TOKENS.color.bronze} />
+            <Text style={styles.accountNeededText}>{CHECK_MY_LOOK_GATE_COPY.accountNeeded}</Text>
+          </View>
+        )}
         <Text style={styles.entryArrow} accessibilityElementsHidden>›</Text>
       </Pressable>
 
@@ -2073,6 +2083,12 @@ const styles = StyleSheet.create({
   entryCopy: { flex: 1, marginLeft: 13 },
   entryTitle: { color: Colors.primary, fontFamily: 'Inter_600SemiBold', fontSize: 15 },
   entrySubtitle: { marginTop: 3, color: Colors.textSecondary, fontFamily: 'Inter_400Regular', fontSize: 12 },
+  accountNeeded: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 8 },
+  accountNeededText: {
+    color: UI_TOKENS.color.bronze,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 12,
+  },
   entryArrow: { color: Colors.secondary, fontSize: 28, marginLeft: 10, marginRight: 2 },
   stage: { flex: 1, justifyContent: 'flex-end' },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: Colors.overlay },

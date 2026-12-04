@@ -15,8 +15,9 @@ import { StatusBar } from 'expo-status-bar'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import * as Linking from 'expo-linking'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Haptics from 'expo-haptics'
 import { Ionicons } from '@expo/vector-icons'
 import { isLoaded } from 'expo-font'
@@ -40,6 +41,10 @@ import { LegalLinks } from '@/components/LegalLinks'
 import { normalizeAuthError, type AuthError, type AuthErrorAction } from '@/lib/authErrors'
 import { getUiTypeStyles, UI_TOKENS } from '@/constants/uiTokens'
 import { logArrival, markFreshSignIn } from '@/lib/arrivalCeremony'
+import {
+  AUTH_RETURN_TO_STORAGE_KEY,
+  safeAuthReturnTo,
+} from '@/lib/checkMyLookGate'
 
 type Mode = 'sign-in' | 'sign-up'
 type LoadingAction = null | 'google' | 'apple' | 'email'
@@ -48,8 +53,13 @@ const SIGN_IN_FOOTER_FIXED_HEIGHT = 66
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets()
+  const params = useLocalSearchParams<{ returnTo?: string; mode?: string }>()
+  const returnTo = safeAuthReturnTo(params.returnTo) ?? '/'
+  const initialMode = (Array.isArray(params.mode) ? params.mode[0] : params.mode) === 'sign-up'
+    ? 'sign-up'
+    : 'sign-in'
   const { isAuthenticated, isGuest, authenticatedUserId, wardrobeTotalCount } = useApp()
-  const [mode, setMode] = useState<Mode>('sign-in')
+  const [mode, setMode] = useState<Mode>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -88,8 +98,9 @@ export default function SignInScreen() {
   // The first render guards routes reached with an already-restored session.
   useEffect(() => {
     if (!isAuthenticated) return;
-    logArrival('router-replace', { source: 'sign-in-restored-session', target: '/' });
-    router.replace('/');
+    void AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {});
+    logArrival('router-replace', { source: 'sign-in-restored-session', target: returnTo });
+    router.replace(returnTo);
     // Existing mount-only restored-session guard; this task only instruments it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -97,13 +108,14 @@ export default function SignInScreen() {
     if (isAuthenticated && intentionalSignIn.current && authActionDone) {
       if (authenticatedUserId && !isGuest) markFreshSignIn(authenticatedUserId);
       if (router.canDismiss()) router.dismissAll()
-      logArrival('router-replace', { source: 'sign-in-success', target: '/' });
-      router.replace('/')
+      void AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {});
+      logArrival('router-replace', { source: 'sign-in-success', target: returnTo });
+      router.replace(returnTo)
     }
     // Identity is captured at the existing successful-submit transition;
     // it must not add a new condition or trigger to auth navigation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, authActionDone])
+  }, [isAuthenticated, authActionDone, returnTo])
 
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => {
@@ -293,7 +305,14 @@ export default function SignInScreen() {
             leadingAccessory={<Ionicons name="chevron-back" size={22} color={UI_TOKENS.color.ivory} />}
             style={[styles.backButton, { top: insets.top + 8 }]}
             buttonStyle={styles.backButtonControl}
-            onPress={() => router.replace('/welcome')}
+            onPress={() => {
+              if (returnTo !== '/') {
+                void AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {})
+                router.replace(returnTo)
+              } else {
+                router.replace('/welcome')
+              }
+            }}
           />
         </Animated.View>
 
