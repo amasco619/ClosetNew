@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/contexts/AppContext';
 import { AppButton } from '@/components/AppButton';
 import { getUiTypeStyles, UI_TOKENS } from '@/constants/uiTokens';
+import { logArrival } from '@/lib/arrivalCeremony';
 
 const ONBOARDING_ETA_ENABLED = false;
 
@@ -27,6 +28,14 @@ export default function WelcomeScreen() {
   const reduceMotion = useReducedMotion();
   const bgScale = useSharedValue(reduceMotion ? 1 : 1.06);
   const type = getUiTypeStyles(isLoaded('CormorantGaramond_500Medium'), Platform.OS);
+
+  useEffect(() => {
+    logArrival('full-screen-view-background', {
+      route: 'welcome',
+      backgroundColor: UI_TOKENS.color.ink,
+      gradientEndsAt: UI_TOKENS.color.ink,
+    });
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) router.replace('/');
@@ -41,8 +50,12 @@ export default function WelcomeScreen() {
   const animatedBgStyle = useAnimatedStyle(() => ({
     transform: [{ scale: bgScale.value }],
   }));
-  const handleGetStarted = () => router.replace('/onboarding?guest=true');
+  const handleGetStarted = () => {
+    logArrival('router-replace', { source: 'welcome', target: '/onboarding?guest=true' });
+    router.replace('/onboarding?guest=true');
+  };
   const handleSignIn = () => {
+    logArrival('router-replace', { source: 'welcome', target: '/sign-in' });
     router.replace('/sign-in');
   };
 

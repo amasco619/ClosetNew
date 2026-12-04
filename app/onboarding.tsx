@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useApp, BodyType, EyeColor, SkinTone, Undertone, StyleGoal } from '@/contexts/AppContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { HairColor, HeightBand, ContrastLevel, MoodGoal, LifePhase, MetalPreference, Industry, FaceShape } from '@/constants/types';
 import Colors from '@/constants/colors';
 import { AppButton } from '@/components/AppButton';
@@ -16,6 +17,13 @@ import Animated, { FadeInDown, FadeInRight, FadeInUp, useAnimatedStyle, useReduc
 import { LIFESTYLE_OPTIONS, LIFESTYLE_SCENARIOS, type LifestyleKey } from '@/constants/lifestyle';
 import { rs } from '../lib/responsive';
 import { ONBOARDING_STEP_COUNT, onboardingResumeStep, onboardingStyleGoal } from '../shared/profile-personalization';
+import {
+  arrivalSeenKey,
+  deferArrivalDestination,
+  hasPendingFreshSignIn,
+  isArrivalCeremonyDue,
+  logArrival,
+} from '@/lib/arrivalCeremony';
 
 const { width } = Dimensions.get('window');
 
@@ -223,7 +231,7 @@ function getContinueHelperText(step: number, skinTone: SkinTone | null, underton
 
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
-  const { updateProfile, profile } = useApp();
+  const { updateProfile, profile, authenticatedUserId } = useApp();
   const params = useLocalSearchParams<{ guest?: string }>();
   const [step, setStep] = useState(() => onboardingResumeStep(profile));
   const [name, setName] = useState(profile.name || '');
@@ -323,14 +331,38 @@ export default function OnboardingScreen() {
     }
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (step < TOTAL_STEPS - 1) {
       saveProgress(step + 1);
       setStep(step + 1);
     } else {
+      let arrivalDue = false;
+      if (
+        authenticatedUserId &&
+        !profile.isGuest &&
+        hasPendingFreshSignIn(authenticatedUserId)
+      ) {
+        try {
+          const alreadySeen = (await AsyncStorage.getItem(arrivalSeenKey(authenticatedUserId))) === '1';
+          arrivalDue = isArrivalCeremonyDue({
+            userId: authenticatedUserId,
+            isGuest: false,
+            freshSignIn: true,
+            alreadySeen,
+          });
+        } catch (error) {
+          logArrival('doors-storage-error', { source: 'onboarding', message: String(error) });
+        }
+      }
       saveProgress(step, true);
+      if (arrivalDue) deferArrivalDestination('/add-item');
+      logArrival('router-replace', { source: 'onboarding-complete', target: '/(tabs)' });
       router.replace('/(tabs)');
-      requestAnimationFrame(() => router.push('/add-item'));
+      if (arrivalDue) return;
+      requestAnimationFrame(() => {
+        logArrival('router-push', { source: 'onboarding-complete', target: '/add-item', deferredForArrival: false });
+        router.push('/add-item');
+      });
     }
   };
 

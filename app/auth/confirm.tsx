@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar'
 import { createEmailConfirmationSessionFromUrl } from '../../lib/auth'
 import { NATIVE_EMAIL_CONFIRMATION_URL } from '../../lib/oauth-callback'
 import { AppButton } from '@/components/AppButton'
+import { logArrival } from '@/lib/arrivalCeremony'
 
 export default function EmailConfirmationScreen() {
   const callback = useLocalSearchParams<{
@@ -21,7 +22,10 @@ export default function EmailConfirmationScreen() {
     createEmailConfirmationSessionFromUrl(
       `${NATIVE_EMAIL_CONFIRMATION_URL}?${query.toString()}`,
     )
-      .then(() => router.replace('/'))
+      .then(() => {
+        logArrival('router-replace', { source: 'email-confirmation-success', target: '/' })
+        router.replace('/')
+      })
       .catch(() => setError('This confirmation link is invalid or has expired.'))
   }, [callback.code, callback.type])
 
@@ -33,7 +37,10 @@ export default function EmailConfirmationScreen() {
           <Text style={styles.label}>{error}</Text>
           <AppButton
             label="Back to sign in or request a new link"
-            onPress={() => router.replace('/sign-in')}
+            onPress={() => {
+              logArrival('router-replace', { source: 'email-confirmation-error', target: '/sign-in' })
+              router.replace('/sign-in')
+            }}
             variant="text"
             size="compact"
             buttonStyle={styles.linkButton}

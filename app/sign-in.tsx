@@ -39,6 +39,7 @@ import { AppButton, type AppButtonHandle } from '@/components/AppButton'
 import { LegalLinks } from '@/components/LegalLinks'
 import { normalizeAuthError, type AuthError, type AuthErrorAction } from '@/lib/authErrors'
 import { getUiTypeStyles, UI_TOKENS } from '@/constants/uiTokens'
+import { logArrival, markFreshSignIn } from '@/lib/arrivalCeremony'
 
 type Mode = 'sign-in' | 'sign-up'
 type LoadingAction = null | 'google' | 'apple' | 'email'
@@ -47,7 +48,7 @@ const SIGN_IN_FOOTER_FIXED_HEIGHT = 66
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets()
-  const { isAuthenticated, isGuest, wardrobeTotalCount } = useApp()
+  const { isAuthenticated, isGuest, authenticatedUserId, wardrobeTotalCount } = useApp()
   const [mode, setMode] = useState<Mode>('sign-in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -76,15 +77,30 @@ export default function SignInScreen() {
   const compactHeroHeight = Math.max(72, insets.top + 54)
   const keyboardFooterHeight = SIGN_IN_FOOTER_FIXED_HEIGHT + Math.max(insets.bottom, 10)
 
+  useEffect(() => {
+    logArrival('full-screen-view-background', {
+      route: 'sign-in',
+      backgroundColor: UI_TOKENS.color.ink,
+      heroBackgroundColor: UI_TOKENS.color.ink,
+    });
+  }, []);
+
   // The first render guards routes reached with an already-restored session.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (isAuthenticated) router.replace('/') }, [])
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    logArrival('router-replace', { source: 'sign-in-restored-session', target: '/' });
+    router.replace('/');
+  }, [])
   useEffect(() => {
     if (isAuthenticated && intentionalSignIn.current && authActionDone) {
+      if (authenticatedUserId && !isGuest) markFreshSignIn(authenticatedUserId);
+      intentionalSignIn.current = false;
       if (router.canDismiss()) router.dismissAll()
+      logArrival('router-replace', { source: 'sign-in-success', target: '/' });
       router.replace('/')
     }
-  }, [isAuthenticated, authActionDone])
+  }, [authenticatedUserId, authActionDone, isAuthenticated, isGuest])
 
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => {
@@ -154,6 +170,7 @@ export default function SignInScreen() {
     const validEmail = validateEmailField()
     const validPassword = validatePasswordField()
     if (!validEmail || !validPassword) return false
+    logArrival('auth-tap', { action: mode === 'sign-in' ? 'sign-in' : 'create-account' })
     setAuthError(null)
     setAuthErrorSource('email')
     setLoading('email')
@@ -161,6 +178,7 @@ export default function SignInScreen() {
     try {
       if (mode === 'sign-in') await signInWithEmail(email, password)
       else await signUpWithEmail(email, password)
+      logArrival('auth-success', { action: mode === 'sign-in' ? 'sign-in' : 'create-account' })
     } catch (error: unknown) {
       setAuthError(normalizeAuthError(error))
       throw error
@@ -170,6 +188,7 @@ export default function SignInScreen() {
     return true
   }
   const handleGoogle = async () => {
+    logArrival('auth-tap', { action: 'google-sign-in' })
     setAuthError(null)
     setAuthErrorSource('google')
     setLoading('google')
@@ -177,6 +196,7 @@ export default function SignInScreen() {
     oauthInProgress.current = true
     try {
       await signInWithGoogle()
+      logArrival('auth-success', { action: 'google-sign-in' })
     } catch (error: unknown) {
       const normalized = normalizeAuthError(error)
       if (normalized.code === 'oauth_cancelled') return false
@@ -189,6 +209,7 @@ export default function SignInScreen() {
     return true
   }
   const handleApple = async () => {
+    logArrival('auth-tap', { action: 'apple-sign-in' })
     setAuthError(null)
     setAuthErrorSource('apple')
     setLoading('apple')
@@ -196,6 +217,7 @@ export default function SignInScreen() {
     oauthInProgress.current = true
     try {
       await signInWithApple()
+      logArrival('auth-success', { action: 'apple-sign-in' })
     } catch (error: unknown) {
       const normalized = normalizeAuthError(error)
       if (normalized.code === 'oauth_cancelled') return false

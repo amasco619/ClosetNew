@@ -1,12 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { router } from 'expo-router';
 import { View, StyleSheet } from 'react-native';
-import * as SplashScreen from 'expo-splash-screen';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  runOnJS,
   Easing,
 } from 'react-native-reanimated';
 import { useApp } from '@/contexts/AppContext';
@@ -18,15 +16,25 @@ import { AmodkaErrorState } from '@/components/AmodkaErrorState';
 import { reportError } from '@/shared/observability';
 
 import { hasRequiredOnboardingFields } from '../shared/profile-personalization';
+import { UI_TOKENS } from '@/constants/uiTokens';
+import { logArrival } from '@/lib/arrivalCeremony';
 
 export default function IndexScreen() {
-  const { profile, appReady, startupError, retryInitialization, isAuthenticated } = useApp();
-  const splashHidden = useRef(false);
+  const { profile, appReady, isLoading, startupError, retryInitialization, isAuthenticated } = useApp();
 
   const containerOpacity = useSharedValue(0);
   const wordmarkOpacity = useSharedValue(0);
   const accentScaleX = useSharedValue(0);
   const taglineOpacity = useSharedValue(0);
+
+  useEffect(() => {
+    logArrival('app-index-render', { backgroundColor: UI_TOKENS.color.ivory });
+  }, []);
+
+  useEffect(() => {
+    logArrival('app-ready-state', { appReady, isLoading });
+    if (!isLoading) logArrival('is-loading-false', { appReady });
+  }, [appReady, isLoading]);
 
   useEffect(() => {
     containerOpacity.value = withTiming(1, { duration: 200, easing: Easing.out(Easing.ease) });
@@ -48,50 +56,33 @@ export default function IndexScreen() {
   useEffect(() => {
     if (!appReady) return;
 
-    if (!splashHidden.current) {
-      splashHidden.current = true;
-      SplashScreen.hideAsync().catch(error =>
-        reportError(error, 'splash_hide', { dependency: 'expo_splash' }),
-      );
-    }
-
     if (startupError) return;
 
     const navigateTo = (path: string) => {
+      logArrival('router-replace', { source: 'app-index', target: path });
       router.replace(path as Parameters<typeof router.replace>[0]);
-    };
-
-    const fadeOutThenNavigate = (path: string) => {
-      // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue writes are imperative animation commands, not React state mutations.
-      containerOpacity.value = withTiming(
-        0,
-        { duration: 180, easing: Easing.in(Easing.ease) },
-        (finished) => {
-          if (finished) runOnJS(navigateTo)(path);
-        }
-      );
     };
 
     if (isAuthenticated) {
       if (profile.onboardingComplete && hasRequiredOnboardingFields(profile)) {
-        fadeOutThenNavigate('/(tabs)');
+        navigateTo('/(tabs)');
       } else {
-        fadeOutThenNavigate('/onboarding');
+        navigateTo('/onboarding');
       }
       return;
     }
 
     if (profile.isGuest) {
       if (profile.onboardingComplete && hasRequiredOnboardingFields(profile)) {
-        fadeOutThenNavigate('/(tabs)');
+        navigateTo('/(tabs)');
       } else {
-        fadeOutThenNavigate('/onboarding?guest=true');
+        navigateTo('/onboarding?guest=true');
       }
       return;
     }
 
-    fadeOutThenNavigate('/welcome');
-  }, [appReady, startupError, isAuthenticated, profile, containerOpacity]);
+    navigateTo('/welcome');
+  }, [appReady, startupError, isAuthenticated, profile]);
 
   const containerStyle = useAnimatedStyle(() => ({
     opacity: containerOpacity.value,
@@ -110,6 +101,10 @@ export default function IndexScreen() {
   }));
 
   if (startupError) {
+    logArrival('full-screen-view-background', {
+      route: 'app-index-startup-error',
+      backgroundColor: UI_TOKENS.color.ivory,
+    });
     return (
       <View style={styles.container}>
         <AmodkaErrorState type="network" onRetry={retryInitialization} />
@@ -142,7 +137,7 @@ export default function IndexScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: UI_TOKENS.color.ivory,
     alignItems: 'center',
     justifyContent: 'center',
   },

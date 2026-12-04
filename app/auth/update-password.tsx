@@ -16,6 +16,16 @@ import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { isLoaded } from 'expo-font'
+import * as Haptics from 'expo-haptics'
+import Svg, { Path } from 'react-native-svg'
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   createPasswordRecoverySessionFromUrl,
@@ -54,7 +64,12 @@ export default function UpdatePasswordScreen() {
   const [showConfirm, setShowConfirm] = useState(false)
   const [newFocused, setNewFocused] = useState(false)
   const [confirmFocused, setConfirmFocused] = useState(false)
+  const reduceMotion = useReducedMotion()
+  const hangerRotation = useSharedValue(0)
   const type = getUiTypeStyles(isLoaded('CormorantGaramond_500Medium'), Platform.OS)
+  const hangerStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${hangerRotation.value}deg` }],
+  }))
 
   useEffect(() => {
     let active = true
@@ -133,6 +148,18 @@ export default function UpdatePasswordScreen() {
   }, [rules])
   const showRules = newFocused || newPassword.length > 0
 
+  useEffect(() => {
+    if (!success) return
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+    if (reduceMotion) return
+    hangerRotation.value = withSequence(
+      withTiming(8, { duration: 160, easing: Easing.out(Easing.quad) }),
+      withTiming(-5, { duration: 240, easing: Easing.inOut(Easing.quad) }),
+      withTiming(2, { duration: 180, easing: Easing.inOut(Easing.quad) }),
+      withTiming(0, { duration: 220, easing: Easing.out(Easing.quad) }),
+    )
+  }, [hangerRotation, reduceMotion, success])
+
   if (success) {
     return (
       <View style={styles.screen}>
@@ -142,7 +169,30 @@ export default function UpdatePasswordScreen() {
         <View style={[styles.resultContent, { paddingTop: insets.top + 25, paddingBottom: Math.max(insets.bottom + 24, 34) }]}>
           <Text style={styles.eyebrow}>AMODKA ATELIER</Text>
           <View style={styles.resultBody}>
-            <Text style={[styles.heading, { fontFamily: type.display.fontFamily }]}>Password updated</Text>
+            <View testID="password-updated-hanger" style={styles.hangerStage}>
+              <Animated.View style={[styles.hangerPivot, hangerStyle]}>
+                <View style={styles.hangerArtwork}>
+                  <Svg width={72} height={72} viewBox="0 0 72 72" accessibilityLabel="Hanger">
+                    <Path
+                      d="M36 12 C31 12 29 18 34 20 L36 21 M36 21 L10 43.5 C7.5 45.8 9 50 12.5 50 H59.5 C63 50 64.5 45.8 62 43.5 L36 21"
+                      fill="none"
+                      stroke={UI_TOKENS.color.champagne}
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <Path
+                      d="M16 47 H56"
+                      fill="none"
+                      stroke={UI_TOKENS.color.ink}
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                    />
+                  </Svg>
+                </View>
+              </Animated.View>
+            </View>
+            <Text style={[styles.heading, styles.successHeading, { fontFamily: type.display.fontFamily }]}>Password updated</Text>
             <Text style={styles.bodyText}>Your password has been updated. You can now use your new password to sign in.</Text>
             <AppButton
               label="Go to my wardrobe"
@@ -341,7 +391,11 @@ const styles = StyleSheet.create({
   authError: { padding: 12, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(242,184,191,0.35)', backgroundColor: 'rgba(242,184,191,0.08)' },
   submitButton: { width: '100%', height: 56 },
   resultContent: { flex: 1, paddingHorizontal: 24, justifyContent: 'space-between' },
-  resultBody: { marginTop: 'auto', marginBottom: 'auto' },
+  resultBody: { marginTop: 'auto', marginBottom: 'auto', alignItems: 'flex-start' },
+  hangerStage: { width: 72, height: 72, alignSelf: 'center', marginBottom: 20 },
+  hangerPivot: { position: 'absolute', left: 36, top: 11, width: 0, height: 0 },
+  hangerArtwork: { position: 'absolute', left: -36, top: -11, width: 72, height: 72 },
+  successHeading: { fontSize: 30, lineHeight: 36, alignSelf: 'stretch' },
   bodyText: { color: 'rgba(246,242,234,0.9)', fontFamily: UI_TOKENS.type.ui.regular, fontSize: 15, lineHeight: 23, marginBottom: 24 },
   requestLink: { minHeight: 48, alignSelf: 'flex-start' },
 })

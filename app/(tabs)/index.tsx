@@ -18,6 +18,9 @@ import { diagnoseWeatherGap } from '@/lib/wardrobeGapDiagnosis';
 import { GarmentTile } from '@/components/GarmentTile';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { HomeGreeting } from '@/components/HomeGreeting';
+import { HomeStats } from '@/components/HomeStats';
+import { Skeleton, useDelayedSkeleton } from '@/components/Skeleton';
+import { hideArrivalSplash, logArrival, notifyHomeFirstPaint } from '@/lib/arrivalCeremony';
 
 const styleGoalLabels: Record<string, string> = {
   youthful: 'Youthful', elevated: 'Elevated', minimal: 'Minimal',
@@ -51,6 +54,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const {
     profile, authenticatedUserId, wardrobeItems, activeWardrobeItems, wardrobeTotalCount, wardrobeHasMore, loadAllWardrobeItems, outfitSets, isPremium, canAddItem,
+    appReady, isLoading,
     starterRecommendations, lifestyleSlotGroups, recommendationSlots, todaysWear, wearHistory,
     reactToOutfit, getOutfitReaction, logWear, undoWear, isWornToday,
     weather, weatherLoading, isGuest,
@@ -58,11 +62,14 @@ export default function HomeScreen() {
     affinitySignalCount, affinityActive,
   } = useApp();
   const accountKey = JSON.stringify([authenticatedUserId, isGuest]);
+  const arrivalHomeKey = authenticatedUserId ? `account:${authenticatedUserId}` : isGuest ? 'guest' : 'signed-out';
   const [wardrobeLoadErrorKey, setWardrobeLoadErrorKey] = useState<string | null>(null);
   const [wardrobeLoadIncompleteKey, setWardrobeLoadIncompleteKey] = useState<string | null>(null);
   const [loadingStylesKey, setLoadingStylesKey] = useState<string | null>(null);
   const activeAccountKeyRef = useRef(accountKey);
   const wardrobeDataComplete = !wardrobeHasMore && wardrobeItems.length >= wardrobeTotalCount;
+  const showLoadingSkeletons = useDelayedSkeleton(!wardrobeDataComplete);
+  const showWardrobeSections = wardrobeDataComplete && !showLoadingSkeletons;
   const wardrobeDataCompleteRef = useRef(wardrobeDataComplete);
   useLayoutEffect(() => {
     activeAccountKeyRef.current = accountKey;
@@ -113,6 +120,31 @@ export default function HomeScreen() {
     return `${t} · L${lo}/H${hi}${unitSuffix}${wet}${loc}`;
   })();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
+
+  useEffect(() => {
+    logArrival('home-mount', { accountKey: arrivalHomeKey, backgroundColor: Colors.background });
+    let secondFrame = 0;
+    const firstFrame = requestAnimationFrame(() => {
+      secondFrame = requestAnimationFrame(() => {
+        logArrival('home-first-paint', { accountKey: arrivalHomeKey });
+        notifyHomeFirstPaint(arrivalHomeKey);
+        hideArrivalSplash('home-first-paint');
+      });
+    });
+    return () => {
+      cancelAnimationFrame(firstFrame);
+      if (secondFrame) cancelAnimationFrame(secondFrame);
+    };
+  }, [arrivalHomeKey]);
+
+  useEffect(() => {
+    logArrival('home-app-state', { accountKey: arrivalHomeKey, appReady, isLoading });
+    if (!isLoading) logArrival('is-loading-false', { accountKey: arrivalHomeKey, appReady });
+  }, [accountKey, appReady, arrivalHomeKey, isLoading]);
+
+  useEffect(() => {
+    logArrival('wardrobe-data-complete', { accountKey: arrivalHomeKey, wardrobeDataComplete });
+  }, [arrivalHomeKey, wardrobeDataComplete]);
 
   const categoryCounts: Record<string, number> = {};
   activeWardrobeItems.forEach(item => {
@@ -172,6 +204,7 @@ export default function HomeScreen() {
 
   const [showEmailConfirmed, setShowEmailConfirmed] = useState(false);
   const emailConfirmedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const homeLayoutLogged = useRef(false);
   useEffect(() => {
     AsyncStorage.getItem(EMAIL_CONFIRMED_KEY).then((val) => {
       if (val === '1') {
@@ -186,8 +219,31 @@ export default function HomeScreen() {
   }, []);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+    <View
+      style={[styles.container, { paddingTop: insets.top + webTopInset }]}
+      onLayout={event => {
+        if (homeLayoutLogged.current) return;
+        homeLayoutLogged.current = true;
+        logArrival('home-layout', {
+          accountKey: arrivalHomeKey,
+          width: event.nativeEvent.layout.width,
+          height: event.nativeEvent.layout.height,
+        });
+      }}
+    >
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {showLoadingSkeletons && (
+          <Text
+            accessible
+            accessibilityRole="text"
+            accessibilityLabel="Loading your wardrobe"
+            accessibilityLiveRegion="polite"
+            aria-live="polite"
+            style={styles.screenReaderOnly}
+          >
+            Loading your wardrobe
+          </Text>
+        )}
         <Animated.View entering={FadeInDown.delay(60).duration(280)} style={styles.header}>
           <HomeGreeting name={profile.name} />
           {isPremium && (
@@ -349,34 +405,21 @@ export default function HomeScreen() {
           </View>
         )}
 
-        <Animated.View entering={FadeInDown.delay(120).duration(280)} style={styles.statsRow}>
-          <Pressable
-            style={({ pressed }) => [styles.statCard, pressed && styles.cardPressed]}
-            onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/wardrobe'); }}
-          >
-            <Text style={styles.statNumber}>{wardrobeDataComplete ? activeWardrobeItems.length : '—'}</Text>
-            {wardrobeDataComplete && wardrobeTotalCount > activeWardrobeItems.length && (
-              <Text style={styles.statLabel}>of {wardrobeTotalCount} total</Text>
-            )}
-            <Text style={styles.statLabel}>Items</Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.statCard, pressed && styles.cardPressed]}
-            onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/outfits'); }}
-          >
-            <Text style={styles.statNumber}>{wardrobeDataComplete ? readyOutfits : '—'}</Text>
-            <Text style={styles.statLabel}>Ready Outfits</Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.statCard, pressed && styles.cardPressed]}
-            onPress={() => { Haptics.selectionAsync(); router.push('/outfit-ideas'); }}
-          >
-            <Text style={styles.statNumber}>{wardrobeDataComplete ? outfitIdeas : '—'}</Text>
-            <Text style={styles.statLabel}>Outfit Ideas</Text>
-          </Pressable>
-        </Animated.View>
+        <HomeStats
+          wardrobeDataComplete={wardrobeDataComplete}
+          showSkeletons={showLoadingSkeletons}
+          itemCount={activeWardrobeItems.length}
+          totalCount={wardrobeTotalCount}
+          readyOutfits={readyOutfits}
+          outfitIdeas={outfitIdeas}
+          onSelect={stat => {
+            Haptics.selectionAsync();
+            router.push(stat === 'items' ? '/(tabs)/wardrobe' : stat === 'ready-outfits' ? '/(tabs)/outfits' : '/outfit-ideas');
+          }}
+          onCardLayout={(stat, height) => logArrival('home-stat-layout', { stat, height })}
+        />
 
-        {wardrobeDataComplete && (() => {
+        {showWardrobeSections && (() => {
           // Only surface a gap card AFTER the engine has found no valid outfit.
           // Then diagnose whether the failure is likely weather-capability related.
           const condition = diagnoseWeatherGap(
@@ -393,7 +436,25 @@ export default function HomeScreen() {
           );
         })()}
 
-        {todaysPick && (
+        {showLoadingSkeletons && (
+          <Animated.View style={styles.pickCard}>
+            <View style={styles.pickHeader}>
+              <Skeleton visible={showLoadingSkeletons} width={112} height={16} borderRadius={5} />
+              <Skeleton visible={showLoadingSkeletons} width={34} height={14} borderRadius={5} style={{ marginLeft: 'auto' }} />
+            </View>
+            <View style={styles.pickPhotosRow}>
+              {[0, 1, 2, 3].map(index => (
+                <Skeleton key={`pick-skeleton-${index}`} visible={showLoadingSkeletons} width={62} height={82} borderRadius={10} />
+              ))}
+            </View>
+            <View style={styles.pickActions}>
+              <Skeleton visible={showLoadingSkeletons} width={100} height={30} borderRadius={20} />
+              <Skeleton visible={showLoadingSkeletons} width={68} height={30} borderRadius={20} />
+            </View>
+          </Animated.View>
+        )}
+
+        {showWardrobeSections && todaysPick && (
           <Animated.View entering={FadeInDown.delay(180).duration(280)} style={styles.pickCard}>
             <View style={styles.pickHeader}>
               <Ionicons name="sparkles" size={16} color={Colors.secondary} />
@@ -472,7 +533,7 @@ export default function HomeScreen() {
           </Animated.View>
         )}
 
-        {wardrobeDataComplete && readyOutfits > 0 && (
+        {showWardrobeSections && readyOutfits > 0 && (
           <Animated.View entering={FadeInDown.delay(210).duration(280)} style={styles.learningStrip}>
             <Ionicons
               name={affinityActive ? 'sparkles' : 'time-outline'}
@@ -562,7 +623,17 @@ export default function HomeScreen() {
           </View>
         </Animated.View>
 
-        {wardrobeDataComplete && Object.values(starterRecommendations).some(Boolean) && (
+        {showLoadingSkeletons && (
+          <View style={styles.starterSkeletonSection}>
+            <Text style={styles.sectionTitle}>Starter Recommendations</Text>
+            <View style={styles.starterSkeletonRow}>
+              <Skeleton visible={showLoadingSkeletons} width={156} height={196} borderRadius={16} />
+              <Skeleton visible={showLoadingSkeletons} width={156} height={196} borderRadius={16} />
+            </View>
+          </View>
+        )}
+
+        {showWardrobeSections && Object.values(starterRecommendations).some(Boolean) && (
           <Animated.View entering={FadeInDown.delay(340).duration(280)}>
             <Text style={styles.sectionTitle}>Starter Recommendations</Text>
             <Text style={styles.recSubtitle}>
@@ -592,7 +663,7 @@ export default function HomeScreen() {
           </Animated.View>
         )}
 
-        {wardrobeDataComplete && lifestyleSlotGroups.map((group, gi) => (
+        {showWardrobeSections && lifestyleSlotGroups.map((group, gi) => (
           <Animated.View key={group.lifestyle} entering={FadeInDown.delay(360 + gi * 40).duration(280)}>
             <View style={styles.lifestyleGroupHeader}>
               <Ionicons
@@ -630,7 +701,7 @@ export default function HomeScreen() {
           </Animated.View>
         ))}
 
-        {wardrobeDataComplete && activeWardrobeItems.length > 0 && (
+        {showWardrobeSections && activeWardrobeItems.length > 0 && (
           <Animated.View entering={FadeInDown.delay(380).duration(280)}>
             <Text style={styles.sectionTitle}>Wardrobe Breakdown</Text>
             <View style={styles.breakdownCard}>
@@ -756,15 +827,9 @@ const styles = StyleSheet.create({
   orphanBtnLabel: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.primary },
   orphanBtnDestructiveLabel: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.primary },
 
-  statsRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
-  statCard: {
-    flex: 1, backgroundColor: Colors.white, borderRadius: 18, padding: 16, alignItems: 'center',
-    shadowColor: Colors.primary, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
-    elevation: 2, borderWidth: 1, borderColor: Colors.border,
-  },
-  cardPressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
-  statNumber: { fontFamily: 'Inter_700Bold', fontSize: rs(28), color: Colors.primary, letterSpacing: -0.5 },
-  statLabel: { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textSecondary, marginTop: 4, textAlign: 'center' },
+  screenReaderOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden' },
+  starterSkeletonSection: { marginBottom: 24 },
+  starterSkeletonRow: { flexDirection: 'row', gap: 12 },
   wardrobeLoadNotice: {
     marginBottom: 16, padding: 16, backgroundColor: Colors.white, borderRadius: 16,
     borderWidth: 1, borderColor: Colors.border,
