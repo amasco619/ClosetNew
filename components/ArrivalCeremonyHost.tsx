@@ -4,7 +4,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '@/contexts/AppContext';
 import { ArrivalDoors } from './ArrivalDoors';
 import {
-  arrivalDeadline,
   arrivalSeenKey,
   consumeFreshSignIn,
   currentHomePaintKey,
@@ -60,8 +59,7 @@ export function ArrivalCeremonyHost() {
     }
 
     // A slow device/storage operation cannot keep input covered indefinitely.
-    const deadline = arrivalDeadline(owner) ?? Date.now() + 1100;
-    const watchdog = setTimeout(finish, Math.max(0, deadline - Date.now()));
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
     const seenKey = arrivalSeenKey(owner);
     void AsyncStorage.getItem(seenKey).then(value => {
       if (finished || currentAccount.current !== accountKey) return;
@@ -78,13 +76,14 @@ export function ArrivalCeremonyHost() {
       });
       setDoorsOwner(owner);
       logArrival('arrival-start');
+      watchdog = setTimeout(finish, 1200);
     }).catch(() => {
       logArrival('arrival-storage-read-failed');
       finish();
     });
     return () => {
       finished = true;
-      clearTimeout(watchdog);
+      if (watchdog) clearTimeout(watchdog);
       setDoorsOwner(null);
     };
   }, [accountKey, appReady, authenticatedUserId, isAuthenticated, isHome, isLoading, owner, paint, profile.isGuest]);

@@ -24,7 +24,7 @@ export function arrivalSeenKey(userId: string): string {
 }
 
 let freshSignInUserId: string | null = null;
-let deferredDestination: { path: string; owner: string; deadline: number } | null = null;
+let deferredDestination: { path: string; owner: string } | null = null;
 let homePaintedKey: string | null = null;
 const homePaintListeners = new Set<(key: string) => void>();
 let splashHideStarted = false;
@@ -63,12 +63,8 @@ export function hasPendingFreshSignIn(userId: string): boolean {
   return freshSignInUserId === userId;
 }
 
-export function deferArrivalDestination(path: string, owner: string, startedAt: number): void {
-  deferredDestination = { path, owner, deadline: startedAt + 1200 };
-}
-
-export function arrivalDeadline(owner: string): number | null {
-  return deferredDestination?.owner === owner ? deferredDestination.deadline : null;
+export function deferArrivalDestination(path: string, owner: string): void {
+  deferredDestination = { path, owner };
 }
 
 export function takeArrivalDestination(owner: string): string | null {

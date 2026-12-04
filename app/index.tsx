@@ -25,6 +25,14 @@ export default function IndexScreen() {
     if (!isLoading) logArrival('is-loading-false', { appReady });
   }, [appReady, isLoading]);
 
+  useEffect(() => {
+    if (!startupError) return;
+    logArrival('full-screen-view-background', {
+      route: 'app-index-startup-error',
+      backgroundColor: UI_TOKENS.color.ivory,
+    });
+  }, [startupError]);
+
   const url = Linking.useLinkingURL();
   useEffect(() => {
     if (url && isOAuthCallbackUrl(url, NATIVE_OAUTH_CALLBACK_URL)) {
@@ -66,10 +74,6 @@ export default function IndexScreen() {
   }, [appReady, startupError, isAuthenticated, profile]);
 
   if (startupError) {
-    logArrival('full-screen-view-background', {
-      route: 'app-index-startup-error',
-      backgroundColor: UI_TOKENS.color.ivory,
-    });
     return (
       <View style={styles.container} onLayout={() => hideArrivalSplash('startup-error-drawn')}>
         <AmodkaErrorState type="network" onRetry={retryInitialization} />

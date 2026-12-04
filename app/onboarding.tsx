@@ -337,7 +337,6 @@ export default function OnboardingScreen() {
       saveProgress(step + 1);
       setStep(step + 1);
     } else {
-      const tappedAt = Date.now();
       let arrivalDue = false;
       if (
         authenticatedUserId &&
@@ -364,7 +363,7 @@ export default function OnboardingScreen() {
         if (!arrivalDue) consumeFreshSignIn(authenticatedUserId);
       }
       saveProgress(step, true);
-      if (arrivalDue) deferArrivalDestination('/add-item', authenticatedUserId!, tappedAt);
+      if (arrivalDue) deferArrivalDestination('/add-item', authenticatedUserId!);
       logArrival('router-replace', { source: 'onboarding-complete', target: '/(tabs)' });
       router.replace('/(tabs)');
       if (arrivalDue) return;

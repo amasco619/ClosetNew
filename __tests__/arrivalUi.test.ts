@@ -226,7 +226,7 @@ async function main() {
     state.reduced = false;
     state.routes = [];
     api.markFreshSignIn('account-a');
-    api.deferArrivalDestination('/add-item', 'account-a', Date.now());
+    api.deferArrivalDestination('/add-item', 'account-a');
     await mount(api.ArrivalCeremonyHost);
     assert.equal(tree.root.findAllByProps({ testID: 'arrival-doors' }).length, 0, 'Home must paint first');
     await React.act(async () => api.notifyHomeFirstPaint('account:account-a'));
