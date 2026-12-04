@@ -14,6 +14,7 @@ import {
 } from '../lib/uploadErrors';
 import { base64ByteLength, storageUploadStage, storageUploadStatus } from '../lib/storageUploadBounds';
 import type { WardrobeItem } from '../constants/types';
+import { PICKER_COLOURS } from '../shared/garmentVocabulary';
 
 const source = readFileSync('app/add-item.tsx', 'utf8');
 
@@ -41,7 +42,7 @@ const noop = () => {};
 const ref = <T>(current: T) => ({ current });
 async function execute(code: string, env: Record<string, unknown>) {
   const compiled = await transform(code, { loader: 'ts', target: 'es2022' });
-  return runInNewContext(compiled.code, { setTimeout, ...env });
+  return runInNewContext(compiled.code, { setTimeout, PICKER_COLOURS, ...env });
 }
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 

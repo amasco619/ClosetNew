@@ -4295,10 +4295,38 @@ limitations, hashes and verification evidence.
 
 ### Fabric vocabulary and database contract
 
-`Fabric`, the picker/classifier options and the applied
-`wardrobe_items_fabric_check` now cover the same 32 canonical values; the
-database column remains nullable. `fabricConstraintMigration.test.ts` reads the
+The applied R-51 `wardrobe_items_fabric_check` covers 32 canonical values;
+the database column remains nullable. `fabricConstraintMigration.test.ts` reads the
 constraint values from the migrations and checks them against the options, and
 its compile-time assertion keeps the `Fabric` union aligned with those options.
 The server API field list is documented in `server/README.md`. The live
 constraint was verified read-only; no database changes were made in this task.
+
+### Vocabulary expansion awaiting database approval (R-54)
+
+The shared data vocabulary now contains 32 colours and 34 fabrics, including
+ivory, stone, tan, wine, emerald, royal blue, viscose and canvas. The two
+20261203 migration proposals and their guarded rollbacks have been tested only
+in disposable PostgreSQL. They have **not** been applied to production: until
+the owner applies them, production still rejects viscose/canvas and the six
+new print colours. Primary colour storage does not need a new constraint.
+
+Existing manual controls intentionally remain at 26 colours and 32 fabrics.
+The R-55 swatch grid/fabric panel will expose the additional choices; classified
+and stored values are preserved now without adding chip rows. Shoes/bags accept
+fabric through the data layer, but do not yet have a manual fabric control.
+
+The owner's 3 December decision makes cardigan, hoodie and sports-hoodie
+outerwear. The classifier follows the picker; no existing account rows were
+migrated. New classifier output stores `pea-coat`, accepting `peacoat` as an
+input alias. Historical judge exports still accept both spellings.
+The frozen daily engine remains unchanged: outerwear is subject to its existing
+weather gates, with weather enabled unless explicitly disabled.
+
+The single authorised 18-photo regression used 18 generation calls, no retries,
+and a conservative Flash-price estimate of US$0.058881. All 18 classified;
+the expected cardigan category change occurred, alongside an unexpected
+red-to-brown colour change and several fabric-suggestion changes. No prompt
+tuning or second model run followed. The full report, exact migration SQL,
+rollback hashes, limitations and outputs are under
+`docs/reports/r54-classifier-regression/`.

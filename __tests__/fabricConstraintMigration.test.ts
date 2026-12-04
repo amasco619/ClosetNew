@@ -65,8 +65,10 @@ assert.deepEqual(latestMigrationValues('wardrobe_items_pattern_scale_check', 'pa
 const oldFabrics = valuesFromConstraint(baseMigration, 'wardrobe_items_fabric_check', 'fabric')!;
 const expandedFabrics = valuesFromConstraint(expansionMigration, 'wardrobe_items_fabric_check', 'fabric')!;
 const restoredFabrics = valuesFromConstraint(rollbackSql, 'wardrobe_items_fabric_check', 'fabric')!;
-const addedFabrics = FABRIC_OPTIONS.filter(value => !oldFabrics.includes(value));
-assert.deepEqual(expandedFabrics, FABRIC_OPTIONS);
+const addedFabrics = expandedFabrics.filter(value => !oldFabrics.includes(value));
+// This historical R-51 migration stays a 32-value contract; R-54 separately tests 34.
+assert.equal(expandedFabrics.length, 32);
+assert.ok(expandedFabrics.every(value => (FABRIC_OPTIONS as readonly string[]).includes(value)));
 assert.deepEqual([...restoredFabrics].sort(), [...oldFabrics].sort());
 assert.equal(addedFabrics.length, 15);
 
@@ -123,7 +125,7 @@ async function main(): Promise<void> {
         `The restored constraint must reject ${fabric}`,
       );
     }
-    console.log(`fabricConstraintMigration: ${FABRIC_OPTIONS.length} current fabrics accepted; rollback rejects all ${addedFabrics.length} additions and preserves NULL`);
+    console.log(`fabricConstraintMigration: ${expandedFabrics.length} R-51 fabrics accepted; rollback rejects all ${addedFabrics.length} additions and preserves NULL`);
   } finally {
     await client.end();
   }

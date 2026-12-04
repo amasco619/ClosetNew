@@ -11,7 +11,7 @@ export const COLOR_FAMILY_SWATCHES: Record<string, string> = {
   red: '#C0392B', maroon: '#800000', burgundy: '#7D2027',
   coral: '#FF7F50', orange: '#E67E22', yellow: '#F4C542',
   wine: '#722F37', olive: '#556B2F', green: '#27AE60', emerald: '#50C878',
-  mint: '#98D8B9', teal: '#1F7A7A', blue: '#3498DB', royalblue: '#4169E1',
+  mint: '#98D8B9', teal: '#1F7A7A', blue: '#3498DB',
   'royal blue': '#4169E1', navy: '#1B2A4A', lavender: '#B57EDC',
   purple: '#7D3C98', pink: '#E8A0BF',
 };

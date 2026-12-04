@@ -101,7 +101,9 @@ function printColoursCantJudgeTests() {
   }
   assert.deepEqual(conditions(withPlain("black and purple"), strict),
     ["strict_print_with_non_neutral_plain_piece"], "compound picker colours retain non-neutral components");
-  assert.deepEqual(conditions(withPlain("black and wine"), strict), [],
+  assert.deepEqual(conditions(withPlain("black and wine"), strict),
+    ["strict_print_with_non_neutral_plain_piece"], "wine is now a canonical, non-neutral colour");
+  assert.deepEqual(conditions(withPlain("black and champagne"), strict), [],
     "a compound is considered only when every component is a picker colour");
   assert.equal(CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON,
     "We can't judge this without the print's colours.");

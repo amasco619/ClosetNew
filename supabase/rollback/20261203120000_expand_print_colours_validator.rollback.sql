@@ -1,5 +1,7 @@
 -- Roll back R-54 print-colour expansion.
 -- Refuse rollback if stored semantics already use any of the six added colours.
+BEGIN;
+LOCK TABLE public.wardrobe_items IN ACCESS EXCLUSIVE MODE;
 DO $$
 BEGIN
   IF EXISTS (
@@ -103,3 +105,4 @@ BEGIN
   RETURN true;
 END;
 $$;
+COMMIT;

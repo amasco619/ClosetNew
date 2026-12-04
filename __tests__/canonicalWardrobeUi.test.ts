@@ -4,12 +4,13 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { runInNewContext } from 'node:vm';
 import React from 'react';
-import { build, type Plugin } from 'esbuild';
+import { build, transformSync, type Plugin } from 'esbuild';
 import { virtualMockModule } from './helpers/virtualMockModule';
 import { appButtonBoundary } from './helpers/appButtonBoundary';
 import { saveWardrobeCorrection } from '../lib/wardrobeSemantics';
 import { mapDbRowToWardrobeItem } from '../lib/wardrobeMapper';
 import type { WardrobeItem } from '../constants/types';
+import { PICKER_COLOURS } from '../shared/garmentVocabulary';
 
 // Exercise the actual draft response/subtype blocks without a native runtime.
 // Only the external classifier and setter boundaries are controlled.
@@ -26,6 +27,7 @@ const responseBlock = addSource.slice(
 function suggestions(confirmed: string[], stale = false) {
   const changes: Record<string, unknown> = {};
   const env: Record<string, unknown> = {
+    PICKER_COLOURS,
     requestId: 1, photoRequestRef: { current: stale ? 2 : 1 },
     correctedFieldsRef: { current: new Set(confirmed) },
     categoryRef: { current: 'top' }, subTypeRef: { current: 'buba' },
@@ -41,7 +43,7 @@ function suggestions(confirmed: string[], stale = false) {
     SUBTYPE_NECKLINE: { buba: 'crew' }, SUBTYPE_RISE: {}, SUBTYPE_WARMTH: {},
   };
   for (const setter of setters) env[`set${setter}`] = (value: unknown) => { changes[setter] = value; };
-  runInNewContext(`(function(){ ${responseBlock} })()`, env);
+  runInNewContext(transformSync(`(function(){ ${responseBlock} })()`, { loader: 'ts' }).code, env);
   return changes;
 }
 const correctedFields = ['category', 'subType', 'colorFamily', 'fabric', 'neckline', 'seasonTags', 'occasionTags'];

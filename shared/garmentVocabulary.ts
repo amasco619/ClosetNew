@@ -39,6 +39,10 @@ export const ADDITIONAL_FABRICS = [
 
 export const FABRIC_OPTIONS = [...ORIGINAL_FABRICS, ...ADDITIONAL_FABRICS] as const;
 export type Fabric = typeof FABRIC_OPTIONS[number];
+/** R-55 introduces the new fabric panel; keep existing chip rows unchanged for R-54. */
+export const CURRENT_MANUAL_FABRIC_OPTIONS = FABRIC_OPTIONS.filter(
+  value => value !== 'viscose' && value !== 'canvas',
+);
 
 export const FABRIC_WEIGHTS = ['light', 'mid', 'heavy'] as const;
 export type FabricWeight = typeof FABRIC_WEIGHTS[number];
@@ -130,6 +134,10 @@ export const CONSUMER_VOCABULARY_EXCEPTIONS = [
   {
     consumer: 'pre-r55-manual-colour-options',
     reason: 'R-54 accepts six canonical colours but keeps them out of manual controls until R-55.',
+  },
+  {
+    consumer: 'pre-r55-manual-fabric-options',
+    reason: 'R-54 accepts viscose and canvas as data; their manual controls arrive with the R-55 fabric panel.',
   },
   {
     consumer: 'classifier-fabric-prompt-order',
@@ -279,9 +287,10 @@ export const MANUAL_ONLY_SUBTYPES = {
 
 /** Judge-only inputs accepted for fixture terminology not offered as picker options. */
 export const JUDGE_ONLY_SUBTYPES = [
-  'kimono jacket', 'trainers', 'skirt suit', 'head tie', 'iro and buba',
+  'peacoat', 'kimono jacket', 'trainers', 'skirt suit', 'head tie', 'iro and buba',
   'block sandals', 'trench coat', 'low heels', 'flat sandals', 'scarf', 'turban',
 ] as const;
+// Keep historical peacoat exports byte-identical; new classifier storage uses pea-coat.
 
 /** Category context for subtype exceptions present in today's named fixtures. */
 export const FIXTURE_SUBTYPE_CATEGORY_EXCEPTIONS = {

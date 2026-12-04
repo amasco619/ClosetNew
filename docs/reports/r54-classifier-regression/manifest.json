@@ -1,0 +1,52 @@
+{
+  "note": "SHA-256 over exact UTF-8 file bytes. This manifest excludes itself to avoid a circular digest.",
+  "oldClassifierPromptSha256": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+  "newClassifierPromptSha256": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+  "set4BodyManifestSha256": "24794c7e9d65e9563ad0acefae4dccd40efc35d87808f368d83164ca2c246486",
+  "files": [
+    {
+      "path": "docs/reports/r54-classifier-regression/README.md",
+      "sha256": "ff50df94f9c9481117b67038fe70e5653269fbca82860691ed33c9e4ea39292a"
+    },
+    {
+      "path": "docs/reports/r54-classifier-regression/report.html",
+      "sha256": "7c66c76999852ad2f43b5f510d5629a11072a952c36744a8d2100435cd002f07"
+    },
+    {
+      "path": "docs/reports/r54-classifier-regression/results.json",
+      "sha256": "3f3a138dccc6956452e2af0578f53fd6e090156d278b1c82c7d798112e117ac9"
+    },
+    {
+      "path": "docs/reports/r54-classifier-regression/regression.csv",
+      "sha256": "78c458a9bdf8044ed4eff4dc0ef6d6a9f5de005f63bb2a467745b19f4403cdd4"
+    },
+    {
+      "path": "docs/reports/r54-classifier-regression/attempts.jsonl",
+      "sha256": "b43bcbbf77d9ae02745314b6138c87b3f6aade70396439c37a1e98c8e4594e12"
+    },
+    {
+      "path": "docs/reports/r54-classifier-regression/call-starts.jsonl",
+      "sha256": "c137d7891582acb28fb092d2fe04f6a33a44fc0cf065e9bee3babff77e6e7e29"
+    },
+    {
+      "path": "supabase/migrations/20261203120000_expand_print_colours_validator.sql",
+      "sha256": "08d56f7909e6903246db9aa804c9c390f61079051e8266e57d87bfcb0dcea03c"
+    },
+    {
+      "path": "supabase/rollback/20261203120000_expand_print_colours_validator.rollback.sql",
+      "sha256": "e9bdcffea8998463faaa790e9c68e2d1c09e8cff37adeebcb018b4d9d46a7e41"
+    },
+    {
+      "path": "supabase/migrations/20261203120100_expand_wardrobe_fabric_check.sql",
+      "sha256": "2601a230a06cb4cf15f10ae19fcc3dacb27bef990ec78cb0face0bc19561f554"
+    },
+    {
+      "path": "supabase/rollback/20261203120100_expand_wardrobe_fabric_check.rollback.sql",
+      "sha256": "67a2f216fc30bb2ef3e8ca544aba7ad0631258e952abf7e43e390f754d00ba67"
+    },
+    {
+      "path": "scripts/run-r54-classifier-regression.ts",
+      "sha256": "d87e83c1ba7fb3abe87e1cff130be6a1aa1c4ec589855c69d096a19a173f98fb"
+    }
+  ]
+}

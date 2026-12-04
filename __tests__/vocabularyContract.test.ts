@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   ADDITIONAL_FABRICS, CLASSIFIER_COLOURS, CLASSIFIER_FABRIC_PROMPT_OPTIONS,
-  CONSUMER_VOCABULARY_EXCEPTIONS,
+  CONSUMER_VOCABULARY_EXCEPTIONS, CURRENT_MANUAL_COLOUR_OPTIONS,
   CLASSIFIER_COLOR_ALIASES, CLASSIFIER_FABRIC_ALIASES, CLASSIFIER_PATTERN_ALIASES,
   CLASSIFIER_PROMPT_SUBTYPE_EXCEPTIONS, CLASSIFIER_SUBTYPE_ALIASES,
   CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY, CLASSIFIER_SUBTYPES_BY_CATEGORY,
@@ -55,7 +55,7 @@ void fabricTypeIsCanonical;
 assert.deepEqual(exportedFabricOptions, FABRIC_OPTIONS);
 assert.deepEqual(exportedAdditionalFabrics, ADDITIONAL_FABRICS);
 assert.deepEqual(exportedJudgeFabrics, JUDGE_FABRIC_OPTIONS);
-assert.deepEqual(COLOR_FAMILY_OPTIONS, PICKER_COLOURS);
+assert.deepEqual(COLOR_FAMILY_OPTIONS, CURRENT_MANUAL_COLOUR_OPTIONS);
 assert.deepEqual(JUDGE_COLOURS.filter(value => !(PICKER_COLOURS as readonly string[]).includes(value)), JUDGE_ONLY_COLOURS);
 assert.deepEqual(
   new Set(JUDGE_FABRIC_OPTIONS.map(value => value.toLowerCase())),
@@ -76,7 +76,8 @@ assert.deepEqual(ALL_SEASONS, SEASON_TAGS);
 assert.deepEqual(new Set(OCCASION_PICKER_OPTIONS), new Set(OCCASION_TAGS));
 assert.deepEqual(new Set(SEASON_PICKER_OPTIONS), new Set(SEASON_TAGS));
 assert.deepEqual(CONSUMER_VOCABULARY_EXCEPTIONS.map(exception => exception.consumer), [
-  'classifier-colour-order', 'classifier-fabric-prompt-order', 'judge-colours',
+  'classifier-colour-order', 'pre-r55-manual-colour-options', 'pre-r55-manual-fabric-options',
+  'classifier-fabric-prompt-order', 'judge-colours',
   'judge-fabric-display', 'occasion-picker-order', 'season-picker-order',
 ]);
 assert.equal(CLASSIFIER_PATTERN_ALIASES.ankara, 'wax-print');
@@ -123,13 +124,11 @@ for (const category of GARMENT_CATEGORIES) {
 for (const category of GARMENT_CATEGORIES) {
   const prompt = CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY[category] as readonly string[];
   const validator = CLASSIFIER_SUBTYPES_BY_CATEGORY[category] as readonly string[];
-  const exception = CLASSIFIER_PROMPT_SUBTYPE_EXCEPTIONS.find(value =>
-    value.promptCategory === category || value.validatorCategory === category);
   const promptOnly = prompt.filter(value => !validator.includes(value));
   const validatorOnly = validator.filter(value => !prompt.includes(value));
-  assert.deepEqual(promptOnly, exception?.promptCategory === category ? [exception.value] : [],
+  assert.deepEqual(promptOnly, [],
     `${category} prompt-only subtypes must be explicitly declared`);
-  assert.deepEqual(validatorOnly, exception?.validatorCategory === category ? [exception.value] : [],
+  assert.deepEqual(validatorOnly, [],
     `${category} validator-only subtypes must be explicitly declared`);
 }
 assert.ok(FABRIC_OPTIONS.every(value => GEMINI_PROMPT.includes(`"${value}"`)));
@@ -163,7 +162,7 @@ assert.deepEqual(SAFE_JUDGE_NECKLINES, [...NECKLINES, ...JUDGE_ONLY_NECKLINES]);
 assert.deepEqual(SAFE_JUDGE_PATTERNS, PATTERNS);
 assert.deepEqual(SAFE_JUDGE_SLEEVES, SLEEVE_LENGTHS);
 assert.deepEqual([...new Set(SAFE_JUDGE_SUBTYPES)], JUDGE_SUBTYPE_ALLOWLIST);
-assert.deepEqual(CLASSIFIER_PROMPT_SUBTYPE_EXCEPTIONS.map(value => value.value), ['windbreaker']);
+assert.deepEqual(CLASSIFIER_PROMPT_SUBTYPE_EXCEPTIONS, []);
 for (const value of JUDGE_ONLY_SUBTYPES) {
   assert.ok(SAFE_JUDGE_SUBTYPES.includes(value));
   assert.ok(!(Object.values(PICKER_SUBTYPES_BY_CATEGORY).flat() as readonly string[]).includes(value));
@@ -175,14 +174,14 @@ assert.deepEqual(FIELD_CATEGORY_APPLICABILITY.metalTone, ['jewelry', 'bag', 'sho
 assert.deepEqual(FIELD_CATEGORY_APPLICABILITY.textileIdentity, []);
 assert.deepEqual(FIELD_CATEGORY_APPLICABILITY.fit, CORE_GARMENT_CATEGORIES);
 assert.deepEqual(FIELD_CATEGORY_APPLICABILITY.weight, CORE_GARMENT_CATEGORIES);
-assert.deepEqual(FIELD_CATEGORY_APPLICABILITY.fabric, [...CORE_GARMENT_CATEGORIES, 'jewelry']);
+assert.deepEqual(FIELD_CATEGORY_APPLICABILITY.fabric, [...CORE_GARMENT_CATEGORIES, 'jewelry', 'shoes', 'bag']);
 assert.deepEqual(FIELD_CATEGORY_APPLICABILITY.neckline, ['top', 'dress', 'outerwear']);
 assert.deepEqual(FIELD_CATEGORY_APPLICABILITY.sleeveLength, FIELD_CATEGORY_APPLICABILITY.neckline);
 assert.deepEqual(FIELD_CATEGORY_APPLICABILITY.rise, ['bottom']);
 assert.deepEqual(FIELD_CATEGORY_APPLICABILITY.warmthBand, ['outerwear']);
 assert.deepEqual(CONDITIONAL_FIELD_APPLICABILITY.textileAccessorySubtypes, ['stole', 'gele', 'headwrap', 'head-scarf']);
 assert.deepEqual(FIXTURE_SUBTYPE_CATEGORY_EXCEPTIONS.judgeOnly, {
-  abaya: 'dress', trainers: 'shoes', 'low heels': 'shoes',
+  trainers: 'shoes', 'low heels': 'shoes',
 });
 assert.deepEqual(FIXTURE_SUBTYPE_CATEGORY_EXCEPTIONS.manualOnly, { hijab: 'jewelry' });
 assert.equal(FORMALITY_RANGE.min, 1);
@@ -562,51 +561,31 @@ const KNOWN_FIXTURE_EXCEPTION_KEYS = [
   'Set 4A|W1-C|camisole|1|colorFamily|champagne',
   'Set 4A|W1-D|t-shirt|1|neckline|round',
   'Set 4A|W2-A|abaya|0|neckline|round',
-  'Set 4A|W2-A|abaya|0|subType|abaya',
   'Set 4A|W2-A|hijab|1|subType|hijab',
-  'Set 4A|W2-B|abaya|0|colorFamily|emerald',
   'Set 4A|W2-B|abaya|0|neckline|round',
-  'Set 4A|W2-B|abaya|0|subType|abaya',
   'Set 4A|W2-C|hijab|1|colorFamily|lilac',
   'Set 4A|W2-C|hijab|1|subType|hijab',
   'Set 4A|W2-C|kaftan|0|colorFamily|lilac',
   'Set 4A|W2-C|kaftan|0|neckline|round',
-  'Set 4A|W3-A|trench|3|colorFamily|stone',
   'Set 4A|W3-B|midi-dress|0|neckline|round',
   'Set 4A|W3-C|mini-dress|0|neckline|round',
-  'Set 4A|W3-D|midi-dress|0|colorFamily|royal blue',
   'Set 4A|W3-D|midi-dress|0|neckline|round',
   'Set 4A|W4-A|low heels|1|subType|low heels',
   'Set 4A|W4-B|gele|1|colorFamily|lilac',
   'Set 4A|W4-B|iro-and-buba|0|colorFamily|lilac',
-  'Set 4A|W4-D|flats|1|colorFamily|tan',
   'Set 4A|W5-A|linen-set|0|subType|linen-set',
-  'Set 4A|W5-A|sandals|1|colorFamily|tan',
   'Set 4A|W5-B|t-shirt|2|neckline|round',
-  'Set 4A|W5-C|maxi-dress|0|colorFamily|emerald',
-  'Set 4A|W5-D|maxi-dress|0|colorFamily|ivory',
   'Set 4A|W5-D|trainers|1|subType|trainers',
   'Set 4A|W6-B|trainers|2|subType|trainers',
-  'Set 4A|W6-C|gele|1|colorFamily|royal blue',
-  'Set 4A|W6-C|maxi-dress|0|colorFamily|royal blue',
   'Set 4A|W6-C|maxi-dress|0|neckline|round',
-  'Set 4A|W6-D|sandals|1|colorFamily|tan',
   'Set 4B|B01|gele|1|colorFamily|lilac',
   'Set 4B|B01|iro-and-buba|0|colorFamily|lilac',
-  'Set 4B|B03|maxi-dress|0|colorFamily|emerald',
   'Set 4B|B04|midi-dress|0|neckline|round',
-  'Set 4B|B05|midi-dress|0|colorFamily|royal blue',
   'Set 4B|B05|midi-dress|0|neckline|round',
-  'Set 4B|B08|gele|1|colorFamily|wine',
-  'Set 4B|B08|iro-and-buba|0|colorFamily|wine',
   'Set 4B|B09|blouse|1|neckline|round',
-  'Set 4B|B09|gele|2|colorFamily|wine',
-  'Set 4B|B09|wrapper|0|colorFamily|wine',
   'Set 4B|B10|midi-dress|0|neckline|round',
   'Set 4B|B11|mini-dress|0|neckline|round',
-  'Set 4B|B12|flats|1|colorFamily|tan',
   'Set 4B|B12|midi-dress|0|neckline|round',
-  'Set 4B|B13|midi-dress|0|colorFamily|emerald',
   'Set 4B|B13|midi-dress|0|neckline|round',
   'Set 4B|B14|mini-dress|0|neckline|round',
   'Set 4B|B15|kaftan|0|neckline|round',
@@ -614,61 +593,32 @@ const KNOWN_FIXTURE_EXCEPTION_KEYS = [
   'Set 4B|B17|blouse|1|colorFamily|champagne',
   'Set 4B|B18|maxi-dress|0|neckline|round',
   'Set 4B|B19|linen-set|0|subType|linen-set',
-  'Set 4B|B20|slip-dress|0|colorFamily|emerald',
   'Set 4B|B21|t-shirt|1|neckline|round',
   'Set 4B|B22|crop-top|1|neckline|round',
-  'Set 4B|B23|gown|0|colorFamily|emerald',
   'Set 4B|B25|bodycon-dress|0|neckline|round',
-  'Set 4B|B26|sandals|1|colorFamily|tan',
   'Set 4B|B27|midi-dress|0|neckline|round',
   'Set 4B|B28|midi-dress|0|neckline|round',
   'Set 4B|B29|t-shirt|1|neckline|round',
   'Set 4B|B30|gele|1|colorFamily|lilac',
   'Set 4B|B30|iro-and-buba|0|colorFamily|lilac',
   'Set 5|L02|pumps|2|colorFamily|nude',
-  'Set 5|L04|blouse|0|colorFamily|royal blue',
-  'Set 5|L07|shirt|0|colorFamily|emerald',
   'Set 5|L07|pumps|2|colorFamily|nude',
-  'Set 5|L07|bag|3|colorFamily|tan',
   'Set 5|L09|pumps|2|colorFamily|nude',
-  'Set 5|L09|bag|3|colorFamily|tan',
-  'Set 5|L12|blouse|0|colorFamily|royal blue',
   'Set 5|L13|pumps|2|colorFamily|nude',
-  'Set 5|L14|skirt|1|colorFamily|wine',
-  'Set 5|L15|bag|3|colorFamily|tan',
-  'Set 5|L19|bag|3|colorFamily|tan',
   'Set 5|L26|heels|1|colorFamily|nude',
-  'Set 5|L30|bag|2|colorFamily|tan',
-  'Set 5|L35|bag|3|colorFamily|tan',
-  'Set 6|L03|flats|1|colorFamily|tan',
-  'Set 6|L03|bag|2|colorFamily|tan',
-  'Set 6|L04|dress|0|fabric|viscose',
-  'Set 6|L07|dress|0|colorFamily|emerald',
   'Set 6|L08|stilettos|1|fabric|metallic',
   'Set 6|L10|pumps|2|colorFamily|nude',
   'Set 6|L12|flats|1|colorFamily|nude',
-  'Set 6|L12|bag|2|colorFamily|tan',
-  'Set 6|L13|dress|0|colorFamily|emerald',
   'Set 6|L15|flats|2|colorFamily|nude',
-  'Set 6|L15|bag|3|colorFamily|tan',
-  'Set 6|L20|gown|0|colorFamily|wine',
-  'Set 6|L20|gele|1|colorFamily|wine',
   'Set 6|L20|heels|2|fabric|metallic',
   'Set 6|L20|clutch|3|fabric|beaded',
-  'Set 6|L21|gown|0|colorFamily|emerald',
   'Set 6|L21|heels|2|fabric|metallic',
   'Set 6|L21|clutch|3|fabric|beaded',
-  'Set 6|L22|bag|2|colorFamily|tan',
   'Set 6|L23|flats|2|fabric|metallic',
   'Set 6|L27|pumps|2|colorFamily|nude',
-  'Set 6|L27|bag|3|colorFamily|tan',
-  'Set 6|L28|bag|3|colorFamily|tan',
   'Set 6|L30|pumps|2|colorFamily|neon',
-  'Set 6|L33|sneakers|2|fabric|canvas',
-  'Set 6|L33|bag|3|colorFamily|tan',
   'Set 6|L37|heels|1|fabric|metallic',
   'Set 6|L37|clutch|2|fabric|metallic',
-  'Set 6|L41|sneakers|2|fabric|canvas',
   'Set 6|L42|heels|1|colorFamily|nude',
 ].sort();
 assert.deepEqual(fixtureExceptions.map(fixtureExceptionKey).sort(), KNOWN_FIXTURE_EXCEPTION_KEYS,

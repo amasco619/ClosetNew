@@ -1863,3 +1863,17 @@ mtime_ms = 1795900282590
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/e3b84cf4-9aef-437f-ae9d-457bf785007a/b5e3eba1-ea07-4799-a876-0617e7fe9722"
 storage_version_token = "1795900294132124"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "VrByM29dJjOwHfWfdFLA8"
+uri = "file://docs/reports/r54-classifier-regression/report.html"
+type = "html"
+title = "R-54 implementation and migration review"
+description = "Complete regression and colour tables, files changed, test results, exact migration/rollback SQL and SHA-256 hashes. No production migration applied."
+logical_id = "3997bf96-f196-420d-ac9c-6b17fe819869"
+content_hash = "sha256:7c66c76999852ad2f43b5f510d5629a11072a952c36744a8d2100435cd002f07"
+size = 38377
+mtime_ms = 1796342905989
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/3997bf96-f196-420d-ac9c-6b17fe819869/b22d953d-e05a-4bdc-9dcd-9f38d784a1d6"
+storage_version_token = "1796342935302574"
+content_type = "text/html"

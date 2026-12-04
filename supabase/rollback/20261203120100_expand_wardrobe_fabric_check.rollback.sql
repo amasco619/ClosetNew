@@ -1,4 +1,6 @@
 -- Roll back R-54 fabric expansion, but only when no row uses the added values.
+BEGIN;
+LOCK TABLE public.wardrobe_items IN ACCESS EXCLUSIVE MODE;
 DO $$
 BEGIN
   IF EXISTS (
@@ -21,3 +23,4 @@ ALTER TABLE public.wardrobe_items
       'ankara/wax print', 'adire', 'brocade', 'sequin', 'crepe', 'wool blend',
       'polyester blend'
     ));
+COMMIT;

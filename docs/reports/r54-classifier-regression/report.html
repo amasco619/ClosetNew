@@ -1,0 +1,235 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>R-54 vocabulary and migration review</title><style>body{font:16px/1.55 system-ui,sans-serif;color:#18202b;background:#faf9f5;margin:0}main{max-width:1100px;margin:auto;padding:32px 20px 80px}h1{font-size:32px;line-height:1.2}h2{font-size:24px;margin-top:44px;border-bottom:1px solid #d4d2c9;padding-bottom:8px}h3{font-size:18px;overflow-wrap:anywhere}p{max-width:92ch;overflow-wrap:anywhere}.bullet{padding-left:20px;position:relative}.bullet:before{content:"•";position:absolute;left:0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;font-size:14px;width:100%;background:#fff}td,th{border:1px solid #d5d5cf;padding:9px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eeede6}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef0f3;padding:18px;border:1px solid #cbd0d7;font-size:13px}aside{border-left:4px solid #9e7423;padding:10px 16px;background:#faf0d9}a{color:#284d87}</style><main><aside>Review only. No production migration has been applied. Exact SQL and rollback text follows the report.</aside><h1>R-54 vocabulary additions, classifier alignment and migration review</h1><p>Completed 4 December 2026. No production migration, deployment, judge generation or Set 6 rerun.</p><h2>Result and approval boundary</h2><p>The data vocabulary accepts the six approved colours, viscose and canvas. Manual colour and fabric controls have not gained chip rows: their new controls remain deferred to R-55. The classifier now uses outerwear for cardigan, hoodie and sports-hoodie.</p><p>Two migration proposals and two safe rollbacks are ready for the owner's review. Only a disposable local PostgreSQL 17 cluster was used to apply them for tests. Production has not been queried or migrated in this task. Until the owner applies the proposals, production retains the 32-fabric constraint and the original 26-colour print validator; writes using new fabric/print values will be rejected there.</p><p>The downloadable HTML review includes the exact contents of all four SQL files alongside their SHA-256 values. No SQL should be applied based on this report without the owner's approval.</p><h2>Validation</h2><div class="table-wrap"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody><tr><td>Final clean full test invocation, npm test</td><td>174 suites passed, 0 failed</td></tr><tr><td>Initial full test invocation</td><td>169 passed, 5 failed; outdated assumptions/mocks fixed, then the entire suite was run cleanly</td></tr><tr><td>npm run typecheck</td><td>Passed</td></tr><tr><td>npm run lint</td><td>Passed</td></tr><tr><td>Disposable PostgreSQL tests</td><td>Passed: old rejection, widened acceptance, NULL, transaction rollback, invalid values, fail-safe rollbacks</td></tr><tr><td>53 protected-file checksums</td><td>53/53 passed</td></tr><tr><td>108 stored Set 4 request bodies</td><td>108/108 byte-identical</td></tr><tr><td>Set 4 body manifest SHA-256</td><td>24794c7e9d65e9563ad0acefae4dccd40efc35d87808f368d83164ca2c246486</td></tr><tr><td>Backend after restart</td><td>Started cleanly on port 5000</td></tr><tr><td>Preview screenshot</td><td>Expo Go landing page loaded; not the signed-in native forms</td></tr></tbody></table></div><p>The initial failures were the Add Item replacement harness missing the newly imported canonical colour list; the canonical UI harness interpreting a TypeScript assertion as JavaScript; the print-colour test treating wine as outside the canonical list; a classifier colour test pinning 26 instead of the widened data list; and the historical R-51 migration test comparing its deliberately unchanged 32-value SQL against the new 34-value vocabulary. Tests were updated, not weakened to skip these paths. The new suite still reads ordered migration definitions.</p><h2>Colour treatment</h2><div class="table-wrap"><table><thead><tr><th>Colour</th><th>Classifier word/synonym resolution</th><th>Nearest-RGB recovery</th><th>Print guard neutral?</th><th>Judge export</th><th>Frozen v3.7 wheel</th><th>Frozen perceptual centroid</th></tr></thead><tbody><tr><td>ivory</td><td>ivory; ivory white maps to ivory</td><td>Dedicated server centroid</td><td>Yes</td><td>ivory, unchanged</td><td>Unlisted: neutral fallback</td><td>Unlisted: grey fallback</td></tr><tr><td>stone</td><td>stone; stone grey/gray maps to stone</td><td>Dedicated server centroid</td><td>Yes</td><td>stone, unchanged</td><td>Unlisted: neutral fallback</td><td>Unlisted: grey fallback</td></tr><tr><td>tan</td><td>tan; tan brown maps to tan</td><td>Dedicated server centroid</td><td>Yes</td><td>tan, unchanged</td><td>Unlisted: neutral fallback</td><td>Unlisted: grey fallback</td></tr><tr><td>wine</td><td>wine; wine red maps to wine</td><td>Dedicated server centroid</td><td>No</td><td>wine, unchanged</td><td>Unlisted: neutral fallback</td><td>Unlisted: grey fallback</td></tr><tr><td>emerald</td><td>emerald; emerald green maps to emerald</td><td>Dedicated server centroid</td><td>No</td><td>emerald, unchanged</td><td>Explicit hue 4, non-neutral</td><td>Explicit HSL 155/0.65/0.40</td></tr><tr><td>royal blue</td><td>royal blue; royalblue maps to royal blue</td><td>Dedicated server centroid</td><td>No</td><td>royal blue, unchanged</td><td>Unlisted: neutral fallback</td><td>Unlisted: grey fallback</td></tr></tbody></table></div><p>All pre-existing classifier synonyms remain intact. Exact/case-normalised words resolve before RGB recovery. RGB recovery still uses the existing CIE76 maximum distance of 25, now comparing against all 32 server colour centroids. Synthetic tests use each new centroid to check recovery to its own token.</p><p>The six names were already accepted by the judge colour allowlist, so their exported primary colour wording is unchanged. They are removed from the judge-only exception list, not from the judge allowlist. The print guard reads the widened data vocabulary rather than the temporarily narrower manual controls. Ivory, stone and tan were already in its neutral set; wine, emerald and royal blue are non-neutral. New print-colour membership can therefore affect that existing predicate when the print switch is enabled, as requested; no guard algorithm or floor rule was changed.</p><p>The frozen tables in constants/colorTheory.ts and constants/colorPerceptual.ts are read-only and unchanged. Unknown perceptual families use HSL 0/0/0.5 when no measured HSL is available. A classifier-provided measured HSL/Lab remains available independently of the frozen family table. No v3.7 compatibility alias was added.</p><h2>What the existing screens show until R-55</h2><div class="table-wrap"><table><thead><tr><th>Workflow</th><th>Label and selected state for a new stored/classified colour</th><th>Preservation</th></tr></thead><tbody><tr><td>Single Add</td><td>Existing review summary shows the literal lower-case colour token, for example royal blue, beside its swatch. The unchanged 26-colour control has no chip for the new colour, so none highlights.</td><td>Prefill, classifier-response and accent-save checks use the full canonical list; an unchanged value is retained.</td></tr><tr><td>Bulk Review</td><td>The garment card shows the colour token in its existing colour label. The expanded editor has no matching new-colour chip and thus no selected colour highlight for it.</td><td>The current classification retains the value unless the user chooses a different colour.</td></tr><tr><td>Saved edit</td><td>The existing colour metadata row shows the token and swatch. Opening the colour editor shows only the original options, with none selected for the new colour.</td><td>Other corrections do not clear the stored colour.</td></tr><tr><td>Multi-item review</td><td>Existing text shows Suggested colour: followed by the token. Change colour opens the existing original-colour controls; none represents the new token.</td><td>The classified value and save construction retain it.</td></tr></tbody></table></div><p>No colour/fabric rows or new layout components were added. The module explicitly declares the temporary difference between the data vocabulary and manual option lists. Display swatch mappings were added without making colours selectable. The six canonical colour labels remain lower-case stored labels, not a new title-case label scheme.</p><p>Viscose/canvas are accepted by the shared Fabric type, runtime validation, single-add save, bulk save and multi-item construction. Shoes and bags can carry a visually supported fabric returned by either classifier route; they have no new fabric control. The judge emits Fabric: Viscose or Fabric: Canvas. The current shoe/bag forms do not display a fabric field, so these stored values are not visibly reviewable there until R-55; data is retained, not silently dropped. For core garments, the existing fabric controls still offer 32 values: a classified viscose/canvas value has no matching selected chip. Saved Item Detail has no general fabric editor today.</p><p>No shoes/bags photograph is present in this authorised 18-photo set; shoe/bag acceptance and export are demonstrated by synthetic production-function tests, not a photo regression or device test.</p><h2>Subtype decisions and remaining differences</h2><p class="bullet">Cardigan, hoodie and sports-hoodie moved from the classifier's top list to outerwear, matching the picker and the owner's 3 December decision. Production's zero-cardigan-row fact was supplied by the owner; this task made no row migration.</p><p class="bullet">Abaya is dress and ichafu is jewelry, consistent with the existing Nigerian adapter category map. Both were already judge-safe; they now enter through the shared picker/classifier vocabulary rather than being judge-only.</p><p class="bullet">New classifier storage uses pea-coat, the picker spelling. The classifier accepts peacoat as an alias. Both remain judge-safe so historical peacoat exports do not change.</p><p class="bullet">Kitten-heels, slingbacks, sheath-dress, fitted-top and graphic-tee were added to classifier lists because they already have distinct picker tokens. Varsity-jacket now also matches the existing picker. Windbreaker is consistently outerwear in prompt and validator, resolving their previous disagreement.</p><p class="bullet">Polo remains a proposal, not a classifier addition: the picker separately offers polo and polo-shirt, so adding both as indistinguishable AI choices would preserve a confusion rather than resolve it. Polo-shirt remains the classifier token; polo remains an explicit manual-only difference.</p><p class="bullet">Bulk subtype controls now include gyale, kallabi, mayafi and hijab using the existing manual-subtype helper. They remain manual-only; no new AI subtype inference was added for them.</p><p class="bullet">When a classifier subtype does not exist in the selected category's picker, Single Add's existing initial/response checks still clear it to an empty selection; the user must choose. This behaviour was not changed. The listed top/cardigan mismatch is removed by aligning the classifier, not by loosening category validation.</p><p class="bullet">Selection limits, dress versus top-and-bottom route validation, layering/covering logic, judge prompts and floor rules were not changed. R-60 covering-layer logic remains outside this task.</p><h2>Daily-engine outerwear behaviour, read-only</h2><p>Weather is enabled unless profile.weatherEnabled is explicitly false. With an available forecast, the existing outerwear rule requires a layer when the daily low is below 12 Celsius; suppresses it when the low is above 18 and high above 24; otherwise leaves it optional. With weather disabled or unavailable it uses the existing optional/season-style path. Existing rain and warmth filters also apply. The frozen Just Added path can suppress an outerwear item on a hot day or reject a warmth mismatch greater than one band on a cold day. Cardigan therefore becomes subject to those existing layer/weather gates now that it is classified as outerwear.</p><p>The frozen warmth table explicitly knows cardigan as mild. It spells peacoat without a hyphen, so a newly canonical pea-coat with no explicit warmthBand uses the existing mild default, not its peacoat cold entry. This pre-existing picker/engine spelling difference is reported only; no frozen table was changed.</p><h2>Authorised classifier regression configuration</h2><p class="bullet">Inputs: exactly the 18 named JPEGs in .local/private-classifier-regression/images, read-only and transmitted only to the classifier.</p><p class="bullet">Comparison: previous R-45 results.json and regression.csv; the named historical R-28 CSV was read for prior context. No other reports were searched.</p><p class="bullet">Old single-item prompt hash: ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1.</p><p class="bullet">New single-item prompt hash: 604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3.</p><p class="bullet">Requested model order: gemini-3.5-flash-lite, then existing gemini-3.5-flash fallback. Served model on all 18 calls: gemini-3.5-flash-lite.</p><p class="bullet">Temperature 0.1, JSON response mode, initial maxOutputTokens 512, existing production reliability/thinking settings; serial photographs. Any production reliability attempts would be logged and counted. There were none beyond the first attempt for each photograph.</p><p class="bullet">Hard limits: 60 generation calls and US$0.15. Before each generation, provider countTokens reserves the full configured output allowance using the R-45 conservative Flash price proxy: US$0.75/million input and US$3.75/million output, including thoughts. Unknown usage retains the reservation. Intent is written before network I/O; the runner refuses an existing output directory.</p><p class="bullet">Actual: 18 generation calls, 0 retries, 0 transport errors/timeouts, 0 parse/schema failures, 0 refusals. Input 67,648 tokens; output 2,172; thoughts 0. Estimated cost US$0.058881, using the conservative proxy, not a billing receipt.</p><p class="bullet">The classifier prompt was not tuned or rerun after the output. All model outputs and both attempt/intent logs are retained.</p><h2>Per-photo results versus the last R-45 result</h2><div class="table-wrap"><table><thead><tr><th>Photo</th><th>Category</th><th>Subtype</th><th>Colour</th><th>Fabric</th><th>Change versus R-45</th></tr></thead><tbody><tr><td>denim-jacket.jpg</td><td>outerwear</td><td>denim-jacket</td><td>blue</td><td>denim</td><td>None</td></tr><tr><td>denim-jeans.jpg</td><td>bottom</td><td>jeans</td><td>blue</td><td>denim</td><td>None</td></tr><tr><td>knit-cardigan.jpg</td><td>outerwear</td><td>cardigan</td><td>brown</td><td>knit</td><td>Expected category top to outerwear; unexpected colour red to brown</td></tr><tr><td>knit-sweater.jpg</td><td>top</td><td>sweater</td><td>cream</td><td>knit</td><td>None</td></tr><tr><td>leather-jacket.jpg</td><td>outerwear</td><td>leather-jacket</td><td>black</td><td>leather</td><td>None</td></tr><tr><td>leather-skirt.jpg</td><td>bottom</td><td>midi-skirt</td><td>brown</td><td>leather</td><td>None</td></tr><tr><td>linen-dress.jpg</td><td>dress</td><td>midi-dress</td><td>olive</td><td>linen</td><td>None</td></tr><tr><td>linen-shirt.jpg</td><td>top</td><td>button-down</td><td>beige</td><td>linen</td><td>None</td></tr><tr><td>nigerian-ankara-dress.jpg</td><td>dress</td><td>midi-dress</td><td>blue</td><td>cotton</td><td>Fabric ankara/wax print to cotton</td></tr><tr><td>nigerian-aso-oke-agbada.jpg</td><td>dress</td><td>boubou</td><td>blue</td><td>Unset</td><td>Fabric cotton to absent</td></tr><tr><td>nigerian-george-wrapper.jpg</td><td>bottom</td><td>wrapper</td><td>purple</td><td>lace</td><td>Previously refused; now classifies</td></tr><tr><td>nigerian-lace-blouse.jpg</td><td>top</td><td>blouse</td><td>royal blue</td><td>lace</td><td>Colour blue to royal blue; fabric french lace to lace</td></tr><tr><td>plain-cotton-blouse.jpg</td><td>top</td><td>button-down</td><td>blue</td><td>cotton</td><td>None</td></tr><tr><td>plain-cotton-tshirt.jpg</td><td>top</td><td>t-shirt</td><td>white</td><td>cotton</td><td>None</td></tr><tr><td>satin-shirt.jpg</td><td>top</td><td>button-down</td><td>navy</td><td>satin</td><td>None</td></tr><tr><td>satin-slip-dress.jpg</td><td>dress</td><td>slip-dress</td><td>pink</td><td>satin</td><td>None</td></tr><tr><td>silk-blouse.jpg</td><td>top</td><td>button-down</td><td>teal</td><td>satin</td><td>None</td></tr><tr><td>silk-wrap-dress.jpg</td><td>dress</td><td>wrap-dress</td><td>cream</td><td>satin</td><td>None</td></tr></tbody></table></div><p>All 17 photographs that classified successfully in R-45 still classify; the previously refused George wrapper also classifies, giving 18/18. This is classification availability, not a claim that every material suggestion is accurate.</p><p>No plain garment gained a Nigerian-specific fabric label. Both named plain cotton controls stayed cotton. Royal blue on the lace blouse is visually plausible on inspection of its saturated blue photograph. The cardigan photograph is visibly red/rust-toned; brown is an unexpected, questionable change relative to R-45, independent of the expected category correction. The Ankara dress lost the more specific fabric label; the lace blouse became less specific; the agbada's fabric became unknown. The wrapper's lace result does not establish its textile identity as George. None of these findings was tuned or silently rerun.</p><p>Wine, emerald, ivory, stone and tan were not emitted as primary colours in this photo set. Their word/alias/RGB, neutral-policy, export and storage acceptance are covered by synthetic tests, but sensible use on real photographs of those five colours is not established by this run. No more photographs or calls were added.</p><h2>Migration files and immutable review hashes</h2><div class="table-wrap"><table><thead><tr><th>File</th><th>SHA-256</th></tr></thead><tbody><tr><td>supabase/migrations/20261203120000_expand_print_colours_validator.sql</td><td>08d56f7909e6903246db9aa804c9c390f61079051e8266e57d87bfcb0dcea03c</td></tr><tr><td>supabase/rollback/20261203120000_expand_print_colours_validator.rollback.sql</td><td>e9bdcffea8998463faaa790e9c68e2d1c09e8cff37adeebcb018b4d9d46a7e41</td></tr><tr><td>supabase/migrations/20261203120100_expand_wardrobe_fabric_check.sql</td><td>2601a230a06cb4cf15f10ae19fcc3dacb27bef990ec78cb0face0bc19561f554</td></tr><tr><td>supabase/rollback/20261203120100_expand_wardrobe_fabric_check.rollback.sql</td><td>67a2f216fc30bb2ef3e8ca544aba7ad0631258e952abf7e43e390f754d00ba67</td></tr></tbody></table></div><p>The print migration replaces only the existing semantics-validator function, preserving all other branches, security search path and limits. The fabric proposal is one atomic ALTER statement with DROP and ADD in the same statement; NULL remains permitted by SQL CHECK semantics. Each rollback takes an exclusive wardrobe-table lock inside a transaction and refuses to narrow the vocabulary while a row uses an added value. This avoids a concurrent write racing the preflight. Even after removing the explicit guard, the fabric CHECK would reject incompatible existing data; the explicit guard gives a clearer failure.</p><p>Local tests insert every current fabric and colour, test the new values against the old definitions, test NULL, invalid fabric, invalid/duplicate/overlong print arrays, and both safe rollback refusal and successful restoration. Transactional acceptance probes leave no rows. No migration has been applied to production; a live read-only verification is deferred until the owner applies them.</p><h2>Contract changes and tests</h2><p>New tests:</p><p class="bullet">__tests__/r54Vocabulary.test.ts: exact and alias colour resolution; each new nearest-RGB centroid; neutral/non-neutral print-guard behaviour; new colour/print semantic preservation and judge exports; unchanged manual option counts; outerwear-only subtype validation; peacoat canonicalisation and historical export; new subtype acceptance; manual bulk coverings; shoe/bag viscose/canvas processing, multi-item validation and title-case judge fabric export.</p><p class="bullet">__tests__/r54VocabularyMigrations.test.ts: disposable PostgreSQL acceptance, old rejection, NULL, invalid input and safe forward/rollback tests.</p><p>Updated tests:</p><p class="bullet">__tests__/vocabularyContract.test.ts: widened module/ordered SQL contract; declared pre-R55 manual-list differences; classifier/picker alignment; remove resolved fixture exceptions without modifying fixtures.</p><p class="bullet">__tests__/classifierColourContract.test.ts: canonical 32-colour data list versus temporary 26-colour manual list; preserve existing synonym and colour-distinction coverage.</p><p class="bullet">__tests__/fabricConstraintMigration.test.ts: keep R-51's historical 32-value acceptance test while checking the latest migration against the current vocabulary.</p><p class="bullet">__tests__/checkLookJudge.test.ts: wine is now canonical/non-neutral; champagne remains outside the wardrobe palette.</p><p class="bullet">__tests__/addItemReplacementContract.test.ts and __tests__/canonicalWardrobeUi.test.ts: use the actual imported canonical palette in the real-callback test harnesses, and compile TypeScript before VM evaluation.</p><p>Resolved/declarative disagreements: six formerly judge-only colours now canonical; viscose/canvas now canonical; abaya/ichafu now picker/classifier entries; the three layer subtypes now outerwear; missing safe classifier subtype entries added; windbreaker prompt/validator placement aligned; pea-coat canonical storage with historical peacoat judge compatibility; covering values added to bulk via the manual-only helper. Polo stays explicitly manual-only. Existing round neckline, wide-leg fit, manual-only covering, deferred colour and unsupported finish exceptions remain. The Set 6 fabric exceptions drop from 11 to 8 facts because viscose (one) and canvas (two) are now valid; metallic/beaded remain outside the fabric vocabulary.</p><h2>Files changed or added</h2><p class="bullet">shared/garmentVocabulary.ts</p><p class="bullet">constants/colorFamilyOptions.ts</p><p class="bullet">constants/fabricOptions.ts</p><p class="bullet">app/add-item.tsx</p><p class="bullet">components/BulkItemEditPanel.tsx</p><p class="bullet">server/classify-garment.ts</p><p class="bullet">server/classify-multi-item.ts</p><p class="bullet">server/checkLookPrintColoursCantJudge.ts</p><p class="bullet">server/README.md</p><p class="bullet">scripts/run-r54-classifier-regression.ts</p><p class="bullet">supabase/migrations/20261203120000_expand_print_colours_validator.sql</p><p class="bullet">supabase/migrations/20261203120100_expand_wardrobe_fabric_check.sql</p><p class="bullet">supabase/rollback/20261203120000_expand_print_colours_validator.rollback.sql</p><p class="bullet">supabase/rollback/20261203120100_expand_wardrobe_fabric_check.rollback.sql</p><p class="bullet">__tests__/r54Vocabulary.test.ts</p><p class="bullet">__tests__/r54VocabularyMigrations.test.ts</p><p class="bullet">__tests__/vocabularyContract.test.ts</p><p class="bullet">__tests__/classifierColourContract.test.ts</p><p class="bullet">__tests__/fabricConstraintMigration.test.ts</p><p class="bullet">__tests__/checkLookJudge.test.ts</p><p class="bullet">__tests__/addItemReplacementContract.test.ts</p><p class="bullet">__tests__/canonicalWardrobeUi.test.ts</p><p class="bullet">TECHNICAL.md</p><p class="bullet">docs/reports/r54-classifier-regression/README.md</p><p class="bullet">docs/reports/r54-classifier-regression/report.html</p><p class="bullet">docs/reports/r54-classifier-regression/results.json</p><p class="bullet">docs/reports/r54-classifier-regression/regression.csv</p><p class="bullet">docs/reports/r54-classifier-regression/attempts.jsonl</p><p class="bullet">docs/reports/r54-classifier-regression/call-starts.jsonl</p><p class="bullet">docs/reports/r54-classifier-regression/manifest.json</p><h2>Restrictions, other findings and verification limits</h2><p>No manual search or file open of ratings, gold, reviewer-vote or stylist-score data occurred in this continuation. Searches were confined to source directories and explicitly named files. The prescribed hash-only integrity commands and the required full test suite were run; existing contract tests consumed their named description-only fixtures and printed exception diagnostics. No fixture, frozen prompt or protected engine file was edited. The prohibited release-readiness script was not run. The body verifier also checked the specified manifest hash.</p><p>The browser smoke screenshot reached the Expo Go landing page, not an authenticated mobile screen. It recorded a 404 resource warning; that was not investigated or changed because it is outside this data-layer task. Native form rendering, physical Android scrolling/touches, reinstall/reload and live production persistence were not verified. There was no automated native/browser interaction run and no claim that synthetic tests prove physical-device behaviour.</p><p>The request already schedules R-55 for manual selection controls. The five unrepresented new colours need real-photo coverage before claiming perceptual accuracy. The unexpected cardigan colour, less specific fabric suggestions, existing silk-photo satin suggestions and frozen pea-coat/peacoat warmth spelling are report-only findings; no extra model calls, vocabulary additions or engine fixes were made.</p><h2 id="exact-sql">Exact SQL for approval</h2><section><h3>supabase/migrations/20261203120000_expand_print_colours_validator.sql</h3><pre><code>-- Proposal only: apply only after the user approves this exact migration.
+-- Add the six R-54 wardrobe colours to stored print-colour validation.
+CREATE OR REPLACE FUNCTION public.valid_wardrobe_recommendation_semantics(value jsonb)
+RETURNS boolean
+LANGUAGE plpgsql IMMUTABLE
+SET search_path = pg_catalog
+AS $$
+DECLARE
+  field text;
+  component text;
+  allowed text[];
+  number_value numeric;
+BEGIN
+  IF value IS NULL THEN RETURN true; END IF;
+  IF jsonb_typeof(value) &lt;&gt; 'object' OR octet_length(value::text) &gt; 4096 THEN RETURN false; END IF;
+  IF value - ARRAY[
+    'accentColor', 'weight', 'neckline', 'sleeveLength', 'rise', 'warmthBand',
+    'formalityLevel', 'seasonTags', 'metalTone', 'dominantHsl', 'dominantLab',
+    'confirmedFields', 'purchasePrice', 'textileIdentity', 'printColors'
+  ] &lt;&gt; '{}'::jsonb THEN RETURN false; END IF;
+  FOR field IN SELECT jsonb_object_keys(value) LOOP
+    IF field IN ('formalityLevel', 'purchasePrice') THEN
+      IF jsonb_typeof(value-&gt;field) &lt;&gt; 'number' THEN RETURN false; END IF;
+      number_value := (value-&gt;&gt;field)::numeric;
+      IF field = 'formalityLevel' AND (number_value &lt; 1 OR number_value &gt; 10) THEN RETURN false; END IF;
+      IF field = 'purchasePrice' AND (number_value &lt;= 0 OR number_value &gt; 1000000000) THEN RETURN false; END IF;
+    ELSIF field IN ('seasonTags', 'confirmedFields', 'printColors') THEN
+      IF jsonb_typeof(value-&gt;field) &lt;&gt; 'array' THEN RETURN false; END IF;
+      allowed := CASE field
+        WHEN 'seasonTags' THEN ARRAY['winter', 'summer', 'spring', 'fall', 'all-season']
+        WHEN 'printColors' THEN ARRAY[
+          'black', 'white', 'grey', 'ivory', 'cream', 'stone', 'beige', 'tan', 'camel', 'brown',
+          'khaki', 'mustard', 'gold', 'silver', 'red', 'maroon', 'burgundy', 'coral', 'orange',
+          'yellow', 'wine', 'olive', 'green', 'emerald', 'mint', 'teal', 'blue', 'royal blue',
+          'navy', 'lavender', 'purple', 'pink'
+        ]
+        ELSE ARRAY['category', 'subType', 'colorFamily', 'accentColor', 'pattern',
+          'patternScale', 'fabric', 'fit', 'weight', 'neckline', 'sleeveLength',
+          'rise', 'warmthBand', 'formalityLevel', 'seasonTags', 'occasionTags',
+          'metalTone', 'dominantHsl', 'dominantLab', 'textileIdentity', 'printColors'] END;
+      IF jsonb_array_length(value-&gt;field) &gt; (CASE WHEN field = 'printColors' THEN 3 ELSE cardinality(allowed) END) THEN
+        RETURN false;
+      END IF;
+      IF EXISTS (
+        SELECT 1 FROM jsonb_array_elements(value-&gt;field) entry
+        WHERE jsonb_typeof(entry) &lt;&gt; 'string' OR NOT (entry #&gt;&gt; '{}') = ANY(allowed)
+      ) THEN RETURN false; END IF;
+      IF field = 'printColors' AND (
+        SELECT count(*) &lt;&gt; count(DISTINCT entry #&gt;&gt; '{}')
+        FROM jsonb_array_elements(value-&gt;field) entry
+      ) THEN RETURN false; END IF;
+    ELSIF field IN ('dominantHsl', 'dominantLab') THEN
+      allowed := CASE field WHEN 'dominantHsl' THEN ARRAY['h','s','l'] ELSE ARRAY['L','a','b'] END;
+      IF jsonb_typeof(value-&gt;field) &lt;&gt; 'object'
+         OR (value-&gt;field) - allowed &lt;&gt; '{}'::jsonb
+         OR NOT (value-&gt;field ?&amp; allowed) THEN RETURN false; END IF;
+      FOREACH component IN ARRAY allowed LOOP
+        IF jsonb_typeof(value-&gt;field-&gt;component) &lt;&gt; 'number' THEN RETURN false; END IF;
+        number_value := (value-&gt;field-&gt;&gt;component)::numeric;
+        IF field = 'dominantHsl' THEN
+          IF number_value &lt; 0 OR number_value &gt; (CASE component WHEN 'h' THEN 360 ELSE 1 END) THEN RETURN false; END IF;
+        ELSE
+          IF component = 'L' AND (number_value &lt; 0 OR number_value &gt; 100) THEN RETURN false; END IF;
+          IF component IN ('a','b') AND (number_value &lt; -200 OR number_value &gt; 200) THEN RETURN false; END IF;
+        END IF;
+      END LOOP;
+    ELSE
+      IF jsonb_typeof(value-&gt;field) &lt;&gt; 'string' THEN RETURN false; END IF;
+      allowed := CASE field
+        WHEN 'weight' THEN ARRAY['light','mid','heavy']
+        WHEN 'neckline' THEN ARRAY['crew','v-neck','scoop','turtleneck','boat','square','halter','off-shoulder','collared']
+        WHEN 'sleeveLength' THEN ARRAY['sleeveless','short','three-quarter','long']
+        WHEN 'rise' THEN ARRAY['low','mid','high']
+        WHEN 'warmthBand' THEN ARRAY['cold','cool','mild','warm','hot']
+        WHEN 'metalTone' THEN ARRAY['gold','silver','rose-gold','mixed','none']
+        WHEN 'textileIdentity' THEN ARRAY[
+          'george', 'hollandais', 'akwete', 'aso-oke', 'adire', 'brocade', 'lace',
+          'lace-swiss-voile', 'lace-cord', 'lace-french', 'lace-guipure', 'lace-beaded'
+        ]
+        ELSE NULL END;
+      IF allowed IS NOT NULL AND NOT (value-&gt;&gt;field) = ANY(allowed) THEN RETURN false; END IF;
+      IF field = 'accentColor' AND length(value-&gt;&gt;field) NOT BETWEEN 1 AND 64 THEN RETURN false; END IF;
+    END IF;
+  END LOOP;
+  RETURN true;
+END;
+$$;
+</code></pre></section><section><h3>supabase/rollback/20261203120000_expand_print_colours_validator.rollback.sql</h3><pre><code>-- Roll back R-54 print-colour expansion.
+-- Refuse rollback if stored semantics already use any of the six added colours.
+BEGIN;
+LOCK TABLE public.wardrobe_items IN ACCESS EXCLUSIVE MODE;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.wardrobe_items wi
+    CROSS JOIN LATERAL jsonb_array_elements(
+      CASE
+        WHEN jsonb_typeof(wi.recommendation_semantics-&gt;'printColors') = 'array'
+          THEN wi.recommendation_semantics-&gt;'printColors'
+        ELSE '[]'::jsonb
+      END
+    ) entry
+    WHERE entry #&gt;&gt; '{}' IN ('ivory', 'stone', 'tan', 'wine', 'emerald', 'royal blue')
+  ) THEN
+    RAISE EXCEPTION 'Cannot roll back print-colour vocabulary while rows use R-54 colours';
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.valid_wardrobe_recommendation_semantics(value jsonb)
+RETURNS boolean
+LANGUAGE plpgsql IMMUTABLE
+SET search_path = pg_catalog
+AS $$
+DECLARE
+  field text;
+  component text;
+  allowed text[];
+  number_value numeric;
+BEGIN
+  IF value IS NULL THEN RETURN true; END IF;
+  IF jsonb_typeof(value) &lt;&gt; 'object' OR octet_length(value::text) &gt; 4096 THEN RETURN false; END IF;
+  IF value - ARRAY[
+    'accentColor', 'weight', 'neckline', 'sleeveLength', 'rise', 'warmthBand',
+    'formalityLevel', 'seasonTags', 'metalTone', 'dominantHsl', 'dominantLab',
+    'confirmedFields', 'purchasePrice', 'textileIdentity', 'printColors'
+  ] &lt;&gt; '{}'::jsonb THEN RETURN false; END IF;
+  FOR field IN SELECT jsonb_object_keys(value) LOOP
+    IF field IN ('formalityLevel', 'purchasePrice') THEN
+      IF jsonb_typeof(value-&gt;field) &lt;&gt; 'number' THEN RETURN false; END IF;
+      number_value := (value-&gt;&gt;field)::numeric;
+      IF field = 'formalityLevel' AND (number_value &lt; 1 OR number_value &gt; 10) THEN RETURN false; END IF;
+      IF field = 'purchasePrice' AND (number_value &lt;= 0 OR number_value &gt; 1000000000) THEN RETURN false; END IF;
+    ELSIF field IN ('seasonTags', 'confirmedFields', 'printColors') THEN
+      IF jsonb_typeof(value-&gt;field) &lt;&gt; 'array' THEN RETURN false; END IF;
+      allowed := CASE field
+        WHEN 'seasonTags' THEN ARRAY['winter', 'summer', 'spring', 'fall', 'all-season']
+        WHEN 'printColors' THEN ARRAY[
+          'black', 'white', 'grey', 'cream', 'beige', 'camel', 'brown', 'khaki',
+          'mustard', 'gold', 'silver', 'red', 'maroon', 'burgundy', 'coral', 'orange', 'yellow',
+          'olive', 'green', 'mint', 'teal', 'blue', 'navy', 'lavender', 'purple', 'pink'
+        ]
+        ELSE ARRAY['category', 'subType', 'colorFamily', 'accentColor', 'pattern',
+          'patternScale', 'fabric', 'fit', 'weight', 'neckline', 'sleeveLength',
+          'rise', 'warmthBand', 'formalityLevel', 'seasonTags', 'occasionTags',
+          'metalTone', 'dominantHsl', 'dominantLab', 'textileIdentity', 'printColors'] END;
+      IF jsonb_array_length(value-&gt;field) &gt; (CASE WHEN field = 'printColors' THEN 3 ELSE cardinality(allowed) END) THEN
+        RETURN false;
+      END IF;
+      IF EXISTS (
+        SELECT 1 FROM jsonb_array_elements(value-&gt;field) entry
+        WHERE jsonb_typeof(entry) &lt;&gt; 'string' OR NOT (entry #&gt;&gt; '{}') = ANY(allowed)
+      ) THEN RETURN false; END IF;
+      IF field = 'printColors' AND (
+        SELECT count(*) &lt;&gt; count(DISTINCT entry #&gt;&gt; '{}')
+        FROM jsonb_array_elements(value-&gt;field) entry
+      ) THEN RETURN false; END IF;
+    ELSIF field IN ('dominantHsl', 'dominantLab') THEN
+      allowed := CASE field WHEN 'dominantHsl' THEN ARRAY['h','s','l'] ELSE ARRAY['L','a','b'] END;
+      IF jsonb_typeof(value-&gt;field) &lt;&gt; 'object'
+         OR (value-&gt;field) - allowed &lt;&gt; '{}'::jsonb
+         OR NOT (value-&gt;field ?&amp; allowed) THEN RETURN false; END IF;
+      FOREACH component IN ARRAY allowed LOOP
+        IF jsonb_typeof(value-&gt;field-&gt;component) &lt;&gt; 'number' THEN RETURN false; END IF;
+        number_value := (value-&gt;field-&gt;&gt;component)::numeric;
+        IF field = 'dominantHsl' THEN
+          IF number_value &lt; 0 OR number_value &gt; (CASE component WHEN 'h' THEN 360 ELSE 1 END) THEN RETURN false; END IF;
+        ELSE
+          IF component = 'L' AND (number_value &lt; 0 OR number_value &gt; 100) THEN RETURN false; END IF;
+          IF component IN ('a','b') AND (number_value &lt; -200 OR number_value &gt; 200) THEN RETURN false; END IF;
+        END IF;
+      END LOOP;
+    ELSE
+      IF jsonb_typeof(value-&gt;field) &lt;&gt; 'string' THEN RETURN false; END IF;
+      allowed := CASE field
+        WHEN 'weight' THEN ARRAY['light','mid','heavy']
+        WHEN 'neckline' THEN ARRAY['crew','v-neck','scoop','turtleneck','boat','square','halter','off-shoulder','collared']
+        WHEN 'sleeveLength' THEN ARRAY['sleeveless','short','three-quarter','long']
+        WHEN 'rise' THEN ARRAY['low','mid','high']
+        WHEN 'warmthBand' THEN ARRAY['cold','cool','mild','warm','hot']
+        WHEN 'metalTone' THEN ARRAY['gold','silver','rose-gold','mixed','none']
+        WHEN 'textileIdentity' THEN ARRAY[
+          'george', 'hollandais', 'akwete', 'aso-oke', 'adire', 'brocade', 'lace',
+          'lace-swiss-voile', 'lace-cord', 'lace-french', 'lace-guipure', 'lace-beaded'
+        ]
+        ELSE NULL END;
+      IF allowed IS NOT NULL AND NOT (value-&gt;&gt;field) = ANY(allowed) THEN RETURN false; END IF;
+      IF field = 'accentColor' AND length(value-&gt;&gt;field) NOT BETWEEN 1 AND 64 THEN RETURN false; END IF;
+    END IF;
+  END LOOP;
+  RETURN true;
+END;
+$$;
+COMMIT;
+</code></pre></section><section><h3>supabase/migrations/20261203120100_expand_wardrobe_fabric_check.sql</h3><pre><code>-- Proposal only: apply only after the user approves this exact migration.
+-- Add viscose and canvas to the current fabric constraint; NULL remains allowed.
+ALTER TABLE public.wardrobe_items
+  DROP CONSTRAINT wardrobe_items_fabric_check,
+  ADD CONSTRAINT wardrobe_items_fabric_check
+    CHECK (fabric IN (
+      'chiffon', 'silk', 'satin', 'linen', 'lace', 'cotton', 'jersey',
+      'synthetic', 'knit', 'denim', 'tweed', 'wool', 'cashmere', 'suede',
+      'leather', 'velvet', 'corduroy', 'george', 'swiss voile', 'aso-oke',
+      'akwete', 'hollandais', 'cord lace', 'french lace', 'beaded lace',
+      'ankara/wax print', 'adire', 'brocade', 'sequin', 'crepe', 'wool blend',
+      'polyester blend', 'viscose', 'canvas'
+    ));
+</code></pre></section><section><h3>supabase/rollback/20261203120100_expand_wardrobe_fabric_check.rollback.sql</h3><pre><code>-- Roll back R-54 fabric expansion, but only when no row uses the added values.
+BEGIN;
+LOCK TABLE public.wardrobe_items IN ACCESS EXCLUSIVE MODE;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.wardrobe_items
+    WHERE fabric IN ('viscose', 'canvas')
+  ) THEN
+    RAISE EXCEPTION 'Cannot roll back fabric vocabulary while rows use viscose or canvas';
+  END IF;
+END;
+$$;
+
+ALTER TABLE public.wardrobe_items
+  DROP CONSTRAINT wardrobe_items_fabric_check,
+  ADD CONSTRAINT wardrobe_items_fabric_check
+    CHECK (fabric IN (
+      'chiffon', 'silk', 'satin', 'linen', 'lace', 'cotton', 'jersey',
+      'synthetic', 'knit', 'denim', 'tweed', 'wool', 'cashmere', 'suede',
+      'leather', 'velvet', 'corduroy', 'george', 'swiss voile', 'aso-oke',
+      'akwete', 'hollandais', 'cord lace', 'french lace', 'beaded lace',
+      'ankara/wax print', 'adire', 'brocade', 'sequin', 'crepe', 'wool blend',
+      'polyester blend'
+    ));
+COMMIT;
+</code></pre></section></main></html>

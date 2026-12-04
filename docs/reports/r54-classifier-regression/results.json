@@ -1,0 +1,1533 @@
+{
+  "oldPromptHash": "ae612a30f9c57eb0626e9a88500c7805826d49283ef7429e3ee4857dd6c521c1",
+  "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+  "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash"
+  ],
+  "maxCalls": 60,
+  "maxCostUsd": 0.15,
+  "calls": 18,
+  "estimatedCostUsd": 0.058880999999999996,
+  "conservativeSpendUsd": 0.05888100000000001,
+  "priceProxy": {
+    "input": 0.75,
+    "output": 3.75
+  },
+  "results": [
+    {
+      "photo": "denim-jacket.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1895,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "outerwear",
+        "subType": "denim-jacket",
+        "colorFamily": "blue",
+        "description": "Blue denim jacket",
+        "occasionTags": [
+          "casual",
+          "date-casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "warmthBand": "mild",
+        "fabric": "denim",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 210.85714285714286,
+          "s": 0.3932584269662922,
+          "l": 0.34901960784313724
+        },
+        "dominantLab": {
+          "L": 36.40115265563272,
+          "a": -0.9823344039729676,
+          "b": -24.07392842819165
+        },
+        "modelConfidence": 0.99,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"outerwear\",\n  \"subType\": \"denim-jacket\",\n  \"displayName\": \"Denim Jacket\",\n  \"colorFamily\": \"blue\",\n  \"fabric\": \"denim\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"warmthBand\": \"mild\",\n  \"dominantRgb\": [\n    53,\n    89,\n    132\n  ],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "outerwear",
+        "subType": "denim-jacket",
+        "colorFamily": "blue",
+        "description": "Blue denim jacket",
+        "occasionTags": [
+          "casual",
+          "date-casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "warmthBand": "mild",
+        "fabric": "denim",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 212.6582278481013,
+          "s": 0.427027027027027,
+          "l": 0.36274509803921573
+        },
+        "dominantLab": {
+          "L": 37.0534208926346,
+          "a": 0.9268212022788824,
+          "b": -27.961486461210306
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "denim-jeans.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1802,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "bottom",
+        "subType": "jeans",
+        "colorFamily": "blue",
+        "description": "Blue Jeans",
+        "occasionTags": [
+          "casual",
+          "date-casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "rise": "mid",
+        "fabric": "denim",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 214.5762711864407,
+          "s": 0.5412844036697249,
+          "l": 0.42745098039215684
+        },
+        "dominantLab": {
+          "L": 42.182320076682885,
+          "a": 6.418413461114325,
+          "b": -41.4685084289957
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"bottom\",\n  \"subType\": \"jeans\",\n  \"displayName\": \"Blue Denim Jeans\",\n  \"colorFamily\": \"blue\",\n  \"fabric\": \"denim\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"rise\": \"mid\",\n  \"dominantRgb\": [40, 95, 160],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "bottom",
+        "subType": "jeans",
+        "colorFamily": "blue",
+        "description": "Blue Denim Jeans",
+        "occasionTags": [
+          "casual",
+          "date-casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "rise": "mid",
+        "fabric": "denim",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 212.5,
+          "s": 0.6,
+          "l": 0.39215686274509803
+        },
+        "dominantLab": {
+          "L": 39.869212839013564,
+          "a": 5.115043563586664,
+          "b": -40.43091031946802
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "knit-cardigan.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1622,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "top",
+        "subType": "cardigan",
+        "colorFamily": "red",
+        "description": "Red knit cardigan",
+        "occasionTags": [
+          "work",
+          "casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "v-neck",
+        "sleeveLength": "long",
+        "fabric": "knit",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 9.09090909090909,
+          "s": 0.5789473684210527,
+          "l": 0.4470588235294118
+        },
+        "dominantLab": {
+          "L": 44.31016027229989,
+          "a": 44.34053079208666,
+          "b": 35.453931667733464
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"outerwear\",\n  \"subType\": \"cardigan\",\n  \"displayName\": \"Knitted Cardigan\",\n  \"colorFamily\": \"rust\",\n  \"fabric\": \"knit\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"warmthBand\": \"mild\",\n  \"dominantRgb\": [\n    184,\n    74,\n    51\n  ],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "outerwear",
+        "subType": "cardigan",
+        "colorFamily": "brown",
+        "colorResolution": {
+          "originalWord": "rust",
+          "colorFamily": "brown",
+          "method": "synonym"
+        },
+        "description": "Brown knitted cardigan",
+        "occasionTags": [
+          "work",
+          "casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "warmthBand": "mild",
+        "fabric": "knit",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 10.375939849624062,
+          "s": 0.5659574468085106,
+          "l": 0.4607843137254902
+        },
+        "dominantLab": {
+          "L": 46.0829151009216,
+          "a": 43.14507990121225,
+          "b": 35.95422775043716
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "rust",
+      "changedFields": [
+        "category",
+        "colorFamily"
+      ],
+      "expectedCategoryChange": true
+    },
+    {
+      "photo": "knit-sweater.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1785,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "top",
+        "subType": "sweater",
+        "colorFamily": "cream",
+        "description": "Cream chunky knit sweater",
+        "occasionTags": [
+          "casual",
+          "date-casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "oversized",
+        "neckline": "crew",
+        "sleeveLength": "long",
+        "fabric": "knit",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 41.99999999999993,
+          "s": 0.33333333333333426,
+          "l": 0.9411764705882353
+        },
+        "dominantLab": {
+          "L": 95.5449839727481,
+          "a": -0.20814285461101534,
+          "b": 3.7244560911687152
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"top\",\n  \"subType\": \"sweater\",\n  \"displayName\": \"Chunky Knit Sweater\",\n  \"colorFamily\": \"cream\",\n  \"fabric\": \"knit\",\n  \"pattern\": \"solid\",\n  \"fit\": \"oversized\",\n  \"neckline\": \"crew\",\n  \"sleeveLength\": \"long\",\n  \"dominantRgb\": [\n    245,\n    242,\n    235\n  ],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "sweater",
+        "colorFamily": "cream",
+        "description": "Cream chunky knit sweater",
+        "occasionTags": [
+          "casual",
+          "date-casual",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "oversized",
+        "neckline": "crew",
+        "sleeveLength": "long",
+        "fabric": "knit",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 41.99999999999993,
+          "s": 0.33333333333333426,
+          "l": 0.9411764705882353
+        },
+        "dominantLab": {
+          "L": 95.5449839727481,
+          "a": -0.20814285461101534,
+          "b": 3.7244560911687152
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "cream",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "leather-jacket.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1637,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "outerwear",
+        "subType": "leather-jacket",
+        "colorFamily": "black",
+        "description": "Black Leather Jacket",
+        "occasionTags": [
+          "casual",
+          "date-dressy",
+          "night-out"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "warmthBand": "cool",
+        "fabric": "leather",
+        "weight": "heavy",
+        "dominantHsl": {
+          "h": 0,
+          "s": 0,
+          "l": 0.0784313725490196
+        },
+        "dominantLab": {
+          "L": 6.318898690765131,
+          "a": -0.000002723662947956562,
+          "b": 0.00000108946518473374
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"outerwear\",\n  \"subType\": \"leather-jacket\",\n  \"displayName\": \"Black Leather Jacket\",\n  \"colorFamily\": \"black\",\n  \"fabric\": \"leather\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"warmthBand\": \"mild\",\n  \"dominantRgb\": [20, 20, 20],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "outerwear",
+        "subType": "leather-jacket",
+        "colorFamily": "black",
+        "description": "Black Leather Jacket",
+        "occasionTags": [
+          "casual",
+          "date-dressy",
+          "night-out"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "warmthBand": "mild",
+        "fabric": "leather",
+        "weight": "heavy",
+        "dominantHsl": {
+          "h": 0,
+          "s": 0,
+          "l": 0.0784313725490196
+        },
+        "dominantLab": {
+          "L": 6.318898690765131,
+          "a": -0.000002723662947956562,
+          "b": 0.00000108946518473374
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "black",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "leather-skirt.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 2523,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "bottom",
+        "subType": "midi-skirt",
+        "colorFamily": "brown",
+        "description": "Brown Leather Midi Skirt",
+        "occasionTags": [
+          "work",
+          "date-dressy",
+          "event",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "rise": "mid",
+        "fabric": "leather",
+        "weight": "heavy",
+        "dominantHsl": {
+          "h": 14.545454545454545,
+          "s": 0.28205128205128205,
+          "l": 0.22941176470588237
+        },
+        "dominantLab": {
+          "L": 23.48720579141697,
+          "a": 10.145387675084855,
+          "b": 9.641110664313569
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"bottom\",\n  \"subType\": \"midi-skirt\",\n  \"displayName\": \"Brown Leather Midi Skirt\",\n  \"colorFamily\": \"brown\",\n  \"fabric\": \"leather\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"rise\": \"mid\",\n  \"dominantRgb\": [\n    74,\n    52,\n    46\n  ],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "bottom",
+        "subType": "midi-skirt",
+        "colorFamily": "brown",
+        "description": "Brown Leather Midi Skirt",
+        "occasionTags": [
+          "work",
+          "date-dressy",
+          "event",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "rise": "mid",
+        "fabric": "leather",
+        "weight": "heavy",
+        "dominantHsl": {
+          "h": 12.857142857142852,
+          "s": 0.2333333333333334,
+          "l": 0.23529411764705882
+        },
+        "dominantLab": {
+          "L": 24.029710914236496,
+          "a": 8.944895648889812,
+          "b": 7.697764854716283
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "brown",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "linen-dress.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 2100,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "dress",
+        "subType": "midi-dress",
+        "colorFamily": "olive",
+        "description": "Olive Linen Midi Dress",
+        "occasionTags": [
+          "date-dressy",
+          "event",
+          "brunch"
+        ],
+        "seasonTags": [
+          "spring",
+          "summer"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "scoop",
+        "sleeveLength": "sleeveless",
+        "fabric": "linen",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 101.73913043478261,
+          "s": 0.09871244635193134,
+          "l": 0.4568627450980392
+        },
+        "dominantLab": {
+          "L": 51.72714203701544,
+          "a": -10.48761589403291,
+          "b": 10.552793480882494
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"dress\",\n  \"subType\": \"midi-dress\",\n  \"displayName\": \"Green Linen Midi Dress\",\n  \"colorFamily\": \"olive\",\n  \"fabric\": \"linen\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"neckline\": \"scoop\",\n  \"sleeveLength\": \"sleeveless\",\n  \"dominantRgb\": [112, 128, 105],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "dress",
+        "subType": "midi-dress",
+        "colorFamily": "olive",
+        "description": "Olive green linen midi dress",
+        "occasionTags": [
+          "date-dressy",
+          "event",
+          "brunch"
+        ],
+        "seasonTags": [
+          "spring",
+          "summer"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "scoop",
+        "sleeveLength": "sleeveless",
+        "fabric": "linen",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 101.73913043478261,
+          "s": 0.09871244635193134,
+          "l": 0.4568627450980392
+        },
+        "dominantLab": {
+          "L": 51.72714203701544,
+          "a": -10.48761589403291,
+          "b": 10.552793480882494
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "olive",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "linen-shirt.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1765,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "beige",
+        "description": "Beige Linen Button-Down Shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "spring",
+          "summer"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "linen",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 37.50000000000001,
+          "s": 0.26666666666666666,
+          "l": 0.8235294117647058
+        },
+        "dominantLab": {
+          "L": 85.60285056934609,
+          "a": 0.553961176753992,
+          "b": 8.51337723477732
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"top\",\n  \"subType\": \"button-down\",\n  \"displayName\": \"Linen Button-Down Shirt\",\n  \"colorFamily\": \"beige\",\n  \"fabric\": \"linen\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"neckline\": \"collared\",\n  \"sleeveLength\": \"long\",\n  \"dominantRgb\": [\n    215,\n    205,\n    190\n  ],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "beige",
+        "description": "Beige linen button-down shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "spring",
+          "summer"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "linen",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 36.000000000000014,
+          "s": 0.23809523809523814,
+          "l": 0.7941176470588236
+        },
+        "dominantLab": {
+          "L": 82.82195777957013,
+          "a": 0.9239776037501257,
+          "b": 8.702112406977424
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "beige",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "nigerian-ankara-dress.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1446,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "dress",
+        "subType": "midi-dress",
+        "colorFamily": "blue",
+        "accentColor": "orange",
+        "description": "Blue ankara print midi dress",
+        "occasionTags": [
+          "date-dressy",
+          "event",
+          "brunch"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "wax-print",
+        "patternScale": "medium",
+        "fit": "regular",
+        "neckline": "crew",
+        "sleeveLength": "short",
+        "fabric": "ankara/wax print",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 220.00000000000003,
+          "s": 0.48,
+          "l": 0.19607843137254904
+        },
+        "dominantLab": {
+          "L": 17.319000068085842,
+          "a": 4.874155986407419,
+          "b": -21.91674423295249
+        },
+        "modelConfidence": 0.95,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"dress\",\n  \"subType\": \"midi-dress\",\n  \"displayName\": \"Ankara Print Midi Dress\",\n  \"colorFamily\": \"blue\",\n  \"accentColor\": \"orange\",\n  \"fabric\": \"cotton\",\n  \"pattern\": \"wax-print\",\n  \"patternScale\": \"large\",\n  \"fit\": \"regular\",\n  \"neckline\": \"crew\",\n  \"sleeveLength\": \"short\",\n  \"dominantRgb\": [26, 42, 74],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "dress",
+        "subType": "midi-dress",
+        "colorFamily": "blue",
+        "accentColor": "orange",
+        "description": "Blue ankara print midi dress",
+        "occasionTags": [
+          "date-dressy",
+          "event",
+          "brunch"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "wax-print",
+        "patternScale": "large",
+        "fit": "regular",
+        "neckline": "crew",
+        "sleeveLength": "short",
+        "fabric": "cotton",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 220.00000000000003,
+          "s": 0.48,
+          "l": 0.19607843137254904
+        },
+        "dominantLab": {
+          "L": 17.319000068085842,
+          "a": 4.874155986407419,
+          "b": -21.91674423295249
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "changedFields": [
+        "fabric"
+      ],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "nigerian-aso-oke-agbada.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1603,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "dress",
+        "subType": "boubou",
+        "colorFamily": "blue",
+        "accentColor": "maroon",
+        "description": "Blue striped boubou",
+        "occasionTags": [
+          "casual"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "stripe",
+        "patternScale": "large",
+        "fit": "loose",
+        "neckline": "v-neck",
+        "sleeveLength": "short",
+        "fabric": "cotton",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 217.5,
+          "s": 0.5,
+          "l": 0.3137254901960784
+        },
+        "dominantLab": {
+          "L": 29.879165323496707,
+          "a": 6.232951779825968,
+          "b": -31.909404960216204
+        },
+        "modelConfidence": 0.95,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"dress\",\n  \"subType\": \"boubou\",\n  \"displayName\": \"Striped Boubou\",\n  \"colorFamily\": \"blue\",\n  \"accentColor\": \"burgundy\",\n  \"pattern\": \"stripe\",\n  \"patternScale\": \"large\",\n  \"fit\": \"loose\",\n  \"neckline\": \"v-neck\",\n  \"sleeveLength\": \"short\",\n  \"dominantRgb\": [40, 60, 110],\n  \"modelConfidence\": 0.95\n}",
+      "decision": "success",
+      "result": {
+        "category": "dress",
+        "subType": "boubou",
+        "colorFamily": "blue",
+        "accentColor": "burgundy",
+        "description": "Blue striped boubou",
+        "occasionTags": [
+          "casual"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "stripe",
+        "patternScale": "large",
+        "fit": "loose",
+        "neckline": "v-neck",
+        "sleeveLength": "short",
+        "dominantHsl": {
+          "h": 222.85714285714286,
+          "s": 0.4666666666666667,
+          "l": 0.29411764705882354
+        },
+        "dominantLab": {
+          "L": 26.181106780972527,
+          "a": 9.259822109898813,
+          "b": -31.471804333273578
+        },
+        "modelConfidence": 0.95,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "changedFields": [
+        "fabric"
+      ],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "nigerian-george-wrapper.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1517,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "refused",
+      "previous": null,
+      "rawModelText": "{\n  \"category\": \"bottom\",\n  \"subType\": \"wrapper\",\n  \"displayName\": \"Embellished Purple Wrapper\",\n  \"colorFamily\": \"purple\",\n  \"accentColor\": \"gold\",\n  \"fabric\": \"lace\",\n  \"pattern\": \"floral\",\n  \"patternScale\": \"medium\",\n  \"fit\": \"regular\",\n  \"rise\": \"high\",\n  \"dominantRgb\": [112, 41, 115],\n  \"modelConfidence\": 0.95\n}",
+      "decision": "success",
+      "result": {
+        "category": "bottom",
+        "subType": "wrapper",
+        "colorFamily": "purple",
+        "accentColor": "gold",
+        "description": "Purple embellished purple wrapper",
+        "occasionTags": [
+          "casual"
+        ],
+        "seasonTags": [
+          "spring",
+          "summer"
+        ],
+        "pattern": "floral",
+        "patternScale": "medium",
+        "fit": "regular",
+        "rise": "high",
+        "fabric": "lace",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 297.5675675675676,
+          "s": 0.4743589743589743,
+          "l": 0.3058823529411765
+        },
+        "dominantLab": {
+          "L": 30.08140843627092,
+          "a": 41.81304231127508,
+          "b": -27.967752744197927
+        },
+        "modelConfidence": 0.95,
+        "source": "gemini"
+      },
+      "rawColour": "purple",
+      "changedFields": [
+        "category",
+        "subType",
+        "colorFamily",
+        "fabric"
+      ],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "nigerian-lace-blouse.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1964,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "top",
+        "subType": "blouse",
+        "colorFamily": "blue",
+        "description": "Blue Lace Buba",
+        "occasionTags": [
+          "work",
+          "date-dressy",
+          "event"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "floral",
+        "patternScale": "medium",
+        "fit": "regular",
+        "neckline": "boat",
+        "sleeveLength": "three-quarter",
+        "fabric": "french lace",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 223.6,
+          "s": 0.7281553398058251,
+          "l": 0.403921568627451
+        },
+        "dominantLab": {
+          "L": 33.38462141359408,
+          "a": 28.109996350197953,
+          "b": -61.63362374674525
+        },
+        "modelConfidence": 0.95,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"top\",\n  \"subType\": \"blouse\",\n  \"displayName\": \"Royal Blue Lace Blouse\",\n  \"colorFamily\": \"royal blue\",\n  \"fabric\": \"lace\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"neckline\": \"boat\",\n  \"sleeveLength\": \"three-quarter\",\n  \"dominantRgb\": [35, 78, 182],\n  \"modelConfidence\": 0.96\n}",
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "blouse",
+        "colorFamily": "royal blue",
+        "description": "Royal Blue Lace Blouse",
+        "occasionTags": [
+          "work",
+          "date-dressy",
+          "event"
+        ],
+        "seasonTags": [
+          "spring",
+          "summer"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "boat",
+        "sleeveLength": "three-quarter",
+        "fabric": "lace",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 222.44897959183672,
+          "s": 0.6774193548387095,
+          "l": 0.4254901960784314
+        },
+        "dominantLab": {
+          "L": 36.332545121804934,
+          "a": 24.26821907311652,
+          "b": -59.18052854906763
+        },
+        "modelConfidence": 0.96,
+        "source": "gemini"
+      },
+      "rawColour": "royal blue",
+      "changedFields": [
+        "colorFamily",
+        "fabric"
+      ],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "plain-cotton-blouse.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1741,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "blue",
+        "description": "Blue light blue button-down shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "cotton",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 216,
+          "s": 0.48387096774193555,
+          "l": 0.696078431372549
+        },
+        "dominantLab": {
+          "L": 68.9171745804416,
+          "a": 0.5407569669636514,
+          "b": -26.102657107033632
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"top\",\n  \"subType\": \"button-down\",\n  \"displayName\": \"Light Blue Button-Down Shirt\",\n  \"colorFamily\": \"blue\",\n  \"fabric\": \"cotton\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"neckline\": \"collared\",\n  \"sleeveLength\": \"long\",\n  \"dominantRgb\": [\n    135,\n    165,\n    210\n  ],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "blue",
+        "description": "Blue light blue button-down shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "cotton",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 215.99999999999997,
+          "s": 0.4545454545454545,
+          "l": 0.6764705882352942
+        },
+        "dominantLab": {
+          "L": 67.06089768379769,
+          "a": 0.6207546936933261,
+          "b": -26.22234219691537
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "blue",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "plain-cotton-tshirt.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1560,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "top",
+        "subType": "t-shirt",
+        "colorFamily": "white",
+        "description": "White T-Shirt",
+        "occasionTags": [
+          "casual"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "crew",
+        "sleeveLength": "short",
+        "fabric": "cotton",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 0,
+          "s": 0,
+          "l": 1
+        },
+        "dominantLab": {
+          "L": 100.00000386666655,
+          "a": -0.000016666666158293708,
+          "b": 0.000006666666463317483
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"top\",\n  \"subType\": \"t-shirt\",\n  \"displayName\": \"White T-Shirt\",\n  \"colorFamily\": \"white\",\n  \"fabric\": \"cotton\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"neckline\": \"crew\",\n  \"sleeveLength\": \"short\",\n  \"dominantRgb\": [\n    255,\n    255,\n    255\n  ],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "t-shirt",
+        "colorFamily": "white",
+        "description": "White T-Shirt",
+        "occasionTags": [
+          "casual"
+        ],
+        "seasonTags": [
+          "all-season"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "crew",
+        "sleeveLength": "short",
+        "fabric": "cotton",
+        "weight": "mid",
+        "dominantHsl": {
+          "h": 0,
+          "s": 0,
+          "l": 1
+        },
+        "dominantLab": {
+          "L": 100.00000386666655,
+          "a": -0.000016666666158293708,
+          "b": 0.000006666666463317483
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "white",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "satin-shirt.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 2046,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "navy",
+        "description": "Navy Satin Button-Down Shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 220.00000000000003,
+          "s": 0.48,
+          "l": 0.19607843137254904
+        },
+        "dominantLab": {
+          "L": 17.319000068085842,
+          "a": 4.874155986407419,
+          "b": -21.91674423295249
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"top\",\n  \"subType\": \"button-down\",\n  \"displayName\": \"Satin Button-Down Shirt\",\n  \"colorFamily\": \"navy\",\n  \"fabric\": \"satin\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"neckline\": \"collared\",\n  \"sleeveLength\": \"long\",\n  \"dominantRgb\": [26, 42, 74],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "navy",
+        "description": "Navy satin button-down shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 220.00000000000003,
+          "s": 0.48,
+          "l": 0.19607843137254904
+        },
+        "dominantLab": {
+          "L": 17.319000068085842,
+          "a": 4.874155986407419,
+          "b": -21.91674423295249
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "navy",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "satin-slip-dress.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 2032,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "dress",
+        "subType": "slip-dress",
+        "colorFamily": "pink",
+        "description": "Pink Satin Slip Dress",
+        "occasionTags": [
+          "date-dressy",
+          "night-out",
+          "event"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "v-neck",
+        "sleeveLength": "sleeveless",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 354.09836065573774,
+          "s": 0.3034825870646766,
+          "l": 0.6058823529411764
+        },
+        "dominantLab": {
+          "L": 58.361495410848775,
+          "a": 24.555717543985665,
+          "b": 6.474236148213652
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"dress\",\n  \"subType\": \"slip-dress\",\n  \"displayName\": \"Pink Satin Slip Dress\",\n  \"colorFamily\": \"pink\",\n  \"fabric\": \"satin\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"neckline\": \"v-neck\",\n  \"sleeveLength\": \"sleeveless\",\n  \"dominantRgb\": [\n    188,\n    135,\n    145\n  ],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "dress",
+        "subType": "slip-dress",
+        "colorFamily": "pink",
+        "description": "Pink Satin Slip Dress",
+        "occasionTags": [
+          "date-dressy",
+          "night-out",
+          "event"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "v-neck",
+        "sleeveLength": "sleeveless",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 348.6792452830189,
+          "s": 0.2834224598930482,
+          "l": 0.6333333333333333
+        },
+        "dominantLab": {
+          "L": 61.71064957750883,
+          "a": 21.757210667235015,
+          "b": 2.7410701075516686
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "pink",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "silk-blouse.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 1656,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "teal",
+        "description": "Teal Satin Button-Down Shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 180,
+          "s": 1,
+          "l": 0.25098039215686274
+        },
+        "dominantLab": {
+          "L": 48.2540934618616,
+          "a": -28.84630419698486,
+          "b": -8.476885985257198
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"top\",\n  \"subType\": \"button-down\",\n  \"displayName\": \"Teal Satin Button-Down Shirt\",\n  \"colorFamily\": \"teal\",\n  \"fabric\": \"satin\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"neckline\": \"collared\",\n  \"sleeveLength\": \"long\",\n  \"dominantRgb\": [\n    26,\n    94,\n    104\n  ],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "top",
+        "subType": "button-down",
+        "colorFamily": "teal",
+        "description": "Teal Satin Button-Down Shirt",
+        "occasionTags": [
+          "work",
+          "casual",
+          "date-casual"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "collared",
+        "sleeveLength": "long",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 187.69230769230768,
+          "s": 0.6000000000000001,
+          "l": 0.2549019607843137
+        },
+        "dominantLab": {
+          "L": 36.41145515836508,
+          "a": -17.0661220139047,
+          "b": -11.790294641426623
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "teal",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    },
+    {
+      "photo": "silk-wrap-dress.jpg",
+      "promptHash": "604804c6d5c411fd2260973feae69ce7027d9de8d5f951134a28d3adcbfaf5a3",
+      "attempts": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "providerStatus": 200,
+          "outcomeCode": "PROVIDER_OK",
+          "finishReason": "STOP",
+          "durationMs": 2102,
+          "providerModelVersion": "gemini-3.5-flash-lite"
+        }
+      ],
+      "previousDecision": "success",
+      "previous": {
+        "category": "dress",
+        "subType": "wrap-dress",
+        "colorFamily": "cream",
+        "description": "Cream Satin Wrap Dress",
+        "occasionTags": [
+          "date-dressy",
+          "work",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "v-neck",
+        "sleeveLength": "long",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 39.999999999999964,
+          "s": 0.42857142857142916,
+          "l": 0.9313725490196079
+        },
+        "dominantLab": {
+          "L": 94.92732279718139,
+          "a": -0.03412490214671493,
+          "b": 5.418430049912759
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawModelText": "{\n  \"category\": \"dress\",\n  \"subType\": \"wrap-dress\",\n  \"displayName\": \"Cream Satin Wrap Dress\",\n  \"colorFamily\": \"cream\",\n  \"fabric\": \"satin\",\n  \"pattern\": \"solid\",\n  \"fit\": \"regular\",\n  \"neckline\": \"v-neck\",\n  \"sleeveLength\": \"long\",\n  \"dominantRgb\": [245, 240, 230],\n  \"modelConfidence\": 0.98\n}",
+      "decision": "success",
+      "result": {
+        "category": "dress",
+        "subType": "wrap-dress",
+        "colorFamily": "cream",
+        "description": "Cream Satin Wrap Dress",
+        "occasionTags": [
+          "date-dressy",
+          "work",
+          "brunch"
+        ],
+        "seasonTags": [
+          "fall",
+          "winter"
+        ],
+        "pattern": "solid",
+        "fit": "regular",
+        "neckline": "v-neck",
+        "sleeveLength": "long",
+        "fabric": "satin",
+        "weight": "light",
+        "dominantHsl": {
+          "h": 39.999999999999964,
+          "s": 0.42857142857142916,
+          "l": 0.9313725490196079
+        },
+        "dominantLab": {
+          "L": 94.92732279718139,
+          "a": -0.03412490214671493,
+          "b": 5.418430049912759
+        },
+        "modelConfidence": 0.98,
+        "source": "gemini"
+      },
+      "rawColour": "cream",
+      "changedFields": [],
+      "expectedCategoryChange": false
+    }
+  ]
+}

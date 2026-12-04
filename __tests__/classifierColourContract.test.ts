@@ -9,20 +9,16 @@ import {
 } from '../server/classify-garment';
 import { FAMILY_CENTROID_HSL } from '../constants/colorPerceptual';
 import { COLOR_FAMILY_OPTIONS } from '../constants/colorFamilyOptions';
-import { JUDGE_COLOURS } from '../shared/garmentVocabulary';
+import { JUDGE_COLOURS, PICKER_COLOURS, CURRENT_MANUAL_COLOUR_OPTIONS } from '../shared/garmentVocabulary';
 
-const expected = [
-  'black', 'white', 'grey', 'cream', 'beige', 'camel', 'brown', 'khaki',
-  'mustard', 'gold', 'silver', 'red', 'maroon', 'burgundy', 'coral', 'orange', 'yellow',
-  'olive', 'green', 'mint', 'teal', 'blue', 'navy', 'lavender', 'purple', 'pink',
-];
-assert.equal(expected.length, 26);
-assert.equal(new Set(expected).size, 26);
+const expected = PICKER_COLOURS;
+assert.equal(expected.length, 32);
+assert.equal(new Set(expected).size, 32);
 assert.deepEqual([...VALID_COLOR_FAMILIES].sort(), [...expected].sort());
 
 const app = readFileSync('contexts/AppContext.tsx', 'utf8');
-assert.deepEqual([...COLOR_FAMILY_OPTIONS].sort(), [...expected].sort(),
-  'picker and classifier accept the same 26 colours');
+assert.deepEqual([...COLOR_FAMILY_OPTIONS].sort(), [...CURRENT_MANUAL_COLOUR_OPTIONS].sort(),
+  'the existing manual controls stay at 26 colours until R-55');
 assert.match(app, /const colorFamilies: string\[\] = \[\.\.\.COLOR_FAMILY_OPTIONS\]/,
   'AppContext exposes the shared 26-colour picker list');
 
@@ -170,6 +166,6 @@ for (const distinction of [
   'khaki is distinct from beige and olive',
   'maroon is darker and browner than burgundy',
 ]) {
-  assert.ok(GEMINI_PROMPT.includes(distinction), `single-item prompt distinguishes ${distinction}`);
-  assert.ok(MULTI_ITEM_PROMPT.includes(distinction), `multi-item prompt distinguishes ${distinction}`);
+  assert.ok(GEMINI_PROMPT.toLowerCase().includes(distinction), `single-item prompt distinguishes ${distinction}`);
+  assert.ok(MULTI_ITEM_PROMPT.toLowerCase().includes(distinction), `multi-item prompt distinguishes ${distinction}`);
 }

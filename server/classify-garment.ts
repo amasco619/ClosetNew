@@ -101,12 +101,6 @@ const SUBTYPE_OCCASIONS: Record<string, OccasionTag[]> = {
   "espadrilles":    ["casual", "brunch", "resort"],
   "loafers":        ["work", "casual", "brunch"],
   "mules":          ["casual", "date-casual", "date-dressy"],
-  "kitten-heels":   ["work", "date-dressy", "event"],
-  "slingbacks":     ["work", "date-dressy", "event"],
-  "sheath-dress":   ["work", "date-dressy", "event", "interview"],
-  "fitted-top":     ["casual", "date-casual"],
-  "graphic-tee":    ["casual"],
-  "varsity-jacket": ["casual", "active"],
   // Bags
   "tote":           ["work", "casual", "brunch"],
   "crossbody":      ["casual", "date-casual", "brunch", "travel"],
