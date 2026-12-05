@@ -15,7 +15,7 @@ import { rs } from '@/lib/responsive';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { COLOR_FAMILY_OPTIONS, COLOR_FAMILY_SWATCHES } from '@/constants/colorFamilyOptions';
 import {
-  CURRENT_MANUAL_FABRIC_OPTIONS,
+  FABRIC_OPTIONS,
   FABRIC_GROUPS,
   fabricOptionLabel,
 } from '@/constants/fabricOptions';
@@ -23,7 +23,7 @@ import { MAX_PRINT_COLOURS } from '@/shared/garmentVocabulary';
 
 const titleCase = (value: string) => {
   const label = wardrobeValueLabel(value);
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return label.split(' ').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
 };
 
 function FieldRow({
@@ -307,6 +307,92 @@ export function ColourPickerField({
   );
 }
 
+export function OptionPickerField({
+  label,
+  value,
+  options,
+  optional = false,
+  disabled = false,
+  testID,
+  onSelect,
+  onNotSure,
+}: {
+  label: string;
+  value?: string;
+  options: readonly { value: string; label: string }[];
+  optional?: boolean;
+  disabled?: boolean;
+  testID: string;
+  onSelect: (value: string) => void;
+  onNotSure?: () => void;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <>
+      <FieldRow
+        testID={testID}
+        label={label}
+        value={value ? options.find(option => option.value === value)?.label ?? titleCase(value) : undefined}
+        optional={optional}
+        disabled={disabled}
+        expanded={visible}
+        onPress={() => setVisible(true)}
+      />
+      <SheetFrame
+        visible={visible}
+        title={label}
+        testID={`${testID}-panel`}
+        onClose={() => setVisible(false)}
+      >
+        <ScrollView
+          testID={`${testID}-panel-options`}
+          style={styles.optionScroll}
+          contentContainerStyle={styles.panelContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {optional && onNotSure && (
+            <Pressable
+              testID={`${testID}-panel-not-sure`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: !value }}
+              disabled={disabled}
+              onPress={() => {
+                onNotSure();
+                setVisible(false);
+              }}
+              style={[styles.optionRow, !value && styles.optionRowSelected, disabled && styles.disabled]}
+            >
+              <Text style={[styles.optionLabel, !value && styles.optionLabelSelected]}>Not sure</Text>
+              {!value && <Ionicons name="checkmark" size={18} color={Colors.white} />}
+            </Pressable>
+          )}
+          {options.map(option => {
+            const selected = value === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                testID={`${testID}-panel-option-${option.value}`}
+                accessibilityRole="button"
+                accessibilityLabel={`${label}, ${option.label}`}
+                accessibilityState={{ selected }}
+                disabled={disabled}
+                onPress={() => {
+                  onSelect(option.value);
+                  setVisible(false);
+                }}
+                style={[styles.optionRow, selected && styles.optionRowSelected, disabled && styles.disabled]}
+              >
+                <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{option.label}</Text>
+                {selected && <Ionicons name="checkmark" size={18} color={Colors.white} />}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </SheetFrame>
+    </>
+  );
+}
+
 export function FabricPickerField({
   value,
   notSure = false,
@@ -330,7 +416,7 @@ export function FabricPickerField({
   const [query, setQuery] = useState('');
 
   const available = useMemo(
-    () => new Set<string>(CURRENT_MANUAL_FABRIC_OPTIONS),
+    () => new Set<string>(FABRIC_OPTIONS),
     [],
   );
   const closePanel = () => {
@@ -570,6 +656,22 @@ const styles = StyleSheet.create({
     fontSize: rs(14),
     color: Colors.textPrimary,
   },
+  optionScroll: { flexShrink: 1, maxHeight: 420 },
+  optionRow: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.white,
+    marginBottom: 8,
+  },
+  optionRowSelected: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  optionLabel: { fontFamily: 'Inter_500Medium', fontSize: rs(14), color: Colors.textPrimary },
+  optionLabelSelected: { color: Colors.white },
   fabricResults: { flexShrink: 1 },
   fabricResultsContent: { paddingBottom: 8 },
   fabricGroup: { marginTop: 12 },

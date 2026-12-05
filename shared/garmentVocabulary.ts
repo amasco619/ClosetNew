@@ -39,10 +39,6 @@ export const ADDITIONAL_FABRICS = [
 
 export const FABRIC_OPTIONS = [...ORIGINAL_FABRICS, ...ADDITIONAL_FABRICS] as const;
 export type Fabric = typeof FABRIC_OPTIONS[number];
-/** R-55 introduces the new fabric panel; keep existing chip rows unchanged for R-54. */
-export const CURRENT_MANUAL_FABRIC_OPTIONS = FABRIC_OPTIONS.filter(
-  value => value !== 'viscose' && value !== 'canvas',
-);
 
 export const FABRIC_WEIGHTS = ['light', 'mid', 'heavy'] as const;
 export type FabricWeight = typeof FABRIC_WEIGHTS[number];
@@ -80,11 +76,10 @@ export const PICKER_COLOURS = [
   'lavender', 'purple', 'pink',
 ] as const;
 
-/** R-55 adds manual selection for these values; R-54 accepts them from saved/classified data only. */
-export const R55_PENDING_COLOURS = ['ivory', 'stone', 'tan', 'wine', 'emerald', 'royal blue'] as const;
-export const CURRENT_MANUAL_COLOUR_OPTIONS = PICKER_COLOURS.filter(
-  colour => !(R55_PENDING_COLOURS as readonly string[]).includes(colour),
-);
+/** Compatibility names now point to the full, live manual vocabularies. */
+export const CURRENT_MANUAL_FABRIC_OPTIONS = FABRIC_OPTIONS;
+export const CURRENT_MANUAL_COLOUR_OPTIONS = PICKER_COLOURS;
+export const R55_PENDING_COLOURS = [] as const;
 
 /** These extra colour words belong to Check My Look only, not to wardrobe storage. */
 export const JUDGE_ONLY_COLOURS = [
@@ -130,14 +125,6 @@ export const CONSUMER_VOCABULARY_EXCEPTIONS = [
   {
     consumer: 'classifier-colour-order',
     reason: 'Keeps the shipped classifier prompt/validator order; membership still matches picker colours.',
-  },
-  {
-    consumer: 'pre-r55-manual-colour-options',
-    reason: 'R-54 accepts six canonical colours but keeps them out of manual controls until R-55.',
-  },
-  {
-    consumer: 'pre-r55-manual-fabric-options',
-    reason: 'R-54 accepts viscose and canvas as data; their manual controls arrive with the R-55 fabric panel.',
   },
   {
     consumer: 'classifier-fabric-prompt-order',

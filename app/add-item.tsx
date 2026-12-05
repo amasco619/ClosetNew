@@ -1930,8 +1930,8 @@ export default function AddItemScreen() {
               </>
             )}
 
-            {/* Fabric is optional for a stole: a visual motif cannot prove fiber. */}
-            {showsTextileFields && (
+            {/* Fabric remains optional for accessories; the visual motif need not establish a fibre. */}
+            {showsMaterialFields && (
               <>
                 {needsFabric && !fabric && (
                   <Text style={[styles.requiredHint, { marginTop: 0 }]}>Fabric drives texture-harmony scoring. Pick the closest match.</Text>

@@ -64,7 +64,7 @@ assert.deepEqual(
 );
 assert.ok(JUDGE_FABRIC_DISPLAY_EXCEPTIONS[0].values.every(value =>
   (JUDGE_FABRIC_OPTIONS as readonly string[]).includes(value)));
-assert.deepEqual(ALL_FABRICS, ORIGINAL_FABRICS);
+assert.deepEqual(ALL_FABRICS, FABRIC_OPTIONS);
 assert.deepEqual(ALL_FITS, FITS);
 assert.deepEqual(ALL_PATTERNS, PATTERNS);
 assert.deepEqual(ALL_PATTERN_SCALES, PATTERN_SCALES);
@@ -77,8 +77,7 @@ assert.deepEqual(ALL_SEASONS, SEASON_TAGS);
 assert.deepEqual(new Set(OCCASION_PICKER_OPTIONS), new Set(OCCASION_TAGS));
 assert.deepEqual(new Set(SEASON_PICKER_OPTIONS), new Set(SEASON_TAGS));
 assert.deepEqual(CONSUMER_VOCABULARY_EXCEPTIONS.map(exception => exception.consumer), [
-  'classifier-colour-order', 'pre-r55-manual-colour-options', 'pre-r55-manual-fabric-options',
-  'classifier-fabric-prompt-order', 'judge-colours',
+  'classifier-colour-order', 'classifier-fabric-prompt-order', 'judge-colours',
   'judge-fabric-display', 'occasion-picker-order', 'season-picker-order',
 ]);
 assert.equal(CLASSIFIER_PATTERN_ALIASES.ankara, 'wax-print');

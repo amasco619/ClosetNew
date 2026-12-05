@@ -1,24 +1,56 @@
-import { useState, useEffect, useRef } from 'react';
-import { StyleSheet, Text, View, Pressable, Platform, TextInput, ScrollView, ActivityIndicator } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import SwipeToDismiss from '@/components/SwipeToDismiss';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { GarmentTile } from '@/components/GarmentTile';
-import { useApp, subTypes, colorFamilies } from '@/contexts/AppContext';
-import { useDialog } from '@/contexts/LuxuryFeedbackContext';
-import type { Neckline } from '@/constants/types';
-import Colors from '@/constants/colors';
-import { wardrobeCategoryLabel, wardrobeValueLabel } from '@/constants/wardrobeLabels';
-import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
-import { PrintColourChips } from '@/components/PrintColourChips';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import SwipeToDismiss from '@/components/SwipeToDismiss';
 import { AppButton } from '@/components/AppButton';
-import * as Haptics from 'expo-haptics';
-import { rs } from '../lib/responsive';
-import { COLOR_FAMILY_SWATCHES } from '@/constants/colorFamilyOptions';
+import { ColourPickerField, FabricPickerField, OptionPickerField } from '@/components/WardrobePickerFields';
+import { GarmentTile } from '@/components/GarmentTile';
+import { useApp } from '@/contexts/AppContext';
+import { useDialog } from '@/contexts/LuxuryFeedbackContext';
+import type { ItemCategory, WardrobeItem } from '@/constants/types';
+import {
+  FITS, NECKLINES, OCCASION_PICKER_OPTIONS, PATTERNS, PATTERN_SCALES,
+  PICKER_SUBTYPES_BY_CATEGORY, SEASON_PICKER_OPTIONS,
+  SLEEVE_LENGTHS,
+} from '@/shared/garmentVocabulary';
+import { wardrobeCategoryLabel, wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
+import {
+  changedWardrobeEditFields, categoryChangeClearedFields, categoryChangeUpdates,
+  mergeWardrobeCorrection, wardrobeEditUpdates, wardrobeFieldAppliesTo,
+  WARDROBE_FIELD_LABELS,
+} from '@/lib/wardrobeSemantics';
+import Colors from '@/constants/colors';
+import { rs } from '@/lib/responsive';
 
-const NECKLINES: readonly Neckline[] = ['crew', 'v-neck', 'scoop', 'turtleneck', 'boat', 'square', 'halter', 'off-shoulder', 'collared'] as const;
+const CATEGORY_OPTIONS: { value: ItemCategory; label: string }[] = [
+  { value: 'top', label: 'Top' },
+  { value: 'bottom', label: 'Bottom' },
+  { value: 'dress', label: 'Dress' },
+  { value: 'outerwear', label: 'Outerwear' },
+  { value: 'shoes', label: 'Shoes' },
+  { value: 'bag', label: 'Bag' },
+  { value: 'jewelry', label: 'Jewellery & accessories' },
+];
+
+const OCCASION_LABELS: Record<string, string> = {
+  'date-casual': 'Date · Day',
+  'date-dressy': 'Date Night',
+  'traditional-event': 'Traditional',
+  'night-out': 'Night Out',
+};
+
+function tokenLabel(value: string): string {
+  return wardrobeValueLabel(value.replace(/-/g, ' '))
+    .split(' ')
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
 
 function formatCPW(price: number, wears: number): string {
   if (wears === 0) return '—';
@@ -28,14 +60,24 @@ function formatCPW(price: number, wears: number): string {
 export default function ItemDetailScreen() {
   const dialog = useDialog();
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation<any>();
   const sheetScrollTopRef = useRef(0);
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { wardrobeItems, loadAllWardrobeItems, removeWardrobeItem, getItemWearCount, updateWardrobeItem } = useApp();
+  const {
+    wardrobeItems, loadAllWardrobeItems, removeWardrobeItem, getItemWearCount,
+    updateWardrobeItem,
+  } = useApp();
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
-  const item = wardrobeItems.find(i => i.id === id);
+  const item = wardrobeItems.find(candidate => candidate.id === id);
   const lookupAttempted = useRef<string | undefined>(undefined);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState(false);
+  const [draftState, setDraftState] = useState<{ id: string; value: WardrobeItem } | null>(null);
+  const [priceState, setPriceState] = useState<{ id: string; value: string } | null>(null);
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [correctionError, setCorrectionError] = useState<string | null>(null);
+  const discardPromptRef = useRef(false);
 
   useEffect(() => {
     if (item || !id || lookupAttempted.current === id) return;
@@ -47,55 +89,73 @@ export default function ItemDetailScreen() {
       .finally(() => setLookupLoading(false));
   }, [id, item, loadAllWardrobeItems]);
 
-  const [editingPrice, setEditingPrice] = useState(false);
-  const [priceInput, setPriceInput] = useState('');
-  const [editingType, setEditingType] = useState(false);
-  const [editingColor, setEditingColor] = useState(false);
-  const [editingNeckline, setEditingNeckline] = useState(false);
-  const [savingCorrection, setSavingCorrection] = useState(false);
-  const [correctionError, setCorrectionError] = useState<string | null>(null);
-  const correctionPending = useRef(false);
+  const draft = item
+    ? draftState?.id === item.id ? draftState.value : item
+    : undefined;
+  const priceInput = item
+    ? priceState?.id === item.id ? priceState.value : item.purchasePrice ? String(item.purchasePrice) : ''
+    : '';
+  const parsedPrice = priceInput.trim() === '' ? undefined : Number(priceInput);
+  const priceValid = parsedPrice === undefined || (Number.isFinite(parsedPrice) && parsedPrice > 0);
+  const priceChanged = Boolean(item && priceValid && !Object.is(parsedPrice, item.purchasePrice));
+  const changedFields = item && draft ? changedWardrobeEditFields(item, draft) : [];
+  const valueUpdates = item && draft ? wardrobeEditUpdates(item, draft) : {};
+  const hasUnsavedChanges = changedFields.length > 0 || Object.keys(valueUpdates).length > 0 || priceChanged;
 
-  const saveCorrection = async (
-    updates: Parameters<typeof updateWardrobeItem>[1],
-    onSaved: () => void,
-  ) => {
-    if (!id || correctionPending.current) return;
-    correctionPending.current = true;
-    setSavingCorrection(true);
-    setCorrectionError(null);
+  const updateDraft = (updates: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>>) => {
+    if (!item || !draft || saving) return;
     try {
-      await updateWardrobeItem(id, updates);
-      onSaved();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch {
-      setCorrectionError('Your change wasn’t saved. Please try again.');
-    } finally {
-      correctionPending.current = false;
-      setSavingCorrection(false);
+      const value = mergeWardrobeCorrection(draft, updates);
+      setDraftState({ id: item.id, value });
+      setCorrectionError(null);
+    } catch (error) {
+      setCorrectionError(error instanceof Error ? error.message : 'This change is not valid.');
     }
   };
 
-  if (!item) {
+  useEffect(() => navigation.addListener('beforeRemove', (event: { preventDefault: () => void; data: { action: unknown } }) => {
+    if (!hasUnsavedChanges) return;
+    event.preventDefault();
+    if (discardPromptRef.current) return;
+    discardPromptRef.current = true;
+    void dialog.confirm({
+      title: 'Discard your changes?',
+      message: 'Your unsaved changes will be lost.',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep editing',
+    }).then(discard => {
+      discardPromptRef.current = false;
+      if (!discard) return;
+      setDraftState(null);
+      setPriceState(null);
+      requestAnimationFrame(() => navigation.dispatch(event.data.action));
+    });
+  }), [navigation, hasUnsavedChanges, dialog]);
+
+  if (!item || !draft) {
     return (
       <View style={[styles.container, { paddingTop: (Platform.OS === 'android' ? 0 : insets.top) + webTopInset }]}>
         <View style={styles.topBar}>
-          <Pressable onPress={() => router.back()} style={styles.closeBtn}>
+          <Pressable
+            testID="item-detail-close"
+            accessibilityRole="button"
+            accessibilityLabel="Close item details"
+            onPress={() => router.back()}
+            style={styles.iconButton}
+          >
             <Ionicons name="close" size={24} color={Colors.primary} />
           </Pressable>
         </View>
         <View style={styles.emptyState}>
           {lookupLoading ? (
-            <ActivityIndicator size="large" color={Colors.secondary} />
+            <Text style={styles.emptyText}>Loading item…</Text>
           ) : lookupError ? (
             <>
-              <Ionicons name="cloud-offline-outline" size={42} color={Colors.textLight} />
               <Text style={styles.emptyText}>Item details could not be loaded</Text>
               <AppButton
                 label="Try again"
                 variant="primary"
                 size="compact"
-                buttonStyle={styles.retryLookup}
                 onPress={async () => {
                   setLookupError(false);
                   setLookupLoading(true);
@@ -112,10 +172,7 @@ export default function ItemDetailScreen() {
               />
             </>
           ) : (
-            <>
-              <Ionicons name="alert-circle-outline" size={48} color={Colors.textLight} />
-              <Text style={styles.emptyText}>Item not found</Text>
-            </>
+            <Text style={styles.emptyText}>Item not found</Text>
           )}
         </View>
       </View>
@@ -124,13 +181,7 @@ export default function ItemDetailScreen() {
 
   const wearCount = getItemWearCount(item.id);
   const cpw = item.purchasePrice ? formatCPW(item.purchasePrice, wearCount) : null;
-  const cpwInsight = (() => {
-    if (cpw === null || cpw === '—') return null;
-    const cpwNumber = parseFloat(cpw);
-    if (cpwNumber <= 5) return `Excellent investment — only £${cpw} each time you wear this.`;
-    if (cpwNumber <= 15) return `Good value at £${cpw} per wear. Keep reaching for it.`;
-    return `At £${cpw} per wear, this piece has room to earn its keep.`;
-  })();
+  const saveDisabled = saving || !hasUnsavedChanges || !priceValid;
 
   const handleDelete = async () => {
     const confirmed = await dialog.confirm({
@@ -141,7 +192,6 @@ export default function ItemDetailScreen() {
       tone: 'destructive',
     });
     if (!confirmed) return;
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
     const complete = await removeWardrobeItem(item.id, item.photoUri);
     if (!complete) {
       dialog.notify({
@@ -150,366 +200,481 @@ export default function ItemDetailScreen() {
       });
       return;
     }
+    setDraftState(null);
     router.back();
   };
 
-  const handleSavePrice = async () => {
-    const parsed = parseFloat(priceInput.replace(/[^0-9.]/g, ''));
-    if (!isNaN(parsed) && parsed > 0) {
-      await saveCorrection({ purchasePrice: parsed }, () => setEditingPrice(false));
-    } else if (priceInput === '') {
-      await saveCorrection({ purchasePrice: undefined }, () => setEditingPrice(false));
+  const handleCategorySelect = async (category: string) => {
+    if (category === draft.category) return;
+    const cleared = categoryChangeClearedFields(draft, category);
+    const labels = cleared.map(field => WARDROBE_FIELD_LABELS[field] ?? tokenLabel(field));
+    const message = labels.length
+      ? `Changing the category clears fields that no longer apply: ${labels.join(', ')}.`
+      : 'Changing the category clears fields that no longer apply.';
+    const confirmed = await dialog.confirm({
+      title: 'Change category?',
+      message,
+      confirmLabel: 'Change category',
+      cancelLabel: 'Keep editing',
+    });
+    if (confirmed) updateDraft(categoryChangeUpdates(draft, category as ItemCategory));
+  };
+
+  const handleSubtypeSelect = (subType: string) => {
+    const updates: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>> = { subType };
+    for (const field of ['fabric', 'pattern', 'patternScale', 'printColors'] as const) {
+      if (
+        draft[field] !== undefined &&
+        !wardrobeFieldAppliesTo(field, draft.category, subType, draft.pattern)
+      ) (updates as Record<string, unknown>)[field] = undefined;
+    }
+    updateDraft(updates);
+  };
+
+  const toggleArrayValue = (field: 'occasionTags' | 'seasonTags', value: string) => {
+    const current = draft[field];
+    const next = current.includes(value as never)
+      ? current.filter(entry => entry !== value)
+      : [...current, value as never];
+    updateDraft({ [field]: next });
+  };
+
+  const togglePrintColour = (colour: string) => {
+    const current = draft.printColors ?? [];
+    const next = current.includes(colour)
+      ? current.filter(value => value !== colour)
+      : current.length < 3 ? [...current, colour] : current;
+    updateDraft({
+      printColors: next.length ? next : undefined,
+      confirmedFields: [...new Set([...(draft.confirmedFields ?? []), 'printColors'])],
+    });
+  };
+
+  const handleSave = async () => {
+    if (saveDisabled) return false;
+    const updates: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>> = { ...valueUpdates };
+    if (priceChanged) updates.purchasePrice = parsedPrice;
+    setSaving(true);
+    setCorrectionError(null);
+    try {
+      await updateWardrobeItem(item.id, updates);
+      setDraftState(null);
+      setPriceState(null);
+      requestAnimationFrame(() => router.back());
+      return true;
+    } catch {
+      setCorrectionError('Your changes weren’t saved. Please try again.');
+      return false;
+    } finally {
+      setSaving(false);
     }
   };
 
-  const startEditingPrice = () => {
-    setPriceInput(item.purchasePrice ? String(item.purchasePrice) : '');
-    setEditingPrice(true);
-  };
+  const subtypeOptions = manualSubtypeOptions(
+    draft.category,
+    PICKER_SUBTYPES_BY_CATEGORY[draft.category],
+  ).map(value => ({ value, label: tokenLabel(value) }));
+  const typeLabel = wardrobeCategoryLabel(draft.category, draft.subType);
+  const displayName = wardrobeItemDisplayName(draft.colorFamily, draft.subType);
 
   return (
-    <SwipeToDismiss scrollTopRef={sheetScrollTopRef}>
-    <StatusBar style="dark" />
-    <View style={[styles.container, { paddingTop: (Platform.OS === 'android' ? 0 : insets.top) + webTopInset }]}>
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.closeBtn}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Close item details"
-        >
-          <Ionicons name="close" size={24} color={Colors.primary} />
-        </Pressable>
-        <Pressable
-          onPress={handleDelete}
-          style={styles.closeBtn}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Remove item"
-        >
-          <Ionicons name="trash-outline" size={22} color={Colors.error} />
-        </Pressable>
-      </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        scrollEventThrottle={16}
-        onScroll={event => {
-          sheetScrollTopRef.current = Math.max(0, event.nativeEvent.contentOffset.y);
-        }}
-      >
-        <GarmentTile
-          uri={item.photoUri}
-          storagePath={item.storagePath}
-          colorFamily={item.colorFamily}
-          variant="preview"
-          style={styles.image}
-          accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} garment`}
-        />
-
-        <View style={styles.details}>
-          {savingCorrection && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }} accessibilityLiveRegion="polite">
-              <ActivityIndicator size="small" color={Colors.secondary} />
-              <Text style={{ color: Colors.textSecondary }}>Saving your change…</Text>
-            </View>
-          )}
-          {correctionError && (
-            <Text accessibilityRole="alert" style={{ color: Colors.error, marginBottom: 16 }}>{correctionError}</Text>
-          )}
-          <Pressable style={styles.itemTypeRow} onPress={() => setEditingType(v => !v)} hitSlop={6}>
-            <Text style={styles.itemType}>{item.subType === 'stole' ? 'Stole' : item.subType.replace('-', ' ')}</Text>
-            <Ionicons name={editingType ? 'chevron-up' : 'pencil-outline'} size={15} color={Colors.textSecondary} />
+    <SwipeToDismiss scrollTopRef={sheetScrollTopRef} onDismiss={() => router.back()}>
+      <StatusBar style="dark" />
+      <View style={[styles.container, { paddingTop: (Platform.OS === 'android' ? 0 : insets.top) + webTopInset }]}>
+        <View style={styles.topBar}>
+          <Pressable
+            testID="item-detail-close"
+            accessibilityRole="button"
+            accessibilityLabel="Close item details"
+            onPress={() => router.back()}
+            style={styles.iconButton}
+          >
+            <Ionicons name="close" size={24} color={Colors.primary} />
           </Pressable>
-          {editingType && (
-            <View style={styles.editChipsWrap}>
-              {manualSubtypeOptions(item.category, subTypes[item.category]).map(st => (
-                <Pressable
-                  key={st}
-                  disabled={savingCorrection}
-                  style={[styles.editChip, item.subType === st && styles.editChipActive]}
-                  onPress={() => {
-                    void saveCorrection({ subType: st }, () => setEditingType(false));
-                  }}
-                >
-                  <Text style={[styles.editChipText, item.subType === st && styles.editChipTextActive]}>{st === 'stole' ? 'Stole' : st.replace('-', ' ')}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          <Pressable style={styles.metaRow} onPress={() => setEditingColor(v => !v)} hitSlop={6}>
-            <View style={[styles.dot, { backgroundColor: COLOR_FAMILY_SWATCHES[item.colorFamily] || '#ccc' }]} />
-            <Text style={styles.metaText}>{wardrobeValueLabel(item.colorFamily)}</Text>
-            <Text style={styles.metaDivider}>|</Text>
-            <Text style={styles.metaText}>{wardrobeCategoryLabel(item.category, item.subType)}</Text>
-            <Ionicons name={editingColor ? 'chevron-up' : 'pencil-outline'} size={13} color={Colors.textSecondary} style={{ marginLeft: 4 }} />
+          <Text style={styles.topTitle}>Edit item</Text>
+          <Pressable
+            testID="item-detail-delete"
+            accessibilityRole="button"
+            accessibilityLabel="Remove item"
+            onPress={handleDelete}
+            style={styles.iconButton}
+          >
+            <Ionicons name="trash-outline" size={20} color={Colors.error} />
           </Pressable>
-          {editingColor && (
-            <View style={styles.editChipsWrap}>
-              {colorFamilies.map(cf => (
-                <Pressable
-                  key={cf}
-                  disabled={savingCorrection}
-                  style={[styles.editColorChip, item.colorFamily === cf && styles.editColorChipActive]}
-                  onPress={() => {
-                    void saveCorrection({ colorFamily: cf }, () => setEditingColor(false));
-                  }}
-                >
-                  <View style={[styles.editColorDot, { backgroundColor: COLOR_FAMILY_SWATCHES[cf] || '#ccc' }]} />
-                  <Text style={[styles.editChipText, item.colorFamily === cf && styles.editChipTextActive]}>{wardrobeValueLabel(cf)}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-
-          {(item.category === 'top' || item.category === 'dress' || item.category === 'outerwear') && item.neckline && (
-            <View style={styles.tagsRow}>
-              <View style={[styles.tag, styles.necklinePill]}>
-                <Text style={[styles.tagText, styles.necklinePillText]}>{item.neckline.replace('-', ' ')}</Text>
-              </View>
-            </View>
-          )}
-
-          {(item.category === 'top' || item.category === 'dress' || item.category === 'outerwear') && (
-            <View style={styles.necklineSection}>
-              <Pressable style={styles.necklineRow} onPress={() => setEditingNeckline(v => !v)} hitSlop={6}>
-                <Text style={styles.necklineSectionLabel}>Neckline</Text>
-                <View style={styles.necklineValueRow}>
-                  <Text style={styles.necklineValue}>
-                    {item.neckline ? item.neckline.replace('-', ' ') : 'Tap to add'}
-                  </Text>
-                  <Ionicons name={editingNeckline ? 'chevron-up' : 'pencil-outline'} size={13} color={Colors.textSecondary} />
-                </View>
-              </Pressable>
-              {editingNeckline && (
-                <View style={styles.editChipsWrap}>
-                  {NECKLINES.map(n => (
-                    <Pressable
-                      key={n}
-                      disabled={savingCorrection}
-                      style={[styles.editChip, item.neckline === n && styles.editChipActive]}
-                      onPress={() => {
-                        void saveCorrection({ neckline: item.neckline === n ? undefined : n }, () => setEditingNeckline(false));
-                      }}
-                    >
-                      <Text style={[styles.editChipText, item.neckline === n && styles.editChipTextActive]}>{n.replace('-', ' ')}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
-            </View>
-          )}
-
-          {item.pattern && item.pattern !== 'solid' && (
-            <View style={styles.necklineSection}>
-              <Text style={styles.necklineSectionLabel}>Print colours</Text>
-              <Text style={styles.metaText}>Choose up to three colours you can see in the print.</Text>
-              <PrintColourChips
-                testIDPrefix={`item-print-colour-${item.id}`}
-                selected={item.printColors ?? []}
-                notSure={item.confirmedFields?.includes('printColors') === true && item.printColors?.length === 0}
-                disabled={savingCorrection}
-                onToggle={colour => {
-                  const current = item.printColors ?? [];
-                  const next = current.includes(colour)
-                    ? current.filter(value => value !== colour)
-                    : current.length < 3 ? [...current, colour] : current;
-                  void saveCorrection({ printColors: next.length ? next : undefined }, () => {});
-                }}
-                onNotSure={() => { void saveCorrection({ printColors: [] }, () => {}); }}
-              />
-              {correctionError && <Text style={styles.metaText}>{correctionError}</Text>}
-            </View>
-          )}
-
-          {item.occasionTags.length > 0 && (
-            <View style={styles.tagsRow}>
-              {item.occasionTags.map(tag => (
-                <View key={tag} style={styles.tag}>
-                  <Text style={styles.tagText}>{tag}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-          {item.seasonTags.length > 0 && (
-            <View style={styles.tagsRow}>
-              {item.seasonTags.map(tag => (
-                <View key={tag} style={[styles.tag, { backgroundColor: Colors.blush + '30' }]}>
-                  <Text style={[styles.tagText, { color: Colors.primary }]}>{tag.replace('-', ' ')}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View style={styles.statsCard}>
-            <View style={styles.statItem}>
-              <Ionicons name="repeat-outline" size={18} color={Colors.secondary} />
-              <Text style={styles.statValue}>{wearCount}</Text>
-              <Text style={styles.statLabel}>times worn</Text>
-            </View>
-
-            <View style={styles.statDivider} />
-
-            <View style={styles.statItem}>
-              <Ionicons name="pricetag-outline" size={18} color={Colors.secondary} />
-              {item.purchasePrice ? (
-                <>
-                  <Text style={styles.statValue}>
-                    {cpw === '—' ? '—' : `£${cpw}`}
-                  </Text>
-                  <Text style={styles.statLabel}>cost per wear</Text>
-                </>
-              ) : (
-                <>
-                  <Text style={[styles.statValue, { color: Colors.textLight }]}>—</Text>
-                  <Text style={styles.statLabel}>cost per wear</Text>
-                </>
-              )}
-            </View>
-
-            <View style={styles.statDivider} />
-
-            <View style={styles.statItem}>
-              <Ionicons name="cash-outline" size={18} color={Colors.secondary} />
-              {item.purchasePrice ? (
-                <>
-                  <Text style={styles.statValue}>£{item.purchasePrice.toFixed(0)}</Text>
-                  <Text style={styles.statLabel}>paid</Text>
-                </>
-              ) : (
-                <>
-                  <Text style={[styles.statValue, { color: Colors.textLight }]}>—</Text>
-                  <Text style={styles.statLabel}>paid</Text>
-                </>
-              )}
-            </View>
-          </View>
-
-          {wearCount > 0 && item.purchasePrice && cpwInsight && (
-            <View style={styles.cpwInsight}>
-              <Ionicons name="sparkles" size={13} color={Colors.secondary} />
-              <Text style={styles.cpwInsightText}>{cpwInsight}</Text>
-            </View>
-          )}
-
-          <View style={styles.priceSection}>
-            <Text style={styles.priceSectionLabel}>Purchase price</Text>
-            {editingPrice ? (
-              <View style={styles.priceEditRow}>
-                <View style={styles.priceInputWrap}>
-                  <Text style={styles.priceCurrencySymbol}>£</Text>
-                  <TextInput
-                    style={styles.priceTextInput}
-                    value={priceInput}
-                    onChangeText={setPriceInput}
-                    keyboardType="decimal-pad"
-                    placeholder="0.00"
-                    placeholderTextColor={Colors.textLight}
-                    autoFocus
-                    returnKeyType="done"
-                    onSubmitEditing={handleSavePrice}
-                  />
-                </View>
-                <AppButton
-                  disabled={savingCorrection}
-                  busy={savingCorrection}
-                  style={styles.priceSaveWrap}
-                  buttonStyle={styles.priceSaveBtn}
-                  label="Save"
-                  onPress={handleSavePrice}
-                  variant="primary"
-                  size="compact"
-                />
-                <Pressable style={styles.priceCancelBtn} onPress={() => setEditingPrice(false)}>
-                  <Ionicons name="close" size={16} color={Colors.textSecondary} />
-                </Pressable>
-              </View>
-            ) : (
-              <Pressable style={styles.priceDisplayRow} onPress={startEditingPrice}>
-                <Text style={styles.priceDisplayValue}>
-                  {item.purchasePrice ? `£${item.purchasePrice.toFixed(2)}` : 'Tap to add price'}
-                </Text>
-                <Ionicons name="pencil-outline" size={14} color={Colors.textSecondary} />
-              </Pressable>
-            )}
-          </View>
         </View>
-      </ScrollView>
-    </View>
+
+        <ScrollView
+          testID="saved-item-editor-scroll"
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={16}
+          onScroll={event => {
+            sheetScrollTopRef.current = Math.max(0, event.nativeEvent.contentOffset.y);
+          }}
+        >
+          <GarmentTile
+            uri={item.photoUri}
+            storagePath={item.storagePath}
+            colorFamily={draft.colorFamily}
+            variant="preview"
+            style={styles.image}
+            accessibilityLabel={`${wardrobeValueLabel(draft.colorFamily)} ${draft.subType} garment`}
+          />
+          <Text style={styles.itemName}>{displayName}</Text>
+          {draft.description ? <Text style={styles.description}>{draft.description}</Text> : null}
+          <Text style={styles.categoryMeta}>{typeLabel}</Text>
+
+          <SectionLabel>THE BASICS</SectionLabel>
+          <View style={styles.fieldGroup}>
+            <OptionPickerField
+              testID="saved-item-category"
+              label="Category"
+              value={draft.category}
+              options={CATEGORY_OPTIONS}
+              onSelect={value => { void handleCategorySelect(value); }}
+            />
+            <OptionPickerField
+              testID="saved-item-subtype"
+              label="Subtype"
+              value={draft.subType}
+              options={subtypeOptions}
+              onSelect={handleSubtypeSelect}
+            />
+            <ColourPickerField
+              testID="saved-item-colour"
+              label="Colour"
+              value={draft.colorFamily}
+              required
+              onSelect={colour => updateDraft({ colorFamily: colour })}
+            />
+          </View>
+
+          {(wardrobeFieldAppliesTo('fabric', draft.category, draft.subType) ||
+            wardrobeFieldAppliesTo('pattern', draft.category, draft.subType)) && (
+            <>
+              <SectionLabel>FABRIC AND PATTERN</SectionLabel>
+              <View style={styles.fieldGroup}>
+                {wardrobeFieldAppliesTo('fabric', draft.category, draft.subType) && (
+                  <FabricPickerField
+                    testID="saved-item-fabric"
+                    value={draft.fabric}
+                    notSure={draft.confirmedFields?.includes('fabric') === true && !draft.fabric}
+                    optional
+                    onSelect={fabric => updateDraft({ fabric: fabric as WardrobeItem['fabric'] })}
+                    onNotSure={() => updateDraft({ fabric: undefined })}
+                  />
+                )}
+                {wardrobeFieldAppliesTo('pattern', draft.category, draft.subType) && (
+                  <OptionPickerField
+                    testID="saved-item-pattern"
+                    label="Pattern"
+                    value={draft.pattern}
+                    options={PATTERNS.map(value => ({ value, label: tokenLabel(value) }))}
+                    optional
+                    onSelect={pattern => updateDraft({
+                      pattern: pattern as WardrobeItem['pattern'],
+                      ...(pattern === 'solid' ? { patternScale: undefined, printColors: undefined } : {}),
+                    })}
+                    onNotSure={() => updateDraft({
+                      pattern: undefined, patternScale: undefined, printColors: undefined,
+                    })}
+                  />
+                )}
+                {draft.pattern && draft.pattern !== 'solid' &&
+                  wardrobeFieldAppliesTo('patternScale', draft.category, draft.subType, draft.pattern) && (
+                    <>
+                      <OptionPickerField
+                        testID="saved-item-pattern-scale"
+                        label="Scale"
+                        value={draft.patternScale}
+                        options={PATTERN_SCALES.map(value => ({ value, label: tokenLabel(value) }))}
+                        optional
+                        onSelect={patternScale => updateDraft({ patternScale: patternScale as WardrobeItem['patternScale'] })}
+                        onNotSure={() => updateDraft({ patternScale: undefined })}
+                      />
+                      <ColourPickerField
+                        testID="saved-item-print-colours"
+                        label="Print colours"
+                        multiple
+                        optional
+                        values={draft.printColors ?? []}
+                        notSure={draft.confirmedFields?.includes('printColors') === true && draft.printColors?.length === 0}
+                        onSelect={() => {}}
+                        onToggle={togglePrintColour}
+                        onNotSure={() => updateDraft({
+                          printColors: [],
+                          confirmedFields: [...new Set([...(draft.confirmedFields ?? []), 'printColors'])],
+                        })}
+                      />
+                    </>
+                  )}
+              </View>
+            </>
+          )}
+
+          {(wardrobeFieldAppliesTo('fit', draft.category, draft.subType) ||
+            wardrobeFieldAppliesTo('neckline', draft.category, draft.subType) ||
+            wardrobeFieldAppliesTo('sleeveLength', draft.category, draft.subType)) && (
+            <>
+              <SectionLabel>CUT</SectionLabel>
+              <View style={styles.fieldGroup}>
+                {wardrobeFieldAppliesTo('fit', draft.category, draft.subType) && (
+                  <OptionPickerField
+                    testID="saved-item-fit"
+                    label="Fit"
+                    value={draft.fit}
+                    options={FITS.map(value => ({ value, label: tokenLabel(value) }))}
+                    optional
+                    onSelect={fit => updateDraft({ fit: fit as WardrobeItem['fit'] })}
+                    onNotSure={() => updateDraft({ fit: undefined })}
+                  />
+                )}
+                {wardrobeFieldAppliesTo('neckline', draft.category, draft.subType) && (
+                  <OptionPickerField
+                    testID="saved-item-neckline"
+                    label="Neckline"
+                    value={draft.neckline}
+                    options={NECKLINES.map(value => ({ value, label: tokenLabel(value) }))}
+                    optional
+                    onSelect={neckline => updateDraft({ neckline: neckline as WardrobeItem['neckline'] })}
+                    onNotSure={() => updateDraft({ neckline: undefined })}
+                  />
+                )}
+                {wardrobeFieldAppliesTo('sleeveLength', draft.category, draft.subType) && (
+                  <OptionPickerField
+                    testID="saved-item-sleeve-length"
+                    label="Sleeve length"
+                    value={draft.sleeveLength}
+                    options={SLEEVE_LENGTHS.map(value => ({ value, label: tokenLabel(value) }))}
+                    optional
+                    onSelect={sleeveLength => updateDraft({ sleeveLength: sleeveLength as WardrobeItem['sleeveLength'] })}
+                    onNotSure={() => updateDraft({ sleeveLength: undefined })}
+                  />
+                )}
+              </View>
+            </>
+          )}
+
+          <Pressable
+            testID="saved-item-more-details"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: detailsExpanded }}
+            onPress={() => setDetailsExpanded(value => !value)}
+            style={styles.moreDetails}
+          >
+            <View style={styles.moreDetailsCopy}>
+              <Text style={styles.moreDetailsTitle}>More details</Text>
+              <Text style={styles.moreDetailsSubtitle}>Occasions and seasons</Text>
+            </View>
+            <View style={styles.moreDetailsRight}>
+              <Text style={styles.optionalText}>Optional</Text>
+              <Ionicons name={detailsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textSecondary} />
+            </View>
+          </Pressable>
+          {detailsExpanded && (
+            <View style={styles.detailsPanel}>
+              <SectionLabel>Occasions</SectionLabel>
+              <View style={styles.tagGrid}>
+                {OCCASION_PICKER_OPTIONS.map(tag => {
+                  const selected = draft.occasionTags.includes(tag);
+                  return (
+                    <Pressable
+                      key={tag}
+                      testID={`saved-item-occasion-${tag}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => toggleArrayValue('occasionTags', tag)}
+                      style={[styles.tagOption, selected && styles.tagOptionSelected]}
+                    >
+                      <Text style={[styles.tagOptionText, selected && styles.tagOptionTextSelected]}>
+                        {OCCASION_LABELS[tag] ?? tokenLabel(tag)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <SectionLabel>Seasons</SectionLabel>
+              <View style={styles.tagGrid}>
+                {SEASON_PICKER_OPTIONS.map(tag => {
+                  const selected = draft.seasonTags.includes(tag);
+                  return (
+                    <Pressable
+                      key={tag}
+                      testID={`saved-item-season-${tag}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => toggleArrayValue('seasonTags', tag)}
+                      style={[styles.tagOption, selected && styles.tagOptionSelected]}
+                    >
+                      <Text style={[styles.tagOptionText, selected && styles.tagOptionTextSelected]}>
+                        {tokenLabel(tag)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <SectionLabel>Purchase price</SectionLabel>
+              <View style={styles.priceInputRow}>
+                <Text style={styles.currency}>£</Text>
+                <TextInput
+                  testID="saved-item-purchase-price"
+                  accessibilityLabel="Purchase price"
+                  value={priceInput}
+                  onChangeText={value => setPriceState({ id: item.id, value })}
+                  keyboardType="decimal-pad"
+                  placeholder="Not set"
+                  placeholderTextColor={Colors.textLight}
+                  style={styles.priceInput}
+                />
+              </View>
+              {!priceValid && <Text style={styles.errorText}>Enter a valid amount above zero.</Text>}
+            </View>
+          )}
+
+          {correctionError && <Text accessibilityRole="alert" style={styles.errorText}>{correctionError}</Text>}
+          {!hasUnsavedChanges && <Text testID="saved-item-no-changes" style={styles.noChanges}>No changes yet</Text>}
+          {item.purchasePrice ? (
+            <View style={styles.costPerWear}>
+              <Text style={styles.costPerWearLabel}>Times worn</Text>
+              <Text style={styles.costPerWearValue}>{wearCount}</Text>
+              <View style={styles.costDivider} />
+              <Text style={styles.costPerWearLabel}>Cost per wear</Text>
+              <Text style={styles.costPerWearValue}>£{cpw}</Text>
+            </View>
+          ) : null}
+          <View style={{ height: 28 }} />
+        </ScrollView>
+
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'web' ? 34 : 0) }]}>
+          <AppButton
+            testID="saved-item-save"
+            label="Save changes"
+            loadingLabel="Saving changes…"
+            busy={saving}
+            disabled={saveDisabled}
+            onPress={handleSave}
+            variant="primary"
+            successHoldMs={0}
+            buttonStyle={styles.saveButton}
+          />
+        </View>
+      </View>
     </SwipeToDismiss>
   );
 }
 
+function SectionLabel({ children }: { children: string }) {
+  return <Text style={styles.sectionLabel}>{children}</Text>;
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
-  closeBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  image: { width: '100%', aspectRatio: 0.75, backgroundColor: Colors.border },
-  details: { padding: 24, paddingBottom: 48 },
-  itemTypeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  itemType: { fontFamily: 'Inter_700Bold', fontSize: rs(24), color: Colors.primary, textTransform: 'capitalize' },
-  editChipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  editChip: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 8, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.border },
-  editChipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  editChipText: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.textSecondary, textTransform: 'capitalize' },
-  editChipTextActive: { color: Colors.white },
-  editColorChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.border },
-  editColorChipActive: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '12' },
-  editColorDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 0.5, borderColor: Colors.border },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 0.5, borderColor: Colors.border },
-  metaText: { fontFamily: 'Inter_500Medium', fontSize: rs(14), color: Colors.textSecondary, textTransform: 'capitalize' },
-  metaDivider: { color: Colors.textLight },
-  tagsRow: { flexDirection: 'row', gap: 6, marginTop: 12, flexWrap: 'wrap' },
-  tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: Colors.sage + '20' },
-  tagText: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.sage, textTransform: 'capitalize' },
-  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { fontFamily: 'Inter_500Medium', fontSize: rs(16), color: Colors.textSecondary, marginTop: 12 },
-  retryLookup: { marginTop: 14, height: 'auto', minHeight: 36, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16 },
-
-  statsCard: {
-    flexDirection: 'row', backgroundColor: Colors.white, borderRadius: 16,
-    paddingVertical: 18, paddingHorizontal: 12, marginTop: 24,
-    borderWidth: 1, borderColor: Colors.border,
+  topBar: {
+    minHeight: 52,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  statItem: { flex: 1, alignItems: 'center', gap: 4 },
-  statValue: { fontFamily: 'Inter_700Bold', fontSize: rs(18), color: Colors.primary },
-  statLabel: { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textSecondary, textAlign: 'center' },
-  statDivider: { width: 1, backgroundColor: Colors.border, marginHorizontal: 8 },
-
-  cpwInsight: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 7,
-    backgroundColor: Colors.secondary + '12', borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 11, marginTop: 12,
-    borderWidth: 1, borderColor: Colors.secondary + '25',
+  topTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(17), color: Colors.primary },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  scrollContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20 },
+  image: {
+    width: '100%',
+    aspectRatio: 0.9,
+    maxHeight: 320,
+    borderRadius: 16,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
-  cpwInsightText: { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.primary, flex: 1, lineHeight: 18 },
-
-  necklinePill: { backgroundColor: Colors.secondary + '20' },
-  necklinePillText: { color: Colors.primary, textTransform: 'capitalize' },
-  necklineSection: { marginTop: 20 },
-  necklineRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  necklineSectionLabel: { fontFamily: 'Inter_600SemiBold', fontSize: rs(13), color: Colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.6 },
-  necklineValueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  necklineValue: { fontFamily: 'Inter_500Medium', fontSize: rs(14), color: Colors.primary, textTransform: 'capitalize' },
-  priceSection: { marginTop: 24 },
-  priceSectionLabel: { fontFamily: 'Inter_600SemiBold', fontSize: rs(13), color: Colors.textSecondary, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.6 },
-  priceDisplayRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: Colors.white, borderRadius: 12, borderWidth: 1,
-    borderColor: Colors.border, paddingHorizontal: 16, paddingVertical: 14,
+  itemName: {
+    marginTop: 16,
+    fontFamily: 'Inter_700Bold',
+    fontSize: rs(25),
+    color: Colors.primary,
+    textTransform: 'capitalize',
   },
-  priceDisplayValue: { fontFamily: 'Inter_500Medium', fontSize: rs(15), color: Colors.primary },
-  priceEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  priceInputWrap: {
-    flex: 1, flexDirection: 'row', alignItems: 'center',
-    backgroundColor: Colors.white, borderRadius: 12, borderWidth: 1,
-    borderColor: Colors.secondary, paddingHorizontal: 14,
+  description: { marginTop: 5, fontFamily: 'Inter_400Regular', fontSize: rs(14), color: Colors.textSecondary, lineHeight: 20 },
+  categoryMeta: { marginTop: 6, marginBottom: 14, fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary },
+  sectionLabel: {
+    marginTop: 18,
+    marginBottom: 9,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: rs(12),
+    letterSpacing: 0.8,
+    color: Colors.textSecondary,
   },
-  priceCurrencySymbol: { fontFamily: 'Inter_500Medium', fontSize: rs(16), color: Colors.textSecondary, marginRight: 4 },
-  priceTextInput: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: rs(16), color: Colors.primary, paddingVertical: 13 },
-  priceSaveWrap: { alignSelf: 'flex-start' },
-  priceSaveBtn: { height: 'auto', minHeight: 41, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12 },
-  priceCancelBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  fieldGroup: { gap: 8 },
+  moreDetails: {
+    minHeight: 56,
+    marginTop: 18,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 14,
+    backgroundColor: Colors.white,
+  },
+  moreDetailsCopy: { flex: 1 },
+  moreDetailsTitle: { fontFamily: 'Inter_500Medium', fontSize: rs(14), color: Colors.textPrimary },
+  moreDetailsSubtitle: { marginTop: 2, fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary },
+  moreDetailsRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  optionalText: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textLight },
+  detailsPanel: { paddingTop: 6 },
+  tagGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tagOption: {
+    minHeight: 40,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.white,
+  },
+  tagOptionSelected: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '18' },
+  tagOptionText: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.textSecondary },
+  tagOptionTextSelected: { color: Colors.primary, fontFamily: 'Inter_600SemiBold' },
+  priceInputRow: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    backgroundColor: Colors.white,
+  },
+  currency: { marginRight: 8, fontFamily: 'Inter_500Medium', fontSize: rs(15), color: Colors.textSecondary },
+  priceInput: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: rs(15), color: Colors.primary },
+  errorText: { marginTop: 8, fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.error },
+  noChanges: { marginTop: 14, textAlign: 'center', fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textLight },
+  costPerWear: {
+    marginTop: 18,
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.white,
+  },
+  costPerWearLabel: { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textSecondary },
+  costPerWearValue: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.primary },
+  costDivider: { width: 1, height: 28, backgroundColor: Colors.border },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    backgroundColor: Colors.background,
+  },
+  saveButton: { width: '100%', minHeight: 56, borderRadius: 16 },
+  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
+  emptyText: { fontFamily: 'Inter_500Medium', fontSize: rs(16), color: Colors.textSecondary, textAlign: 'center' },
 });

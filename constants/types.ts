@@ -1,6 +1,6 @@
 import {
-  FABRIC_WEIGHTS, FITS, METAL_TONES, NECKLINES, OCCASION_TAGS, ORIGINAL_FABRICS,
-  PATTERNS, PATTERN_SCALES, RISES, SEASON_TAGS, SLEEVE_LENGTHS, TEXTILE_IDENTITIES,
+  FABRIC_OPTIONS, FABRIC_WEIGHTS, FITS, METAL_TONES, NECKLINES, OCCASION_TAGS,
+  PATTERNS, PATTERN_SCALES, RISES, SEASON_TAGS, SLEEVE_LENGTHS,
   WARMTH_BANDS,
 } from '../shared/garmentVocabulary';
 import type {
@@ -248,8 +248,7 @@ export const ALL_PATTERNS: readonly Pattern[] = [
 
 export const ALL_PATTERN_SCALES: readonly PatternScale[] = [...PATTERN_SCALES];
 
-/** Legacy first-17 vocabulary retained for existing scorer expectations. */
-export const ALL_FABRICS: readonly Fabric[] = [...ORIGINAL_FABRICS];
+export const ALL_FABRICS: readonly Fabric[] = [...FABRIC_OPTIONS];
 
 export const ALL_FABRIC_WEIGHTS: readonly FabricWeight[] = [...FABRIC_WEIGHTS];
 

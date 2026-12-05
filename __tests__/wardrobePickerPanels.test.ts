@@ -128,9 +128,9 @@ async function main() {
   assert.equal(allGroupedFabrics.length, FABRIC_OPTIONS.length);
   assert.equal(new Set(allGroupedFabrics).size, FABRIC_OPTIONS.length);
   assert.deepEqual([...allGroupedFabrics].sort(), [...FABRIC_OPTIONS].sort());
-  assert.equal(COLOR_FAMILY_OPTIONS.length, 26);
-  assert.equal(CURRENT_MANUAL_FABRIC_OPTIONS.length, 32);
-  console.log('✓ fabric groups cover all 34 canonical tokens exactly once; live gates expose 26 colours and 32 fabrics');
+  assert.equal(COLOR_FAMILY_OPTIONS.length, 32);
+  assert.equal(CURRENT_MANUAL_FABRIC_OPTIONS.length, 34);
+  console.log('✓ fabric groups and manual panels expose all 34 fabrics and 32 colours');
 
   function ColourHarness() {
     const [value, setValue] = React.useState<string | undefined>();
@@ -248,7 +248,7 @@ async function main() {
     typeof node.type === 'string' &&
     typeof node.props.testID === 'string' &&
     node.props.testID.startsWith('add-item-fabric-panel-option-'));
-  assert.equal(visibleFabricOptions.length, 32);
+  assert.equal(visibleFabricOptions.length, 34);
   const notSureOrder = fabricTree.root.findAll(node =>
     node.props.testID === 'add-item-fabric-panel-results' ||
     node.props.testID === 'add-item-fabric-panel-not-sure');

@@ -41,6 +41,7 @@ import { rs } from '../lib/responsive';
 import { GarmentTile } from '@/components/GarmentTile';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
+import { wardrobeFieldAppliesTo } from '@/lib/wardrobeSemantics';
 
 // ─── Re-export pure carousel utility for testing ──────────────────────────────
 export { stepCarousel } from '@/lib/carouselUtils';
@@ -74,8 +75,6 @@ const SEASONS: SeasonTag[] = ['all-season', 'spring', 'summer', 'fall', 'winter'
 
 
 const CORE_CATEGORIES = new Set<ItemCategory>(['top', 'bottom', 'dress', 'outerwear']);
-const NECKLINE_CATEGORIES = new Set<ItemCategory>(['top', 'dress', 'outerwear']);
-const SLEEVE_CATEGORIES = new Set<ItemCategory>(['top', 'dress', 'outerwear']);
 
 const { height: SCREEN_H } = Dimensions.get('window');
 
@@ -136,8 +135,10 @@ export default function BulkItemEditPanel({
 
   const isReadOnly  = currentItem?.status === 'saved' || currentItem?.status === 'saving';
   const isCore      = CORE_CATEGORIES.has(cl?.category as ItemCategory);
-  const showNeck    = NECKLINE_CATEGORIES.has(cl?.category as ItemCategory);
-  const showSleeve  = SLEEVE_CATEGORIES.has(cl?.category as ItemCategory);
+  const showNeck    = Boolean(cl && wardrobeFieldAppliesTo('neckline', cl.category, cl.subType));
+  const showSleeve  = Boolean(cl && wardrobeFieldAppliesTo('sleeveLength', cl.category, cl.subType));
+  const showPattern = Boolean(cl && wardrobeFieldAppliesTo('pattern', cl.category, cl.subType));
+  const showFabric  = Boolean(cl && wardrobeFieldAppliesTo('fabric', cl.category, cl.subType));
 
   // ── Local description state (controlled for smooth typing) ─────────────────
   // Changes are written back to shared state immediately on every keystroke
@@ -209,7 +210,10 @@ export default function BulkItemEditPanel({
   const patch = (updates: Partial<ClassifyResult>) => {
     if (!currentItem || isReadOnly) return;
     Haptics.selectionAsync();
-    patchItem(currentItem.uri, updates);
+    const confirmedFields = updates.confirmedFields ?? [
+      ...new Set([...(cl?.confirmedFields ?? []), ...Object.keys(updates).filter(field => field !== 'description')]),
+    ];
+    patchItem(currentItem.uri, { ...updates, confirmedFields });
   };
 
   const toggleOccasion = (tag: OccasionTag) => {
@@ -417,8 +421,8 @@ export default function BulkItemEditPanel({
           </View>
         </ScrollView>
 
-        {/* ── Pattern (core categories only) ────────────────────────────────── */}
-        {isCore && (
+        {/* ── Pattern ───────────────────────────────────────────────────────── */}
+        {showPattern && (
           <>
             <SectionLabel>Pattern</SectionLabel>
             <View style={styles.chipWrap}>
@@ -499,8 +503,8 @@ export default function BulkItemEditPanel({
           </>
         )}
 
-        {/* ── Fabric (core categories only) ─────────────────────────────────── */}
-        {isCore && (
+        {/* ── Fabric ────────────────────────────────────────────────────────── */}
+        {showFabric && (
           <FabricPickerField
             value={cl.fabric}
             notSure={cl.confirmedFields?.includes('fabric') === true && !cl.fabric}

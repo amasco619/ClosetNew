@@ -1,7 +1,6 @@
-import { CURRENT_MANUAL_COLOUR_OPTIONS } from '../shared/garmentVocabulary';
+import { PICKER_COLOURS } from '../shared/garmentVocabulary';
 
-// R-55 adds controls for the six R-54 colours; do not create new chip rows here.
-export const COLOR_FAMILY_OPTIONS = CURRENT_MANUAL_COLOUR_OPTIONS;
+export const COLOR_FAMILY_OPTIONS = PICKER_COLOURS;
 
 export const COLOR_FAMILY_SWATCHES: Record<string, string> = {
   black: '#1a1a1a', white: '#f5f5f5', grey: '#8B8B8B', ivory: '#FFFFF0',
