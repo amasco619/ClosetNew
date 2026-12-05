@@ -51,7 +51,7 @@ export function HomeStats(props: HomeStatsProps) {
             )}
             <Skeleton
               testID={`home-stat-skeleton-${card.key}`}
-              visible={props.showSkeletons}
+              visible={props.showSkeletons || !props.wardrobeDataComplete}
               width={58}
               height={30}
               borderRadius={6}

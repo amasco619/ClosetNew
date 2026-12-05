@@ -47,6 +47,7 @@ export interface AppButtonProps {
   busy?: boolean;
   stitch?: boolean;
   successHoldMs?: number;
+  holdSuccessUntilUnmount?: boolean;
   testID?: string;
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -84,6 +85,7 @@ export function AppButton({
   busy = false,
   stitch = true,
   successHoldMs = UI_TOKENS.motion.successHold,
+  holdSuccessUntilUnmount = false,
   testID,
   accessibilityLabel,
   accessibilityHint,
@@ -325,7 +327,7 @@ export function AppButton({
       const done = () => {
         if (!mounted.current) return;
         onDone?.();
-        if (mounted.current) {
+        if (mounted.current && !holdSuccessUntilUnmount) {
           setStitchSafely(false);
           setStatusSafely('idle');
         }

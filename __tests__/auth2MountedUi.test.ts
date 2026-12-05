@@ -17,6 +17,9 @@ const mocks = {
   keyboardListeners: [] as Array<{ event: string; callback: (payload?: any) => void }>,
   dismisses: 0,
   signInCalls: 0,
+  arrivalCoverRequests: [] as Array<Record<string, unknown>>,
+  arrivalEvents: [] as Array<{ event: string; details: Record<string, unknown> }>,
+  screenOptions: [] as Array<Record<string, unknown>>,
   resetCalls: 0,
   resetError: null as Error | null,
   reducedMotion: false,
@@ -26,6 +29,7 @@ const mocks = {
   windowHeight: 844,
   appState: {
     isAuthenticated: false,
+    authenticatedUserId: null as string | null,
     isGuest: false,
     wardrobeTotalCount: 0,
     appReady: false,
@@ -94,6 +98,9 @@ const modules: Record<string, string> = {
       push: path => { m.stack.push(path) },
     }
     export const useLocalSearchParams = () => m.params
+    export const useNavigation = () => ({
+      setOptions: options => globalThis.__auth2MountedMocks.screenOptions.push(options),
+    })
   `,
   'expo-status-bar': `export const StatusBar = () => null`,
   'expo-font': `export const isLoaded = () => false`,
@@ -172,6 +179,7 @@ const modules: Record<string, string> = {
   '../lib/oauth-callback': `export const NATIVE_OAUTH_CALLBACK_URL = ''; export const isOAuthCallbackUrl = () => false`,
   '@/contexts/AppContext': `const m = globalThis.__auth2MountedMocks; export const useApp = () => m.appState`,
   '@/lib/arrivalCeremony': `
+    const m = globalThis.__auth2MountedMocks
     export const arrivalSeenKey = () => 'arrival-seen'
     export const consumeFreshSignIn = () => false
     export const deferArrivalDestination = () => {}
@@ -179,9 +187,12 @@ const modules: Record<string, string> = {
     export const hasPendingFreshSignIn = () => false
     export const hideArrivalSplash = () => {}
     export const isArrivalCeremonyDue = () => false
-    export const logArrival = () => {}
+    export const logArrival = (event, details = {}) => m.arrivalEvents.push({ event, details })
     export const markFreshSignIn = () => {}
-    export const requestArrivalCover = () => Promise.resolve()
+    export const requestArrivalCover = request => {
+      m.arrivalCoverRequests.push(request)
+      return Promise.resolve()
+    }
   `,
   '@/constants/colors': `export default new Proxy({}, { get: () => '#000000' })`,
   '@/components/AuthNotice': `export const AuthNotice = () => null`,
@@ -348,6 +359,9 @@ function reset(params: typeof mocks.params = {}) {
   mocks.keyboardListeners = []
   mocks.dismisses = 0
   mocks.signInCalls = 0
+  mocks.arrivalCoverRequests = []
+  mocks.arrivalEvents = []
+  mocks.screenOptions = []
   mocks.resetCalls = 0
   mocks.resetError = null
   mocks.reducedMotion = false
@@ -357,6 +371,7 @@ function reset(params: typeof mocks.params = {}) {
   mocks.windowHeight = 844
   mocks.appState = {
     isAuthenticated: false,
+    authenticatedUserId: null,
     isGuest: false,
     wardrobeTotalCount: 0,
     appReady: false,
@@ -644,6 +659,102 @@ async function main() {
     assert.deepEqual(mocks.routes, ['/'])
     assert.equal(mocks.dismisses, 1, 'clears routes before entering the authenticated index')
     assert.deepEqual(mocks.stack, ['/'], `Android Back cannot reveal sign-in after ${method} auth`)
+    await unmount(tree)
+  }
+
+  reset()
+  mocks.stack = ['/sign-in']
+  {
+    const SignIn = await signInScreen()
+    const tree = await mount(SignIn)
+    const submit = tree.root.findAllByType('TouchableOpacity')
+      .find(node => node.props.testID === 'sign-in-submit')
+    assert.ok(submit)
+    assert.equal(submit.props.successHoldMs, 400)
+    assert.equal(submit.props.holdSuccessUntilUnmount, true)
+    const [email, password] = tree.root.findAllByType('TextInput')
+      .filter(node => node.props.testID === 'sign-in-email' || node.props.testID === 'sign-in-password')
+    await React.act(async () => {
+      email.props.onChangeText('user@example.com')
+      password.props.onChangeText('ValidPass1')
+    })
+    await React.act(async () => submit.props.onPress())
+    await React.act(async () => {
+      mocks.appState = {
+        ...mocks.appState,
+        isAuthenticated: true,
+        authenticatedUserId: 'account-a',
+        profile: {
+          name: 'Aisha',
+          bodyType: 'hourglass',
+          eyeColor: 'brown',
+          skinTone: 'medium',
+          undertone: 'warm',
+          styleGoalPrimary: 'classic',
+          onboardingComplete: true,
+        },
+      }
+      tree.update(React.createElement(SignIn))
+    })
+    assert.deepEqual(mocks.routes, ['/(tabs)'])
+    assert.deepEqual(mocks.arrivalCoverRequests, [], 'a non-ceremony sign-in navigates without requesting a cover')
+    assert.equal(mocks.screenOptions.at(-1)?.animation, 'fade')
+    assert.equal(mocks.screenOptions.at(-1)?.animationDuration, 150)
+    assert.ok(mocks.arrivalEvents.some(entry => entry.event === 'cover-skipped'
+      && entry.details.reason === 'not-due'))
+    const replace = mocks.arrivalEvents.find(entry => entry.event === 'router-replace')
+    assert.equal(typeof replace?.details.msSinceAuthSuccess, 'number')
+    await unmount(tree)
+  }
+
+  reset()
+  mocks.reducedMotion = true
+  mocks.stack = ['/sign-in']
+  mocks.appState = {
+    ...mocks.appState,
+    isAuthenticated: true,
+    authenticatedUserId: 'account-a',
+    profile: {
+      name: 'Aisha',
+      bodyType: 'hourglass',
+      eyeColor: 'brown',
+      skinTone: 'medium',
+      undertone: 'warm',
+      styleGoalPrimary: 'classic',
+      onboardingComplete: true,
+    },
+  }
+  {
+    const SignIn = await signInScreen()
+    const tree = await mount(SignIn)
+    assert.deepEqual(mocks.screenOptions.at(-1), { animation: 'none', animationDuration: 0 })
+    assert.deepEqual(mocks.routes, ['/(tabs)'])
+    await unmount(tree)
+  }
+
+  reset()
+  mocks.stack = ['/sign-in']
+  mocks.appState = {
+    ...mocks.appState,
+    isAuthenticated: true,
+    authenticatedUserId: 'account-a',
+    profile: {
+      name: 'Aisha',
+      bodyType: 'hourglass',
+      eyeColor: 'brown',
+      skinTone: 'medium',
+      undertone: 'warm',
+      styleGoalPrimary: 'classic',
+      onboardingComplete: true,
+    },
+  }
+  {
+    const SignIn = await signInScreen()
+    const tree = await mount(SignIn)
+    assert.deepEqual(mocks.routes, ['/(tabs)'])
+    assert.deepEqual(mocks.arrivalCoverRequests, [], 'a restored session does not wait for cover or Home paint')
+    assert.ok(mocks.arrivalEvents.some(entry => entry.event === 'cover-skipped'
+      && entry.details.source === 'restore'))
     await unmount(tree)
   }
 
@@ -990,9 +1101,15 @@ async function main() {
       }
       signInTree.update(React.createElement(SignIn))
     })
-    assert.deepEqual(mocks.stack, ['/'], 'sign-in history is cleared after profile hydration')
+    assert.deepEqual(
+      mocks.stack,
+      [profile.expectedRoute === '/(tabs)' ? '/(tabs)' : '/'],
+      'sign-in history is cleared and valid returning profiles go directly to Home',
+    )
     assert.equal(mocks.dismisses, 1)
 
+    mocks.routes = ['/']
+    mocks.stack = ['/']
     mocks.appState = {
       ...mocks.appState,
       appReady: false,
@@ -1177,12 +1294,14 @@ async function main() {
       }
       signInTree.update(React.createElement(SignIn))
     })
-    assert.deepEqual(mocks.stack, ['/'], `${provider} sign-in clears Android sign-in history`)
+    assert.deepEqual(mocks.stack, ['/(tabs)'], `${provider} sign-in clears Android sign-in history`)
 
+    mocks.routes = []
+    mocks.stack = ['/']
     const indexTree = await mount(Index)
     assert.deepEqual(
       mocks.routes,
-      ['/', '/(tabs)'],
+      ['/(tabs)'],
       `${provider} sign-in with a complete hydrated profile reaches the wardrobe`,
     )
     assert.deepEqual(

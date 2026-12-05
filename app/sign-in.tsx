@@ -15,7 +15,7 @@ import { StatusBar } from 'expo-status-bar'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams, useNavigation } from 'expo-router'
 import * as Linking from 'expo-linking'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Haptics from 'expo-haptics'
@@ -52,6 +52,7 @@ import {
   AUTH_RETURN_TO_STORAGE_KEY,
   safeAuthReturnTo,
 } from '@/lib/checkMyLookGate'
+import { hasRequiredOnboardingFields } from '../shared/profile-personalization'
 
 type Mode = 'sign-in' | 'sign-up'
 type LoadingAction = null | 'google' | 'apple' | 'email'
@@ -61,6 +62,7 @@ const SIGN_IN_FOOTER_FIXED_HEIGHT = 66
 export default function SignInScreen() {
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ returnTo?: string; mode?: string }>()
+  const navigation = useNavigation()
   const returnTo = safeAuthReturnTo(params.returnTo) ?? '/'
   const initialMode = (Array.isArray(params.mode) ? params.mode[0] : params.mode) === 'sign-up'
     ? 'sign-up'
@@ -108,18 +110,18 @@ export default function SignInScreen() {
   useEffect(() => {
     if (!isAuthenticated || signInNavigationStarted.current) return;
     signInNavigationStarted.current = true;
-    void requestArrivalCover({
-      owner: authenticatedUserId,
-      mode: 'crossfade',
-      source: 'restore',
-      targetPath: returnTo,
-      signInSuccessAt: null,
-    }).then(() => {
-      void AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {});
-      logArrival('router-replace', { source: 'sign-in-restored-session', target: returnTo });
-      router.replace(returnTo);
+    const targetPath = returnTo === '/' && profile.onboardingComplete && hasRequiredOnboardingFields(profile)
+      ? '/(tabs)'
+      : returnTo;
+    navigation.setOptions({
+      animation: reduceMotion ? 'none' : 'fade',
+      animationDuration: reduceMotion ? 0 : 150,
     });
-    // Existing mount-only restored-session guard; this task only instruments it.
+    void AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {});
+    logArrival('cover-skipped', { reason: 'not-due', source: 'restore', target: targetPath });
+    logArrival('router-replace', { source: 'sign-in-restored-session', target: targetPath });
+    router.replace(targetPath);
+    // Existing mount-only restored-session guard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
@@ -128,6 +130,9 @@ export default function SignInScreen() {
     void (async () => {
       const successAt = authSuccessAt.current ?? Date.now()
       const userId = authenticatedUserId && !isGuest ? authenticatedUserId : null
+      const targetPath = returnTo === '/' && profile.onboardingComplete && hasRequiredOnboardingFields(profile)
+        ? '/(tabs)'
+        : returnTo;
       if (userId) markFreshSignIn(userId, successAt)
 
       let mode: 'ceremony' | 'crossfade' = 'crossfade'
@@ -161,17 +166,33 @@ export default function SignInScreen() {
         consumeFreshSignIn(userId)
       }
 
-      await requestArrivalCover({
-        owner: userId,
-        mode,
-        source: 'sign-in',
-        targetPath: returnTo,
-        signInSuccessAt: successAt,
-      })
+      if (mode === 'ceremony') {
+        await requestArrivalCover({
+          owner: userId,
+          mode,
+          source: 'sign-in',
+          targetPath: returnTo,
+          signInSuccessAt: successAt,
+        })
+      } else {
+        navigation.setOptions({
+          animation: reduceMotion ? 'none' : 'fade',
+          animationDuration: reduceMotion ? 0 : 150,
+        })
+        logArrival('cover-skipped', {
+          reason: 'not-due',
+          source: 'sign-in',
+          target: targetPath,
+        })
+      }
       if (router.canDismiss()) router.dismissAll()
       void AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {})
-      logArrival('router-replace', { source: 'sign-in-success', target: returnTo })
-      router.replace(returnTo)
+      logArrival('router-replace', {
+        source: 'sign-in-success',
+        target: mode === 'ceremony' ? returnTo : targetPath,
+        msSinceAuthSuccess: Math.max(0, Date.now() - successAt),
+      })
+      router.replace(mode === 'ceremony' ? returnTo : targetPath)
     })()
     // The intentional auth-success transition is the only route trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -522,7 +543,8 @@ export default function SignInScreen() {
             label={isSignIn ? 'Sign in' : 'Create account'}
             loadingLabel={isSignIn ? 'Signing in…' : 'Creating account…'}
             successLabel={isSignIn ? 'Welcome back' : 'Account created'}
-            successHoldMs={isSignIn ? 350 : 650}
+            successHoldMs={isSignIn ? 400 : 650}
+            holdSuccessUntilUnmount={isSignIn}
             onDone={() => setAuthActionDone(true)}
             onPress={handleEmailSubmit}
             disabled={loading !== null && loading !== 'email'}
@@ -553,7 +575,8 @@ export default function SignInScreen() {
                   label="Google"
                   loadingLabel="Signing in…"
                   successLabel="Welcome back"
-                  successHoldMs={350}
+                  successHoldMs={isSignIn ? 400 : 350}
+                  holdSuccessUntilUnmount={isSignIn}
                   onDone={() => setAuthActionDone(true)}
                   onPress={handleGoogle}
                   disabled={loading !== null && loading !== 'google'}
@@ -569,7 +592,8 @@ export default function SignInScreen() {
                   label="Apple"
                   loadingLabel="Signing in…"
                   successLabel="Welcome back"
-                  successHoldMs={350}
+                  successHoldMs={isSignIn ? 400 : 350}
+                  holdSuccessUntilUnmount={isSignIn}
                   onDone={() => setAuthActionDone(true)}
                   onPress={handleApple}
                   disabled={loading !== null && loading !== 'apple'}

@@ -146,10 +146,16 @@ async function main() {
     assert.equal(api.shouldOpenArrivalDoors(false, 1499), false);
     assert.equal(api.shouldOpenArrivalDoors(false, 1500), true, 'the safety deadline opens doors at 1,500 ms');
     assert.equal(api.shouldOpenArrivalDoors(true, 1), true, 'Home paint opens without waiting for the deadline');
+    const signInSource = readFileSync('app/sign-in.tsx', 'utf8');
     assert.match(
-      readFileSync('app/sign-in.tsx', 'utf8'),
-      /await requestArrivalCover\([\s\S]{0,500}?router\.replace\(returnTo\)/,
-      'sign-in awaits the rendered cover before route replacement',
+      signInSource,
+      /if \(mode === 'ceremony'\) \{\s*await requestArrivalCover\(/,
+      'only the due ceremony branch requests and awaits an arrival cover',
+    );
+    assert.match(
+      signInSource,
+      /logArrival\('cover-skipped',\s*\{\s*reason: 'not-due'/,
+      'non-ceremony sign-ins record that the cover was skipped',
     );
     assert.match(
       readFileSync('app/sign-in.tsx', 'utf8'),
@@ -190,6 +196,7 @@ async function main() {
     assert.equal(block.props.importantForAccessibility, 'no-hide-descendants');
     await unmount();
 
+    state.reduced = false;
     const heights: number[] = [], selected: string[] = [];
     const stats = {
       wardrobeDataComplete: false, showSkeletons: false, itemCount: 0, totalCount: 0,
@@ -203,6 +210,11 @@ async function main() {
       assert.equal(style.height, 118);
       card.props.onLayout({ nativeEvent: { layout: { height: style.height } } });
     }
+    assert.equal(
+      tree.root.findAllByType('Gradient').length,
+      3,
+      'Home stat skeletons show immediately while wardrobe data is incomplete',
+    );
     assert.equal(tree.root.findAllByType('AnimatedText').length, 0, 'unknown is neither zero nor an em dash');
     await React.act(async () => tree.update(React.createElement(api.HomeStats, { ...stats, wardrobeDataComplete: true })));
     const values = tree.root.findAllByType('AnimatedText');

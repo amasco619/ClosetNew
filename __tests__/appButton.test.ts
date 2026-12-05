@@ -223,6 +223,26 @@ async function main() {
       'each accepted press gets a light impact; a double press while busy is ignored');
     assert.equal(state.haptics.includes('notification:success'), true);
     assert.equal(state.announcements.includes('Saved'), true, 'success copy is announced');
+
+    let signInDone = false;
+    const signIn = await mount({
+      label: 'Sign in',
+      successLabel: 'Welcome back',
+      successHoldMs: 400,
+      holdSuccessUntilUnmount: true,
+      onPress: () => Promise.resolve(),
+      onDone: () => { signInDone = true; },
+    });
+    await act(async () => { await button(signIn).props.onPress(); });
+    assert.equal(text(button(signIn)), 'Welcome back');
+    await advance(399);
+    assert.equal(signInDone, false);
+    assert.equal(text(button(signIn)), 'Welcome back');
+    await advance(1);
+    assert.equal(signInDone, true);
+    assert.equal(text(button(signIn)), 'Welcome back', 'the success check stays until the screen unmounts');
+    assert.equal(button(signIn).props.accessibilityState.disabled, true);
+    unmount(signIn);
     unmount(slow);
 
     const quietBusy = await mount({
