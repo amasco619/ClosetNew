@@ -31,16 +31,15 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import Colors from '@/constants/colors';
-import { subTypes, colorFamilies } from '@/contexts/AppContext';
+import { subTypes } from '@/contexts/AppContext';
 import type { ItemCategory, OccasionTag, SeasonTag } from '@/constants/types';
 import { ALL_PATTERNS as PATTERNS, ALL_PATTERN_SCALES as PATTERN_SCALES, ALL_FABRIC_WEIGHTS as FABRIC_WEIGHTS, ALL_FITS as FITS, ALL_NECKLINES as NECKLINES, ALL_SLEEVES as SLEEVES } from '@/constants/types';
-import { CURRENT_MANUAL_FABRIC_OPTIONS as FABRICS, fabricOptionLabel } from '@/constants/fabricOptions';
+import { ColourPickerField, FabricPickerField } from '@/components/WardrobePickerFields';
 import type { BulkItemCore, ClassifyResult } from '@/lib/bulkClassifyCore';
 import { stepCarousel, canGoPrev, canGoNext } from '@/lib/carouselUtils';
 import { rs } from '../lib/responsive';
 import { GarmentTile } from '@/components/GarmentTile';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
-import { PrintColourChips } from '@/components/PrintColourChips';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 
 // ─── Re-export pure carousel utility for testing ──────────────────────────────
@@ -72,18 +71,6 @@ const OCCASION_LABELS: Record<OccasionTag, string> = {
 };
 
 const SEASONS: SeasonTag[] = ['all-season', 'spring', 'summer', 'fall', 'winter'];
-
-const COLOR_DOTS: Record<string, string> = {
-  black: '#1a1a1a', white: '#f5f5f5', grey: '#8B8B8B', ivory: '#FFFFF0',
-  cream: '#FFFDD0', stone: '#A8A29E', beige: '#D4C5A9', tan: '#D2B48C',
-  camel: '#C19A6B', brown: '#6B4226', khaki: '#BDB76B',
-  mustard: '#C9A227', gold: '#C8A951', silver: '#BFC1C2',
-  red: '#C0392B', maroon: '#800000', burgundy: '#7D2027',
-  coral: '#FF7F50', orange: '#E67E22', yellow: '#F4C542',
-  wine: '#722F37', olive: '#556B2F', green: '#27AE60', emerald: '#50C878',
-  mint: '#98D8B9', teal: '#1F7A7A', blue: '#3498DB', 'royal blue': '#4169E1', navy: '#1B2A4A',
-  lavender: '#B57EDC', purple: '#7D3C98', pink: '#E8A0BF',
-};
 
 
 const CORE_CATEGORIES = new Set<ItemCategory>(['top', 'bottom', 'dress', 'outerwear']);
@@ -360,25 +347,16 @@ export default function BulkItemEditPanel({
         </View>
 
         {/* ── Color ─────────────────────────────────────────────────────────── */}
-        <SectionLabel>Colour</SectionLabel>
         <Text style={{ color: Colors.textSecondary, fontSize: 12, lineHeight: 17, marginBottom: 8 }}>
           Suggestions are a starting point. Your selections are the authority.
         </Text>
-        <View style={styles.colorGrid}>
-          {colorFamilies.map(cf => (
-            <Pressable
-              key={cf}
-              style={[styles.colorChip, cl.colorFamily === cf && styles.colorChipActive]}
-              onPress={() => patch({ colorFamily: cf })}
-              disabled={isReadOnly}
-            >
-              <View style={[styles.colorDot, { backgroundColor: COLOR_DOTS[cf] ?? '#ccc' }]} />
-              <Text style={[styles.colorLabel, cl.colorFamily === cf && styles.colorLabelActive]}>
-                {wardrobeValueLabel(cf)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <ColourPickerField
+          label="Colour"
+          value={cl.colorFamily}
+          disabled={isReadOnly}
+          testID={`bulk-colour-${currentItem.uri.replace(/[^a-zA-Z0-9]/g, '-')}`}
+          onSelect={colour => patch({ colorFamily: colour })}
+        />
 
         {/* ── Occasions ─────────────────────────────────────────────────────── */}
         <SectionLabel>Occasions</SectionLabel>
@@ -494,13 +472,15 @@ export default function BulkItemEditPanel({
 
         {cl.pattern && cl.pattern !== 'solid' && (
           <>
-            <SectionLabel>Print colours</SectionLabel>
             <Text style={styles.printColourHint}>Choose up to three colours you can see in the print.</Text>
-            <PrintColourChips
-              testIDPrefix={`bulk-print-colour-${currentItem.uri.replace(/[^a-zA-Z0-9]/g, '-')}`}
-              selected={cl.printColors ?? []}
+            <ColourPickerField
+              testID={`bulk-print-colours-${currentItem.uri.replace(/[^a-zA-Z0-9]/g, '-')}`}
+              label="Print colours"
+              multiple
+              values={cl.printColors ?? []}
               notSure={cl.confirmedFields?.includes('printColors') === true && cl.printColors?.length === 0}
               disabled={isReadOnly}
+              onSelect={() => {}}
               onToggle={colour => {
                 const current = cl.printColors ?? [];
                 const next = current.includes(colour)
@@ -521,21 +501,17 @@ export default function BulkItemEditPanel({
 
         {/* ── Fabric (core categories only) ─────────────────────────────────── */}
         {isCore && (
-          <>
-            <SectionLabel>Fabric</SectionLabel>
-            <View style={styles.chipWrap}>
-              {FABRICS.map(f => (
-                <Pressable
-                  key={f}
-                  style={[styles.chip, cl.fabric === f && styles.chipActive]}
-                  onPress={() => patch({ fabric: f })}
-                  disabled={isReadOnly}
-                >
-                  <Text style={[styles.chipText, cl.fabric === f && styles.chipTextActive]}>{fabricOptionLabel(f)}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </>
+          <FabricPickerField
+            value={cl.fabric}
+            notSure={cl.confirmedFields?.includes('fabric') === true && !cl.fabric}
+            disabled={isReadOnly}
+            testID={`bulk-fabric-${currentItem.uri.replace(/[^a-zA-Z0-9]/g, '-')}`}
+            onSelect={fabric => patch({ fabric })}
+            onNotSure={() => patch({
+              fabric: undefined,
+              confirmedFields: [...new Set([...(cl.confirmedFields ?? []), 'fabric'])],
+            })}
+          />
         )}
 
         {/* ── Weight (core categories only) ─────────────────────────────────── */}
@@ -820,47 +796,6 @@ const styles = StyleSheet.create({
   },
   chipTextActive: {
     color: Colors.white,
-  },
-
-  // Color grid
-  colorGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 20,
-  },
-  colorChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 10,
-    backgroundColor: Colors.white,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  colorChipActive: {
-    borderColor: Colors.primary,
-    borderWidth: 2,
-    backgroundColor: Colors.primary + '08',
-  },
-  colorDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  colorLabel: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: rs(12),
-    color: Colors.textSecondary,
-    textTransform: 'capitalize',
-  },
-  colorLabelActive: {
-    color: Colors.primary,
-    fontFamily: 'Inter_600SemiBold',
   },
 
   // Occasion chip grid

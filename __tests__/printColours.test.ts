@@ -135,11 +135,12 @@ assert.match(route, /print_colours: "Which colours can you see in the print\?"/)
 assert.match(client, /onSavePrintColours\(item\.id, printColourAnswers\[item\.id\]\.values\)/);
 assert.match(single, /pattern && pattern !== 'solid'/);
 assert.match(single, /printColorsConfirmed/);
-assert.match(single, /<PrintColourChips/);
+assert.match(single, /testID="add-item-print-colours"/);
+assert.match(single, /onNotSure={markPrintColorsNotSure}/);
 assert.match(edit, /item\.pattern && item\.pattern !== 'solid'/);
 assert.match(edit, /<PrintColourChips/);
 assert.match(bulk, /cl\.pattern && cl\.pattern !== 'solid'/);
-assert.match(bulk, /<PrintColourChips/);
+assert.match(bulk, /bulk-print-colours-/);
 assert.match(bulk, /confirmedFields: \[\.\.\.new Set\(\[\.\.\.\(cl\.confirmedFields \?\? \[\]\), 'printColors'\]\)\]/);
 
 console.log('Print-colour semantics, switch, guard, exporter, Ask schema and save wiring passed');

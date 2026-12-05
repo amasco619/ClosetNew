@@ -11,9 +11,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useApp, ItemCategory, OccasionTag, SeasonTag, subTypes, colorFamilies, type WardrobeItem } from '@/contexts/AppContext';
 import type { Pattern, PatternScale, Fabric, FabricWeight, Fit, Neckline, SleeveLength, Rise, WarmthBand } from '@/constants/types';
 import { ALL_PATTERNS as PATTERNS, ALL_PATTERN_SCALES as PATTERN_SCALES, ALL_FABRIC_WEIGHTS as FABRIC_WEIGHTS, ALL_FITS as FITS, ALL_NECKLINES as NECKLINES, ALL_SLEEVES as SLEEVES, ALL_RISES as RISES, ALL_WARMTHS as WARMTHS } from '@/constants/types';
-import { CURRENT_MANUAL_FABRIC_OPTIONS as FABRICS, fabricOptionLabel, isFabricOption } from '@/constants/fabricOptions';
+import { isFabricOption } from '@/constants/fabricOptions';
 import { centroidHsl, centroidLab } from '@/constants/colorPerceptual';
 import Colors from '@/constants/colors';
+import { COLOR_FAMILY_SWATCHES } from '@/constants/colorFamilyOptions';
 import { wardrobeCategoryLabel, wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { AppButton } from '@/components/AppButton';
 import { UI_TOKENS } from '@/constants/uiTokens';
@@ -52,7 +53,7 @@ import { retainManagedPhotoReference } from '../lib/managedPhotoReferences';
 import { rs } from '../lib/responsive';
 import { selectedSingleAsset } from '../lib/imagePickerSelection';
 import { AiProcessingConsent } from '@/components/AiProcessingConsent';
-import { PrintColourChips } from '@/components/PrintColourChips';
+import { ColourPickerField, FabricPickerField } from '@/components/WardrobePickerFields';
 import { limitGuestBulkSelection } from '@/lib/guestBulkUpload';
 import { useDialog, useToast } from '@/contexts/LuxuryFeedbackContext';
 import { PhotoRefusalDialog } from '@/components/PhotoRefusalNotice';
@@ -129,18 +130,6 @@ const OCCASION_LABELS: Record<OccasionTag, string> = {
   travel: 'Travel', brunch: 'Brunch', active: 'Active', resort: 'Resort', 'night-out': 'Night Out',
 } satisfies Record<OccasionTag, string>;
 const SEASONS: SeasonTag[] = [...SEASON_PICKER_OPTIONS];
-
-const colorDots: Record<string, string> = {
-  black: '#1a1a1a', white: '#f5f5f5', grey: '#8B8B8B', ivory: '#FFFFF0',
-  cream: '#FFFDD0', stone: '#A8A29E', beige: '#D4C5A9', tan: '#D2B48C',
-  camel: '#C19A6B', brown: '#6B4226', khaki: '#BDB76B',
-  mustard: '#C9A227', gold: '#C8A951', silver: '#BFC1C2',
-  red: '#C0392B', maroon: '#800000', burgundy: '#7D2027',
-  coral: '#FF7F50', orange: '#E67E22', yellow: '#F4C542',
-  wine: '#722F37', olive: '#556B2F', green: '#27AE60', emerald: '#50C878',
-  mint: '#98D8B9', teal: '#1F7A7A', blue: '#3498DB', 'royal blue': '#4169E1', navy: '#1B2A4A',
-  lavender: '#B57EDC', purple: '#7D3C98', pink: '#E8A0BF',
-};
 
 // ─── Category-level requirement logic ────────────────────────────────────────
 
@@ -350,6 +339,9 @@ export default function AddItemScreen() {
     replacementItem?.confirmedFields?.includes('printColors') ?? false,
   );
   const [fabric,          setFabric]          = useState<string | undefined>(hasPreClassified && pcFabric ? pcFabric : undefined);
+  const [fabricNotSure,   setFabricNotSure]   = useState(
+    Boolean(replacementItem?.confirmedFields?.includes('fabric') && !replacementItem.fabric),
+  );
   const [weight,          setWeight]          = useState<string | undefined>(
     replacementItem?.weight ?? (hasPreClassified && pcWeight ? pcWeight : undefined),
   );
@@ -437,6 +429,16 @@ export default function AddItemScreen() {
     markCorrected('printColors');
     setPrintColors([]);
     setPrintColorsConfirmed(true);
+  };
+  const selectFabric = (value: string) => {
+    markCorrected('fabric');
+    setFabric(value);
+    setFabricNotSure(false);
+  };
+  const markFabricNotSure = () => {
+    markCorrected('fabric');
+    setFabric(undefined);
+    setFabricNotSure(true);
   };
 
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
@@ -567,6 +569,7 @@ export default function AddItemScreen() {
             setPrintColors(undefined);
             setPrintColorsConfirmed(false);
             setFabric(undefined);
+            setFabricNotSure(false);
             setWeight(undefined);
             setFit(undefined);
             setNeckline(undefined);
@@ -644,6 +647,7 @@ export default function AddItemScreen() {
     setPrintColors(undefined);
     setPrintColorsConfirmed(false);
     setFabric(undefined);
+    setFabricNotSure(false);
     setWeight(undefined);
     setAccentColor(undefined);
     setFit(undefined);
@@ -1732,7 +1736,7 @@ export default function AddItemScreen() {
             </View>
 
             <View style={styles.semanticSummary}>
-              <View style={[styles.summarySwatch, colorFamily ? { backgroundColor: colorDots[colorFamily] || Colors.border } : null]} />
+              <View style={[styles.summarySwatch, colorFamily ? { backgroundColor: COLOR_FAMILY_SWATCHES[colorFamily] || Colors.border } : null]} />
               <View style={styles.summaryCopy}>
                 <Text style={styles.summaryTitle}>
                   {subType ? subType.replace(/-/g, ' ') : 'Garment type to review'}
@@ -1785,31 +1789,23 @@ export default function AddItemScreen() {
             </ScrollView>
 
             {/* ── Color * ─────────────────────────────────────────────────── */}
-            <Text style={styles.sectionTitle}>
-              Colour <Text style={styles.requiredAsterisk}>*</Text>
-            </Text>
             {!colorFamily && !classifying && classifyFlash === 'none' && (
-              <Text style={styles.requiredHint}>Pick the dominant colour family.</Text>
+              <Text style={[styles.requiredHint, { marginTop: 0 }]}>Pick the dominant colour family.</Text>
             )}
-            <View style={styles.colorGrid}>
-              {colorFamilies.map(cf => (
-                <Pressable
-                  key={cf}
-                  style={[styles.colorChip, colorFamily === cf && styles.colorChipActive]}
-                  onPress={() => {
-                    markCorrected('colorFamily');
-                    // Family corrections must not keep perceptual coordinates
-                    // from the previous image suggestion.
-                    setDominantHsl(centroidHsl(cf));
-                    setDominantLab(centroidLab(cf));
-                    setColorFamily(cf);
-                  }}
-                >
-                  <View style={[styles.colorDot, { backgroundColor: colorDots[cf] || '#ccc' }]} />
-                  <Text style={[styles.colorLabel, colorFamily === cf && { color: Colors.primary }]}>{wardrobeValueLabel(cf)}</Text>
-                </Pressable>
-              ))}
-            </View>
+            <ColourPickerField
+              label="Colour"
+              value={colorFamily}
+              required
+              testID="add-item-colour"
+              onSelect={colour => {
+                markCorrected('colorFamily');
+                // Family corrections must not keep perceptual coordinates
+                // from the previous image suggestion.
+                setDominantHsl(centroidHsl(colour));
+                setDominantLab(centroidLab(colour));
+                setColorFamily(colour);
+              }}
+            />
 
             <Pressable
               accessibilityRole="button"
@@ -1918,13 +1914,13 @@ export default function AddItemScreen() {
                 )}
                 {pattern && pattern !== 'solid' && (
                   <>
-                    <Text style={styles.sectionTitle}>
-                      Print colours <Text style={styles.optionalLabel}>(optional)</Text>
-                    </Text>
                     <Text style={styles.detailsIntro}>Choose up to three colours you can see in the print.</Text>
-                    <PrintColourChips
-                      testIDPrefix="add-item-print-colour"
-                      selected={printColors ?? []}
+                    <ColourPickerField
+                      testID="add-item-print-colours"
+                      label="Print colours"
+                      multiple
+                      optional
+                      values={printColors ?? []}
                       notSure={printColorsConfirmed && printColors?.length === 0}
                       onToggle={togglePrintColor}
                       onNotSure={markPrintColorsNotSure}
@@ -1937,28 +1933,18 @@ export default function AddItemScreen() {
             {/* Fabric is optional for a stole: a visual motif cannot prove fiber. */}
             {showsTextileFields && (
               <>
-                <Text style={styles.sectionTitle}>
-                  Fabric {needsFabric
-                    ? <Text style={styles.requiredAsterisk}>*</Text>
-                    : <Text style={styles.optionalLabel}>(optional)</Text>}
-                </Text>
                 {needsFabric && !fabric && (
-                  <Text style={styles.requiredHint}>Fabric drives texture-harmony scoring. Pick the closest match.</Text>
+                  <Text style={[styles.requiredHint, { marginTop: 0 }]}>Fabric drives texture-harmony scoring. Pick the closest match.</Text>
                 )}
-                <View style={styles.chipRowWrap}>
-                  {FABRICS.map(f => (
-                    <Pressable
-                      key={f}
-                      style={[styles.chipSmall, fabric === f && styles.chipSmallActive]}
-                      onPress={() => {
-                        markCorrected('fabric');
-                        setFabric(fabric === f ? undefined : f);
-                      }}
-                    >
-                      <Text style={[styles.chipSmallText, fabric === f && styles.chipSmallTextActive]}>{fabricOptionLabel(f)}</Text>
-                    </Pressable>
-                  ))}
-                </View>
+                <FabricPickerField
+                  value={fabric}
+                  notSure={fabricNotSure}
+                  optional={!needsFabric}
+                  required={needsFabric}
+                  testID="add-item-fabric"
+                  onSelect={selectFabric}
+                  onNotSure={markFabricNotSure}
+                />
               </>
             )}
 
@@ -2374,11 +2360,6 @@ const styles = StyleSheet.create({
   chipSmallTextActive:{ color: Colors.white },
   chipRow:           { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
   chipRowWrap:       { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
-  colorGrid:         { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
-  colorChip:         { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.border },
-  colorChipActive:   { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '10' },
-  colorDot:          { width: 14, height: 14, borderRadius: 7, borderWidth: 0.5, borderColor: Colors.border },
-  colorLabel:        { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.textSecondary, textTransform: 'capitalize' },
   footer:            { paddingHorizontal: 20, paddingTop: 12, backgroundColor: Colors.background, borderTopWidth: 1, borderTopColor: Colors.border },
   saveButton:        { width: '100%', height: 56, borderRadius: UI_TOKENS.radius.button },
   addedBanner:       { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.white, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 14, borderWidth: 1, borderColor: Colors.border, borderLeftWidth: 3, borderLeftColor: Colors.secondary, shadowColor: Colors.secondary, shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
