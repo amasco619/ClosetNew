@@ -23,7 +23,16 @@ import {
   FIELD_CATEGORY_APPLICABILITY, GARMENT_CATEGORIES, METAL_TONES, PICKER_COLOURS,
   OCCASION_PICKER_OPTIONS, SEASON_PICKER_OPTIONS,
 } from '@/shared/garmentVocabulary';
-import { MULTI_ITEM_CLASSIFIER_UI_ENABLED } from '@/constants/featureFlags';
+import {
+  ADD_ITEM_ACCENT_COLOR_CONTROL_ENABLED,
+  ADD_ITEM_FORMALITY_CONTROL_ENABLED,
+  ADD_ITEM_METAL_TONE_CONTROL_ENABLED,
+  MULTI_ITEM_CLASSIFIER_UI_ENABLED,
+  ADD_ITEM_RISE_CONTROL_ENABLED,
+  ADD_ITEM_WARMTH_CONTROL_ENABLED,
+  ADD_ITEM_WEIGHT_CONTROL_ENABLED,
+} from '@/constants/featureFlags';
+import { preserveStoredHiddenFields } from '@/lib/preserveStoredHiddenFields';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown, useSharedValue, useAnimatedStyle, withTiming, withRepeat, withDelay, cancelAnimation, runOnJS, interpolateColor } from 'react-native-reanimated';
 import { authenticatedApiRequest } from '@/lib/query-client';
@@ -321,6 +330,7 @@ export default function AddItemScreen() {
   const categoryRef = useRef<ItemCategory>(initCategory());
   const subTypeRef = useRef<string>(initSubType());
   const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const [moreDetailsExpanded, setMoreDetailsExpanded] = useState(false);
   const [multiplePieces, setMultiplePieces] = useState(false);
   const [category,        setCategory]        = useState<ItemCategory>(initCategory);
   const [subType,         setSubType]         = useState<string>(initSubType);
@@ -340,8 +350,12 @@ export default function AddItemScreen() {
     replacementItem?.confirmedFields?.includes('printColors') ?? false,
   );
   const [fabric,          setFabric]          = useState<string | undefined>(hasPreClassified && pcFabric ? pcFabric : undefined);
-  const [weight,          setWeight]          = useState<string | undefined>(hasPreClassified && pcWeight ? pcWeight : undefined);
-  const [accentColor,     setAccentColor]     = useState<string | undefined>(hasPreClassified && pcAccentColor ? pcAccentColor : undefined);
+  const [weight,          setWeight]          = useState<string | undefined>(
+    replacementItem?.weight ?? (hasPreClassified && pcWeight ? pcWeight : undefined),
+  );
+  const [accentColor,     setAccentColor]     = useState<string | undefined>(
+    replacementItem?.accentColor ?? (hasPreClassified && pcAccentColor ? pcAccentColor : undefined),
+  );
   const [dominantHsl,     setDominantHsl]     = useState<{ h: number; s: number; l: number } | undefined>(initDominantHsl);
   const [dominantLab,     setDominantLab]     = useState<{ L: number; a: number; b: number } | undefined>(initDominantLab);
   const [modelConfidence, setModelConfidence] = useState<number | undefined>(replacementItem?.modelConfidence);
@@ -351,9 +365,12 @@ export default function AddItemScreen() {
   const [neckline,        setNeckline]        = useState<string | undefined>(hasPreClassified && pcNeckline ? pcNeckline : undefined);
   const [sleeveLength,    setSleeveLength]    = useState<string | undefined>(hasPreClassified && pcSleeveLength ? pcSleeveLength : undefined);
   const [rise,            setRise]            = useState<string | undefined>(
-    hasPreClassified && pcRise && !['iro', 'wrapper'].includes(initSubType()) ? pcRise : undefined
+    replacementItem?.rise ??
+      (hasPreClassified && pcRise && !['iro', 'wrapper'].includes(initSubType()) ? pcRise : undefined)
   );
-  const [warmthBand,      setWarmthBand]      = useState<string | undefined>(hasPreClassified && pcWarmthBand ? pcWarmthBand : undefined);
+  const [warmthBand,      setWarmthBand]      = useState<string | undefined>(
+    replacementItem?.warmthBand ?? (hasPreClassified && pcWarmthBand ? pcWarmthBand : undefined),
+  );
   const [photoBgRemoved,  setPhotoBgRemoved]  = useState<boolean>(false);
   const [bgStatus,        setBgStatus]        = useState<'idle'|'success'|'limit-reached'|'not-authenticated'>('idle');
   const [bgRemaining,     setBgRemaining]     = useState<number | undefined>(undefined);
@@ -800,6 +817,7 @@ export default function AddItemScreen() {
           setOccasions([]);
           setSeasons([]);
           setDetailsExpanded(false);
+          setMoreDetailsExpanded(false);
         }
         setModelConfidence(undefined);
         if (isNewPhoto) setFormalityLevel(undefined);
@@ -1258,6 +1276,17 @@ export default function AddItemScreen() {
       }
       if (uploadedPhoto && !saveMountedRef.current) throw new Error('Save cancelled before wardrobe persistence.');
       setSaveStage('saving');
+      const savedHiddenFields = preserveStoredHiddenFields(replacementItem, {
+        weight: asWeight(weight),
+        warmthBand: asWarmth(warmthBand),
+        formalityLevel,
+        rise: asRise(rise),
+        accentColor: accentColor && (PICKER_COLOURS as readonly string[]).includes(accentColor)
+          ? accentColor
+          : undefined,
+        metalTone: metalTone === 'gold' || metalTone === 'silver' || metalTone === 'rose-gold' ||
+          metalTone === 'mixed' || metalTone === 'none' ? metalTone : undefined,
+      });
       const wardrobeItem: Omit<WardrobeItem, 'id' | 'createdAt'> = {
         photoUri: finalUri,
         storagePath: finalStoragePath,
@@ -1268,20 +1297,20 @@ export default function AddItemScreen() {
         description: description || undefined,
         occasionTags: occasions,
         seasonTags: seasons,
-        formalityLevel,
+        formalityLevel: savedHiddenFields.formalityLevel,
         purchasePrice: isNaN(parsedPrice) || parsedPrice <= 0 ? undefined : parsedPrice,
         pattern:      asPattern(pattern),
         patternScale: asPatternScale(patternScale),
         printColors,
         fabric:       asFabric(fabric),
-        weight:       asWeight(weight),
+        weight:       savedHiddenFields.weight,
         fit:          asFit(fit),
-        accentColor:  accentColor && (PICKER_COLOURS as readonly string[]).includes(accentColor) ? accentColor : undefined,
-        metalTone:    (metalTone === 'gold' || metalTone === 'silver' || metalTone === 'rose-gold' || metalTone === 'mixed' || metalTone === 'none') ? metalTone : undefined,
+        accentColor:  savedHiddenFields.accentColor,
+        metalTone:    savedHiddenFields.metalTone,
         neckline:     asNeckline(neckline),
         sleeveLength: asSleeve(sleeveLength),
-        rise:         asRise(rise),
-        warmthBand:   asWarmth(warmthBand),
+        rise:         savedHiddenFields.rise,
+        warmthBand:   savedHiddenFields.warmthBand,
         dominantHsl,
         dominantLab,
         modelConfidence,
@@ -1934,7 +1963,7 @@ export default function AddItemScreen() {
             )}
 
             {/* ── Weight (layering signal for core garments) ──────────────── */}
-            {isCore && (
+            {ADD_ITEM_WEIGHT_CONTROL_ENABLED && isCore && (
               <>
                 <Text style={styles.sectionTitle}>
                   Weight <Text style={styles.optionalLabel}>(optional)</Text>
@@ -2024,7 +2053,7 @@ export default function AddItemScreen() {
             )}
 
             {/* ── Rise (optional, conventional bottoms only) ──────────────── */}
-            {appliesToCategory('rise', category) && (
+            {ADD_ITEM_RISE_CONTROL_ENABLED && appliesToCategory('rise', category) && (
               <>
                 <Text style={styles.sectionTitle}>
                   Rise <Text style={styles.optionalLabel}>(optional)</Text>
@@ -2048,7 +2077,7 @@ export default function AddItemScreen() {
             )}
 
             {/* ── Warmth (weather-relevant layer) ─────────────────────────── */}
-            {appliesToCategory('warmthBand', category) && (
+            {ADD_ITEM_WARMTH_CONTROL_ENABLED && appliesToCategory('warmthBand', category) && (
               <>
                 <Text style={styles.sectionTitle}>Warmth <Text style={styles.optionalLabel}>(optional)</Text></Text>
                 <View style={styles.chipRowWrap}>
@@ -2068,35 +2097,39 @@ export default function AddItemScreen() {
               </>
             )}
 
-            <Text style={styles.sectionTitle}>Formality <Text style={styles.optionalLabel}>(optional)</Text></Text>
-            <Text style={styles.detailsIntro}>A personal rating from 1 to 10. Leave blank if you would rather not label it.</Text>
-            <View style={styles.formalityRow}>
-              <TextInput
-                accessibilityLabel="Formality level from 1 to 10, optional"
-                style={styles.formalityInput}
-                placeholder="Not set"
-                placeholderTextColor={Colors.textLight}
-                keyboardType="decimal-pad"
-                value={formalityLevel === undefined ? '' : String(formalityLevel)}
-                onChangeText={value => {
-                  setModelConfidence(undefined);
-                  if (!value.trim()) {
-                    setFormalityLevel(undefined);
-                    correctedFieldsRef.current.add('formalityLevel');
-                    return;
-                  }
-                  const numeric = Number(value);
-                  if (Number.isFinite(numeric)) {
-                    correctedFieldsRef.current.add('formalityLevel');
-                    setFormalityLevel(Math.min(10, Math.max(1, numeric)));
-                  }
-                }}
-              />
-              <Text style={styles.formalityScale}>1 · relaxed     10 · formal</Text>
-            </View>
+            {ADD_ITEM_FORMALITY_CONTROL_ENABLED && (
+              <>
+                <Text style={styles.sectionTitle}>Formality <Text style={styles.optionalLabel}>(optional)</Text></Text>
+                <Text style={styles.detailsIntro}>A personal rating from 1 to 10. Leave blank if you would rather not label it.</Text>
+                <View style={styles.formalityRow}>
+                  <TextInput
+                    accessibilityLabel="Formality level from 1 to 10, optional"
+                    style={styles.formalityInput}
+                    placeholder="Not set"
+                    placeholderTextColor={Colors.textLight}
+                    keyboardType="decimal-pad"
+                    value={formalityLevel === undefined ? '' : String(formalityLevel)}
+                    onChangeText={value => {
+                      setModelConfidence(undefined);
+                      if (!value.trim()) {
+                        setFormalityLevel(undefined);
+                        correctedFieldsRef.current.add('formalityLevel');
+                        return;
+                      }
+                      const numeric = Number(value);
+                      if (Number.isFinite(numeric)) {
+                        correctedFieldsRef.current.add('formalityLevel');
+                        setFormalityLevel(Math.min(10, Math.max(1, numeric)));
+                      }
+                    }}
+                  />
+                  <Text style={styles.formalityScale}>1 · relaxed     10 · formal</Text>
+                </View>
+              </>
+            )}
 
             {/* ── Metal tone (optional — jewelry / bag / shoes) ────────────── */}
-            {appliesToCategory('metalTone', category) && (
+            {ADD_ITEM_METAL_TONE_CONTROL_ENABLED && appliesToCategory('metalTone', category) && (
               <>
                 <Text style={styles.sectionTitle}>
                   Metal tone <Text style={styles.optionalLabel}>(optional)</Text>
@@ -2120,56 +2153,82 @@ export default function AddItemScreen() {
               </>
             )}
 
-            {/* ── Occasion ─────────────────────────────────────────────────── */}
-            <Text style={styles.sectionTitle}>Occasion</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-              {OCCASIONS.map(o => (
-                <Pressable
-                  key={o}
-                  style={[styles.chipSmall, occasions.includes(o) && styles.chipSmallActive]}
-                  onPress={() => toggleOccasion(o)}
-                >
-                  <Text style={[styles.chipSmallText, occasions.includes(o) && styles.chipSmallTextActive]}>
-                    {OCCASION_LABELS[o]}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+            <Pressable
+              testID="add-item-more-details"
+              accessibilityRole="button"
+              accessibilityState={{ expanded: moreDetailsExpanded }}
+              onPress={() => setMoreDetailsExpanded(value => !value)}
+              style={({ pressed }) => [styles.moreDetailsToggle, pressed && { opacity: 0.82 }]}
+            >
+              <View style={styles.moreDetailsCopy}>
+                <Text style={styles.moreDetailsTitle}>More details</Text>
+                <Text style={styles.moreDetailsSubtitle}>Occasions and seasons</Text>
+              </View>
+              <View style={styles.moreDetailsRight}>
+                <Text style={styles.moreDetailsOptional}>Optional</Text>
+                <Ionicons
+                  name={moreDetailsExpanded ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color={Colors.textSecondary}
+                />
+              </View>
+            </Pressable>
+            {moreDetailsExpanded && (
+              <>
+                <Text style={styles.sectionTitle}>Occasion</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
+                  {OCCASIONS.map(o => (
+                    <Pressable
+                      key={o}
+                      style={[styles.chipSmall, occasions.includes(o) && styles.chipSmallActive]}
+                      onPress={() => toggleOccasion(o)}
+                    >
+                      <Text style={[styles.chipSmallText, occasions.includes(o) && styles.chipSmallTextActive]}>
+                        {OCCASION_LABELS[o]}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
 
-            {/* ── Season ───────────────────────────────────────────────────── */}
-            <Text style={styles.sectionTitle}>Season</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
-              {SEASONS.map(s => (
-                <Pressable
-                  key={s}
-                  style={[styles.chipSmall, seasons.includes(s) && styles.chipSmallActive]}
-                  onPress={() => toggleSeason(s)}
-                >
-                  <Text style={[styles.chipSmallText, seasons.includes(s) && styles.chipSmallTextActive]}>
-                    {s.replace(/-/g, ' ')}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+                <Text style={styles.sectionTitle}>Season</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
+                  {SEASONS.map(s => (
+                    <Pressable
+                      key={s}
+                      style={[styles.chipSmall, seasons.includes(s) && styles.chipSmallActive]}
+                      onPress={() => toggleSeason(s)}
+                    >
+                      <Text style={[styles.chipSmallText, seasons.includes(s) && styles.chipSmallTextActive]}>
+                        {s.replace(/-/g, ' ')}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
 
             {/* ── Accent color (optional) ──────────────────────────────────── */}
-            <Text style={styles.sectionTitle}>
-              Accent colour <Text style={styles.optionalLabel}>(optional)</Text>
-            </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-              {colorFamilies.map(cf => (
-                <Pressable
-                  key={cf}
-                  style={[styles.chipSmall, accentColor === cf && styles.chipSmallActive]}
-                  onPress={() => {
-                    markCorrected('accentColor');
-                    setAccentColor(accentColor === cf ? undefined : cf);
-                  }}
-                >
-                  <Text style={[styles.chipSmallText, accentColor === cf && styles.chipSmallTextActive]}>{cf}</Text>
-                </Pressable>
-              ))}
-            </View>
+            {ADD_ITEM_ACCENT_COLOR_CONTROL_ENABLED && (
+              <>
+                <Text style={styles.sectionTitle}>
+                  Accent colour <Text style={styles.optionalLabel}>(optional)</Text>
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+                  {colorFamilies.map(cf => (
+                    <Pressable
+                      key={cf}
+                      style={[styles.chipSmall, accentColor === cf && styles.chipSmallActive]}
+                      onPress={() => {
+                        markCorrected('accentColor');
+                        setAccentColor(accentColor === cf ? undefined : cf);
+                      }}
+                    >
+                      <Text style={[styles.chipSmallText, accentColor === cf && styles.chipSmallTextActive]}>{cf}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
 
             {/* ── Purchase price (optional) ────────────────────────────────── */}
             <Text style={styles.sectionTitle}>
@@ -2262,6 +2321,16 @@ const styles = StyleSheet.create({
   detailsToggleTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.primary },
   detailsToggleHint: { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textSecondary },
   detailsPanel:     { backgroundColor: Colors.white, borderRadius: 16, borderWidth: 1, borderColor: Colors.border, padding: 14, marginBottom: 8 },
+  moreDetailsToggle: {
+    height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    backgroundColor: Colors.white, borderRadius: 12, borderWidth: 1, borderColor: Colors.border,
+    paddingHorizontal: 12, marginBottom: 14,
+  },
+  moreDetailsCopy: { flex: 1, gap: 3 },
+  moreDetailsTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(13), color: Colors.primary },
+  moreDetailsSubtitle: { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textSecondary },
+  moreDetailsRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  moreDetailsOptional: { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textLight },
   detailsIntro:     { fontFamily: 'Inter_400Regular', fontSize: rs(12), lineHeight: 18, color: Colors.textSecondary, marginBottom: 12 },
   formalityRow:     { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
   formalityInput:   { width: 98, minHeight: 46, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 13, backgroundColor: Colors.background, fontFamily: 'Inter_500Medium', fontSize: rs(15), color: Colors.primary },

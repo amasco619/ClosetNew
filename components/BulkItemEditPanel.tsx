@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton } from '@/components/AppButton';
 import { UI_TOKENS } from '@/constants/uiTokens';
+import { ADD_ITEM_WEIGHT_CONTROL_ENABLED } from '@/constants/featureFlags';
 import * as Haptics from 'expo-haptics';
 import Animated, {
   useSharedValue,
@@ -538,7 +539,7 @@ export default function BulkItemEditPanel({
         )}
 
         {/* ── Weight (core categories only) ─────────────────────────────────── */}
-        {isCore && (
+        {ADD_ITEM_WEIGHT_CONTROL_ENABLED && isCore && (
           <>
             <SectionLabel>Weight</SectionLabel>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hScroll}>

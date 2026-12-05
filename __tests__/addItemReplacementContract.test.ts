@@ -15,6 +15,7 @@ import {
 import { base64ByteLength, storageUploadStage, storageUploadStatus } from '../lib/storageUploadBounds';
 import type { WardrobeItem } from '../constants/types';
 import { PICKER_COLOURS } from '../shared/garmentVocabulary';
+import { preserveStoredHiddenFields } from '../lib/preserveStoredHiddenFields';
 
 const source = readFileSync('app/add-item.tsx', 'utf8');
 
@@ -34,7 +35,7 @@ const original: WardrobeItem = {
   category: 'top', subType: 'blouse', colorFamily: 'navy', description: 'Saved blouse',
   occasionTags: ['work'], seasonTags: ['fall'], fabric: 'cotton', fit: 'regular',
   pattern: 'solid', patternScale: 'small', weight: 'mid', neckline: 'collared',
-  sleeveLength: 'long', warmthBand: 'mild', accentColor: 'white', metalTone: 'none',
+  sleeveLength: 'long', warmthBand: 'mild', accentColor: 'white', metalTone: 'none', rise: 'high',
   formalityLevel: 6, purchasePrice: 75, confirmedFields: ['fabric'],
   dominantHsl: { h: 220, s: 0.4, l: 0.3 }, dominantLab: { L: 30, a: 5, b: -20 },
 };
@@ -118,6 +119,7 @@ async function main() {
   let backs = 0;
   const saveEnv = {
     ...initial, replaceItemId: original.id, replacementItem: original,
+    preserveStoredHiddenFields,
     rise: initial.rise, modelConfidence: initial.modelConfidence,
     photoUri: changes.photoUri, photoBgRemoved: false, photoWidth: 100, photoHeight: 100,
     printColors: undefined,
@@ -170,6 +172,13 @@ async function main() {
   await save();
   assert.equal(replacements.length, 1);
   assert.equal(replacements[0].id, original.id);
+  for (const key of ['weight', 'warmthBand', 'formalityLevel', 'rise', 'accentColor', 'metalTone']) {
+    assert.equal(
+      replacements[0].item[key as keyof WardrobeItem],
+      original[key as keyof WardrobeItem],
+      `saved edit preserves hidden ${key}`,
+    );
+  }
   assert.equal(backs, 1);
   assert.deepEqual(plain(serializeRecommendationSemantics(replacements[0].item)),
     plain(serializeRecommendationSemantics(original)), 'all persisted semantic metadata survives');

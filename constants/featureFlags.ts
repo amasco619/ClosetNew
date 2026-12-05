@@ -1,1 +1,7 @@
 export const MULTI_ITEM_CLASSIFIER_UI_ENABLED = false;
+export const ADD_ITEM_WEIGHT_CONTROL_ENABLED = false;
+export const ADD_ITEM_WARMTH_CONTROL_ENABLED = false;
+export const ADD_ITEM_FORMALITY_CONTROL_ENABLED = false;
+export const ADD_ITEM_RISE_CONTROL_ENABLED = false;
+export const ADD_ITEM_ACCENT_COLOR_CONTROL_ENABLED = false;
+export const ADD_ITEM_METAL_TONE_CONTROL_ENABLED = false;

@@ -458,6 +458,11 @@ export const FIELD_CATEGORY_APPLICABILITY = {
   textileIdentity: [],
 } as const;
 
+/** Engine-only, no user control: retain these persisted fields and read-time fallbacks. */
+export const ENGINE_ONLY_NO_USER_CONTROL_FIELDS = [
+  'weight', 'warmthBand', 'formalityLevel',
+] as const;
+
 /** Additional conditional rules used by Add Item, kept explicit for contract audits. */
 export const FIELD_APPLICABILITY_CONDITIONS = {
   pattern: `all categories; jewellery only for ${TEXTILE_ACCESSORY_SUBTYPES.join(', ')}`,
