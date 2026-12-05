@@ -19,8 +19,9 @@ assert.ok(
   readFileSync('app/add-item.tsx', 'utf8').includes('manualSubtypeOptions(category, subTypes[category])'),
   'Add Item renders the manual-only options',
 );
-assert.ok(
-  readFileSync('app/item-detail.tsx', 'utf8').includes('manualSubtypeOptions(item.category, subTypes[item.category])'),
+assert.match(
+  readFileSync('app/item-detail.tsx', 'utf8'),
+  /manualSubtypeOptions\(\s*draft\.category,\s*PICKER_SUBTYPES_BY_CATEGORY\[draft\.category\]/,
   'Item Detail renders the manual-only options',
 );
 

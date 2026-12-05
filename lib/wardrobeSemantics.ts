@@ -195,7 +195,30 @@ export function wardrobeEditUpdates(
   original: WardrobeItem,
   draft: WardrobeItem,
 ): Partial<Omit<WardrobeItem, 'id' | 'createdAt'>> {
-  return Object.fromEntries(changedWardrobeEditFields(original, draft).map(field => [field, draft[field]]));
+  const updates: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>> = Object.fromEntries(
+    changedWardrobeEditFields(original, draft).map(field => [field, draft[field]]),
+  );
+  if (!sameEditValue(original.confirmedFields ?? [], draft.confirmedFields ?? [])) {
+    updates.confirmedFields = draft.confirmedFields;
+  }
+  return updates;
+}
+
+/** Stage UI edits without validation; validation runs once at the save barrier. */
+export function stageWardrobeCorrection(
+  item: WardrobeItem,
+  updates: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>>,
+): WardrobeItem {
+  const changed = SEMANTIC_FIELDS.filter(field => Object.prototype.hasOwnProperty.call(updates, field));
+  let confirmedFields = [...new Set([
+    ...(item.confirmedFields ?? []),
+    ...(updates.confirmedFields ?? []),
+    ...changed,
+  ])];
+  if (Object.prototype.hasOwnProperty.call(updates, 'printColors') && updates.printColors === undefined) {
+    confirmedFields = confirmedFields.filter(field => field !== 'printColors');
+  }
+  return { ...item, ...updates, confirmedFields };
 }
 
 export function serializeRecommendationSemantics(item: Partial<WardrobeItem>): RecommendationSemantics {
@@ -217,7 +240,11 @@ export function mergeWardrobeCorrection(
   validateChangedWardrobeFields(item, updates);
   const corrected = { ...item, ...updates };
   const changed = SEMANTIC_FIELDS.filter(field => Object.prototype.hasOwnProperty.call(updates, field));
-  corrected.confirmedFields = [...new Set([...(item.confirmedFields ?? []), ...changed])];
+  corrected.confirmedFields = [...new Set([
+    ...(item.confirmedFields ?? []),
+    ...(updates.confirmedFields ?? []),
+    ...changed,
+  ])];
   if (Object.prototype.hasOwnProperty.call(updates, 'printColors') && updates.printColors === undefined) {
     corrected.confirmedFields = corrected.confirmedFields.filter(field => field !== 'printColors');
   }

@@ -22,7 +22,7 @@ import { wardrobeCategoryLabel, wardrobeItemDisplayName, wardrobeValueLabel } fr
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 import {
   changedWardrobeEditFields, categoryChangeClearedFields, categoryChangeUpdates,
-  mergeWardrobeCorrection, wardrobeEditUpdates, wardrobeFieldAppliesTo,
+  stageWardrobeCorrection, wardrobeEditUpdates, wardrobeFieldAppliesTo,
   WARDROBE_FIELD_LABELS,
 } from '@/lib/wardrobeSemantics';
 import Colors from '@/constants/colors';
@@ -96,21 +96,20 @@ export default function ItemDetailScreen() {
     ? priceState?.id === item.id ? priceState.value : item.purchasePrice ? String(item.purchasePrice) : ''
     : '';
   const parsedPrice = priceInput.trim() === '' ? undefined : Number(priceInput);
-  const priceValid = parsedPrice === undefined || (Number.isFinite(parsedPrice) && parsedPrice > 0);
+  const priceValid = parsedPrice === undefined ||
+    (Number.isFinite(parsedPrice) && parsedPrice > 0 && parsedPrice <= 1_000_000_000);
   const priceChanged = Boolean(item && priceValid && !Object.is(parsedPrice, item.purchasePrice));
+  const priceInputInvalid = !priceValid;
   const changedFields = item && draft ? changedWardrobeEditFields(item, draft) : [];
   const valueUpdates = item && draft ? wardrobeEditUpdates(item, draft) : {};
-  const hasUnsavedChanges = changedFields.length > 0 || Object.keys(valueUpdates).length > 0 || priceChanged;
+  const hasUnsavedChanges = changedFields.length > 0 || Object.keys(valueUpdates).length > 0 ||
+    priceChanged || priceInputInvalid;
+  const categoryNeedsSubtype = Boolean(item && draft && item.category !== draft.category && !draft.subType);
 
   const updateDraft = (updates: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>>) => {
     if (!item || !draft || saving) return;
-    try {
-      const value = mergeWardrobeCorrection(draft, updates);
-      setDraftState({ id: item.id, value });
-      setCorrectionError(null);
-    } catch (error) {
-      setCorrectionError(error instanceof Error ? error.message : 'This change is not valid.');
-    }
+    setDraftState({ id: item.id, value: stageWardrobeCorrection(draft, updates) });
+    setCorrectionError(null);
   };
 
   useEffect(() => navigation.addListener('beforeRemove', (event: { preventDefault: () => void; data: { action: unknown } }) => {
@@ -181,7 +180,7 @@ export default function ItemDetailScreen() {
 
   const wearCount = getItemWearCount(item.id);
   const cpw = item.purchasePrice ? formatCPW(item.purchasePrice, wearCount) : null;
-  const saveDisabled = saving || !hasUnsavedChanges || !priceValid;
+  const saveDisabled = saving || !hasUnsavedChanges || !priceValid || categoryNeedsSubtype;
 
   const handleDelete = async () => {
     const confirmed = await dialog.confirm({
@@ -244,10 +243,10 @@ export default function ItemDetailScreen() {
     const next = current.includes(colour)
       ? current.filter(value => value !== colour)
       : current.length < 3 ? [...current, colour] : current;
-    updateDraft({
-      printColors: next.length ? next : undefined,
-      confirmedFields: [...new Set([...(draft.confirmedFields ?? []), 'printColors'])],
-    });
+    const confirmedFields = next.length
+      ? [...new Set([...(draft.confirmedFields ?? []), 'printColors'])]
+      : (draft.confirmedFields ?? []).filter(field => field !== 'printColors');
+    updateDraft({ printColors: next.length ? next : undefined, confirmedFields });
   };
 
   const handleSave = async () => {
@@ -324,6 +323,9 @@ export default function ItemDetailScreen() {
           <Text style={styles.itemName}>{displayName}</Text>
           {draft.description ? <Text style={styles.description}>{draft.description}</Text> : null}
           <Text style={styles.categoryMeta}>{typeLabel}</Text>
+          <Text style={styles.sourceHint}>
+            We read these from your photo. Correct anything that looks wrong.
+          </Text>
 
           <SectionLabel>THE BASICS</SectionLabel>
           <View style={styles.fieldGroup}>
@@ -370,6 +372,7 @@ export default function ItemDetailScreen() {
                     testID="saved-item-pattern"
                     label="Pattern"
                     value={draft.pattern}
+                    notSure={draft.confirmedFields?.includes('pattern') === true && !draft.pattern}
                     options={PATTERNS.map(value => ({ value, label: tokenLabel(value) }))}
                     optional
                     onSelect={pattern => updateDraft({
@@ -388,6 +391,7 @@ export default function ItemDetailScreen() {
                         testID="saved-item-pattern-scale"
                         label="Scale"
                         value={draft.patternScale}
+                        notSure={draft.confirmedFields?.includes('patternScale') === true && !draft.patternScale}
                         options={PATTERN_SCALES.map(value => ({ value, label: tokenLabel(value) }))}
                         optional
                         onSelect={patternScale => updateDraft({ patternScale: patternScale as WardrobeItem['patternScale'] })}
@@ -424,6 +428,7 @@ export default function ItemDetailScreen() {
                     testID="saved-item-fit"
                     label="Fit"
                     value={draft.fit}
+                    notSure={draft.confirmedFields?.includes('fit') === true && !draft.fit}
                     options={FITS.map(value => ({ value, label: tokenLabel(value) }))}
                     optional
                     onSelect={fit => updateDraft({ fit: fit as WardrobeItem['fit'] })}
@@ -435,6 +440,7 @@ export default function ItemDetailScreen() {
                     testID="saved-item-neckline"
                     label="Neckline"
                     value={draft.neckline}
+                    notSure={draft.confirmedFields?.includes('neckline') === true && !draft.neckline}
                     options={NECKLINES.map(value => ({ value, label: tokenLabel(value) }))}
                     optional
                     onSelect={neckline => updateDraft({ neckline: neckline as WardrobeItem['neckline'] })}
@@ -446,6 +452,7 @@ export default function ItemDetailScreen() {
                     testID="saved-item-sleeve-length"
                     label="Sleeve length"
                     value={draft.sleeveLength}
+                    notSure={draft.confirmedFields?.includes('sleeveLength') === true && !draft.sleeveLength}
                     options={SLEEVE_LENGTHS.map(value => ({ value, label: tokenLabel(value) }))}
                     optional
                     onSelect={sleeveLength => updateDraft({ sleeveLength: sleeveLength as WardrobeItem['sleeveLength'] })}
@@ -465,7 +472,7 @@ export default function ItemDetailScreen() {
           >
             <View style={styles.moreDetailsCopy}>
               <Text style={styles.moreDetailsTitle}>More details</Text>
-              <Text style={styles.moreDetailsSubtitle}>Occasions and seasons</Text>
+              <Text style={styles.moreDetailsSubtitle}>Occasions, seasons and price</Text>
             </View>
             <View style={styles.moreDetailsRight}>
               <Text style={styles.optionalText}>Optional</Text>
@@ -528,7 +535,6 @@ export default function ItemDetailScreen() {
                   style={styles.priceInput}
                 />
               </View>
-              {!priceValid && <Text style={styles.errorText}>Enter a valid amount above zero.</Text>}
             </View>
           )}
 
@@ -547,6 +553,12 @@ export default function ItemDetailScreen() {
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'web' ? 34 : 0) }]}>
+          {categoryNeedsSubtype && (
+            <Text style={styles.errorText}>Choose a subtype before saving this category.</Text>
+          )}
+          {!priceValid && (
+            <Text style={styles.errorText}>Enter a valid purchase price.</Text>
+          )}
           <AppButton
             testID="saved-item-save"
             label="Save changes"
@@ -598,6 +610,7 @@ const styles = StyleSheet.create({
   },
   description: { marginTop: 5, fontFamily: 'Inter_400Regular', fontSize: rs(14), color: Colors.textSecondary, lineHeight: 20 },
   categoryMeta: { marginTop: 6, marginBottom: 14, fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary },
+  sourceHint: { marginTop: 2, marginBottom: 8, fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textLight, lineHeight: 18 },
   sectionLabel: {
     marginTop: 18,
     marginBottom: 9,

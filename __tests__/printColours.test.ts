@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { GarmentGroup, WardrobeItem } from '../constants/types';
 import { COLOR_FAMILY_OPTIONS } from '../constants/colorFamilyOptions';
+import { PICKER_COLOURS } from '../shared/garmentVocabulary';
 import { mergeWardrobeCorrection, serializeRecommendationSemantics } from '../lib/wardrobeSemantics';
 import {
   CHECK_LOOK_PRINT_COLOURS_ENABLED, exportJudgeItem, exportJudgeText, judgeGuard, judgeRequestSchema,
@@ -10,7 +11,6 @@ import { buildJudgeBody, MISSING_FACTS, missingFactsFromGuard, parseJudgeRespons
 
 const topId = '11111111-1111-4111-8111-111111111111';
 const bottomId = '22222222-2222-4222-8222-222222222222';
-const dressId = '33333333-3333-4333-8333-333333333333';
 const base = (id: string, category: WardrobeItem['category'], subType: string): WardrobeItem => ({
   id, category, subType, colorFamily: 'blue', photoUri: '', createdAt: '',
   occasionTags: [], seasonTags: [],
@@ -26,12 +26,8 @@ const casual = judgeRequestSchema.parse({
   brief: { context: 'casual' },
 });
 
-assert.equal(COLOR_FAMILY_OPTIONS.length, 26);
-assert.deepEqual(COLOR_FAMILY_OPTIONS, [
-  'black', 'white', 'grey', 'cream', 'beige', 'camel', 'brown', 'khaki',
-  'mustard', 'gold', 'silver', 'red', 'maroon', 'burgundy', 'coral', 'orange', 'yellow',
-  'olive', 'green', 'mint', 'teal', 'blue', 'navy', 'lavender', 'purple', 'pink',
-]);
+assert.equal(COLOR_FAMILY_OPTIONS.length, 32);
+assert.deepEqual(COLOR_FAMILY_OPTIONS, PICKER_COLOURS);
 assert.equal(CHECK_LOOK_PRINT_COLOURS_ENABLED, false, 'the feature switch defaults off in the test environment');
 assert.deepEqual(MISSING_FACTS.at(-1), 'print_colours');
 assert.equal(judgeRequestSchema.safeParse({ ...work, printColors: ['red'] }).success, false,
@@ -137,8 +133,10 @@ assert.match(single, /pattern && pattern !== 'solid'/);
 assert.match(single, /printColorsConfirmed/);
 assert.match(single, /testID="add-item-print-colours"/);
 assert.match(single, /onNotSure={markPrintColorsNotSure}/);
-assert.match(edit, /item\.pattern && item\.pattern !== 'solid'/);
-assert.match(edit, /<PrintColourChips/);
+assert.match(edit, /draft\.pattern && draft\.pattern !== 'solid'/);
+assert.match(edit, /<ColourPickerField[\s\S]*?multiple/);
+assert.match(edit, /saved-item-print-colours/);
+assert.match(edit, /current\.length < 3/);
 assert.match(bulk, /cl\.pattern && cl\.pattern !== 'solid'/);
 assert.match(bulk, /bulk-print-colours-/);
 assert.match(bulk, /confirmedFields: \[\.\.\.new Set\(\[\.\.\.\(cl\.confirmedFields \?\? \[\]\), 'printColors'\]\)\]/);

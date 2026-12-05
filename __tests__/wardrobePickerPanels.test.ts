@@ -9,12 +9,12 @@ import {
   FABRIC_OPTIONS,
 } from '../shared/garmentVocabulary';
 import { COLOR_FAMILY_OPTIONS } from '../constants/colorFamilyOptions';
-import { FABRIC_GROUPS } from '../constants/fabricOptions';
+import { FABRIC_GROUPS, fabricOptionLabel } from '../constants/fabricOptions';
 
 type TestNode = {
   type: unknown;
   props: Record<string, any>;
-  children: Array<TestNode | string>;
+  children: (TestNode | string)[];
 };
 type MountedTree = {
   root: {
@@ -123,6 +123,7 @@ async function main() {
   const pickerFields = await loadPickerFields();
   const ColourPickerField = pickerFields.ColourPickerField as React.ComponentType<any>;
   const FabricPickerField = pickerFields.FabricPickerField as React.ComponentType<any>;
+  const OptionPickerField = pickerFields.OptionPickerField as React.ComponentType<any>;
 
   const allGroupedFabrics = FABRIC_GROUPS.flatMap(group => group.values);
   assert.equal(allGroupedFabrics.length, FABRIC_OPTIONS.length);
@@ -157,6 +158,16 @@ async function main() {
   assert.equal(nodeByTestID(colourTree, 'add-item-colour').props.accessibilityLabel, 'Colour, Blue');
   assert.equal(nodeByTestID(colourTree, 'add-item-colour-panel-modal').props.visible, false);
   await press(colourTree, 'add-item-colour');
+  const visibleColours = colourTree.root.findAll(node =>
+    typeof node.type === 'string' &&
+    typeof node.props.testID === 'string' &&
+    node.props.testID.startsWith('add-item-colour-panel-option-'));
+  assert.equal(visibleColours.length, 32);
+  assert.deepEqual(
+    visibleColours.map(node => node.props.accessibilityLabel).sort(),
+    COLOR_FAMILY_OPTIONS.map(colour =>
+      `Colour, ${colour.charAt(0).toUpperCase()}${colour.slice(1)}`).sort(),
+  );
   const selectedBlue = nodeByTestID(colourTree, 'add-item-colour-panel-option-blue');
   assert.equal(selectedBlue.props.accessibilityState.selected, true);
   const blueRing = colourTree.root.findAll(node => node.type === 'View').find(node => {
@@ -177,6 +188,31 @@ async function main() {
   );
   await React.act(async () => colourTree.unmount());
   console.log('✓ mounted Add Item colour row selects stored token blue and announces Blue');
+
+  function NotSureHarness() {
+    const [value, setValue] = React.useState<string | undefined>();
+    const [notSure, setNotSure] = React.useState(false);
+    return React.createElement(OptionPickerField, {
+      label: 'Pattern',
+      value,
+      notSure,
+      optional: true,
+      testID: 'pattern-field',
+      options: [{ value: 'solid', label: 'Solid' }, { value: 'print', label: 'Print' }],
+      onSelect: (next: string) => { setValue(next); setNotSure(false); },
+      onNotSure: () => { setValue(undefined); setNotSure(true); },
+    });
+  }
+  const notSureTree = await mount(NotSureHarness);
+  assert.equal(nodeByTestID(notSureTree, 'pattern-field').props.accessibilityLabel, 'Pattern, Choose');
+  await press(notSureTree, 'pattern-field');
+  assert.equal(nodeByTestID(notSureTree, 'pattern-field-panel-not-sure').props.accessibilityState.selected, false);
+  await press(notSureTree, 'pattern-field-panel-not-sure');
+  assert.equal(nodeByTestID(notSureTree, 'pattern-field').props.accessibilityLabel, 'Pattern, Not sure');
+  await press(notSureTree, 'pattern-field');
+  assert.equal(nodeByTestID(notSureTree, 'pattern-field-panel-not-sure').props.accessibilityState.selected, true);
+  await React.act(async () => notSureTree.unmount());
+  console.log('✓ unset and confirmed Not sure states remain distinct in saved fields');
 
   function PrintColourHarness() {
     const [values, setValues] = React.useState<string[]>([]);
@@ -249,6 +285,10 @@ async function main() {
     typeof node.props.testID === 'string' &&
     node.props.testID.startsWith('add-item-fabric-panel-option-'));
   assert.equal(visibleFabricOptions.length, 34);
+  assert.deepEqual(
+    visibleFabricOptions.map(node => node.props.accessibilityLabel).sort(),
+    FABRIC_OPTIONS.map(fabric => `Fabric, ${fabricOptionLabel(fabric)}`).sort(),
+  );
   const notSureOrder = fabricTree.root.findAll(node =>
     node.props.testID === 'add-item-fabric-panel-results' ||
     node.props.testID === 'add-item-fabric-panel-not-sure');
@@ -276,15 +316,22 @@ async function main() {
 
   const addItemSource = fs.readFileSync(path.join(rootDir, 'app/add-item.tsx'), 'utf8');
   const bulkReviewSource = fs.readFileSync(path.join(rootDir, 'components/BulkItemEditPanel.tsx'), 'utf8');
-  for (const source of [addItemSource, bulkReviewSource]) {
+  const savedItemEditorSource = fs.readFileSync(path.join(rootDir, 'app/item-detail.tsx'), 'utf8');
+  for (const source of [addItemSource, bulkReviewSource, savedItemEditorSource]) {
     assert.match(source, /<ColourPickerField/);
     assert.match(source, /<FabricPickerField/);
     assert.doesNotMatch(source, /<PrintColourChips/);
     assert.doesNotMatch(source, /colorGrid/);
   }
+  assert.match(savedItemEditorSource, /testID="saved-item-save"/);
+  assert.match(savedItemEditorSource, /categoryChangeClearedFields/);
+  assert.match(savedItemEditorSource, /Discard your changes\?/);
+  assert.match(savedItemEditorSource, /saved-item-more-details/);
+  assert.match(savedItemEditorSource, /We read these from your photo\. Correct anything that looks wrong\./);
+  assert.doesNotMatch(savedItemEditorSource, /ADD_ITEM_(?:WEIGHT|WARMTH|FORMALITY|RISE|ACCENT_COLOR|METAL_TONE)_CONTROL_ENABLED/);
   assert.match(addItemSource, /colorFamily,\s*description/);
   assert.match(addItemSource, /printColors,\s*[\r\n]+\s*fabric:\s*asFabric\(fabric\)/);
-  console.log('✓ Add Item and bulk review mount the shared rows; the existing saved payload fields remain unchanged');
+  console.log('✓ single add, bulk review, and saved edit share the colour and fabric panels');
 }
 
 main().catch(error => {

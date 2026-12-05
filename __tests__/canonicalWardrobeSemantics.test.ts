@@ -86,8 +86,10 @@ async function main() {
   const detail = readFileSync('app/item-detail.tsx', 'utf8');
   const database = readFileSync('lib/database.ts', 'utf8');
   assert.match(context, /await saveWardrobeCorrection[\s\S]*await updateWardrobeItemSemantics/);
-  assert.match(detail, /await updateWardrobeItem\(id, updates\);[\s\S]*onSaved\(\)/);
-  assert.match(detail, /Your change wasn’t saved/);
+  assert.match(context, /AsyncStorage\.setItem\(STORAGE_KEYS\.wardrobe, JSON\.stringify\(next\)\)/,
+    'guest edits persist through the local wardrobe cache');
+  assert.match(detail, /await updateWardrobeItem\(item\.id, updates\);[\s\S]*router\.back\(\)/);
+  assert.match(detail, /Your changes weren’t saved/);
   const correctionApi = database.slice(database.indexOf('export async function updateWardrobeItemSemantics'), database.indexOf('function normalizeWardrobeError'));
   assert.match(correctionApi, /\.eq\('id', item\.id\)\.eq\('user_id', userId\)/);
   assert.doesNotMatch(correctionApi, /image_url|cleaned_image_url|item_affinity|wear_count/);

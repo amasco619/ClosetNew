@@ -104,10 +104,12 @@ const modules: Record<string, string> = {
     import React from 'react';
     const host = name => ({children,...props}) => React.createElement(name,props,children);
     export const View=host('View'),Text=host('Text'),TextInput=host('TextInput'),Pressable=host('Pressable'),
-      ActivityIndicator=host('ActivityIndicator'),ScrollView=host('ScrollView');
+      ActivityIndicator=host('ActivityIndicator'),ScrollView=host('ScrollView'),Modal=host('Modal');
+    export const Dimensions={get:()=>({width:390,height:844,scale:1,fontScale:1})},
+      PixelRatio={get:()=>1,getFontScale:()=>1,roundToNearestPixel:value=>value};
     export const Platform={OS:'web'},StyleSheet={create:s=>s},Alert={alert:()=>{}};
   `,
-  'expo-router': `export const router={back:()=>{},push:()=>{}},useLocalSearchParams=()=>({id:'owned-item'});`,
+  'expo-router': `export const router={back:()=>{},push:()=>{}},useLocalSearchParams=()=>({id:'owned-item'}),useNavigation=()=>({addListener:()=>()=>{},dispatch:()=>{}});`,
   'expo-status-bar': `export const StatusBar=()=>null;`,
   'expo-image': `export const Image=()=>null;`,
   '@/components/GarmentTile': `import React from 'react';export const GarmentTile=({uri,...props})=>React.createElement('Image',{...props,source:{uri}});`,
@@ -116,6 +118,7 @@ const modules: Record<string, string> = {
   'expo-haptics': `export const notificationAsync=async()=>{},selectionAsync=async()=>{},NotificationFeedbackType={Success:'success'};`,
   '@/components/SwipeToDismiss': `export default function Wrapper({children}){return children;}`,
   '../lib/responsive': `export const rs=x=>x;`,
+  '@/lib/responsive': `export const rs=x=>x;`,
   '@react-native-async-storage/async-storage': `export default {};`,
   './supabase': `export const supabase={from:globalThis.__canonicalUi.from};`,
   '@/contexts/AppContext': `
@@ -152,37 +155,43 @@ async function main() {
     const node = tree.root.findAllByType('Pressable').find(node => words(node).toLowerCase() === label.toLowerCase());
     assert.ok(node, `rendered button ${label}`); return node;
   };
+  const byTestID = (testID: string) => {
+    const node = tree.root.findAllByType('Pressable').find(node => node.props.testID === testID);
+    assert.ok(node, `rendered control ${testID}`); return node;
+  };
   const hasText = (label: string) => tree.root.findAllByType('Text').some(node => words(node).includes(label));
   await React.act(async () => { tree = renderer.create(React.createElement(mod.exports.Screen)); });
-  await React.act(async () => button('shirt').props.onPress());
+  await React.act(async () => byTestID('saved-item-subtype').props.onPress());
+  await React.act(async () => byTestID('saved-item-subtype-panel-option-buba').props.onPress());
   let resolve!: () => void;
   pending = new Promise<void>(yes => { resolve = yes; });
-  await React.act(async () => button('buba').props.onPress());
-  assert.ok(hasText('Saving your change'));
+  await React.act(async () => { button('Save changes').props.onPress(); });
+  assert.ok(hasText('Saving changes'));
   assert.equal(row.sub_type, 'shirt', 'UI selection has not crossed the save barrier');
   assert.equal(items[0].subType, 'shirt');
-  assert.equal(button('buba').props.disabled, true);
-  await React.act(async () => { resolve(); await pending; });
+  assert.equal(byTestID('saved-item-save').props.accessibilityState.busy, true);
+  await React.act(async () => { resolve(); await pending; await new Promise(setImmediate); });
   pending = undefined;
   assert.equal(row.sub_type, 'buba');
   assert.equal(items[0].subType, 'buba');
-  assert.ok(!hasText('Saving your change'));
-  assert.equal(button('buba').props.disabled, undefined, 'editor closed after cloud success');
+  assert.ok(!hasText('Saving changes'));
+  assert.equal(byTestID('saved-item-save').props.disabled, true, 'successful save clears the editor draft');
   await React.act(async () => { tree.unmount(); });
 
   // Cold-start hydration uses the actual mapper, not the optimistic UI object.
   items = [mapDbRowToWardrobeItem(row)];
   await React.act(async () => { tree = renderer.create(React.createElement(mod.exports.Screen)); });
-  assert.ok(hasText('buba'));
-  await React.act(async () => button('buba').props.onPress());
+  assert.ok(hasText('Buba'));
+  await React.act(async () => byTestID('saved-item-subtype').props.onPress());
+  await React.act(async () => byTestID('saved-item-subtype-panel-option-blouse').props.onPress());
   failure = true;
-  await React.act(async () => button('blouse').props.onPress());
+  await React.act(async () => { button('Save changes').props.onPress(); await new Promise(setImmediate); });
   assert.equal(row.sub_type, 'buba');
   assert.equal(items[0].subType, 'buba');
-  assert.ok(hasText('Your change wasn’t saved'));
-  assert.ok(button('blouse'), 'failed correction keeps editor available for retry');
+  assert.ok(hasText('Your changes weren’t saved. Please try again.'));
+  assert.ok(byTestID('saved-item-subtype'), 'failed correction keeps editor available for retry');
   failure = false;
-  await React.act(async () => button('blouse').props.onPress());
+  await React.act(async () => button('Save changes').props.onPress());
   assert.equal(mapDbRowToWardrobeItem(row).subType, 'blouse');
   assert.equal(items[0].storagePath, 'owner/item.jpg');
   await React.act(async () => tree.unmount());

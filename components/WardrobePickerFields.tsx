@@ -23,7 +23,7 @@ import { MAX_PRINT_COLOURS } from '@/shared/garmentVocabulary';
 
 const titleCase = (value: string) => {
   const label = wardrobeValueLabel(value);
-  return label.split(' ').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+  return label.charAt(0).toUpperCase() + label.slice(1);
 };
 
 function FieldRow({
@@ -310,6 +310,7 @@ export function ColourPickerField({
 export function OptionPickerField({
   label,
   value,
+  notSure = false,
   options,
   optional = false,
   disabled = false,
@@ -319,6 +320,7 @@ export function OptionPickerField({
 }: {
   label: string;
   value?: string;
+  notSure?: boolean;
   options: readonly { value: string; label: string }[];
   optional?: boolean;
   disabled?: boolean;
@@ -333,6 +335,7 @@ export function OptionPickerField({
         testID={testID}
         label={label}
         value={value ? options.find(option => option.value === value)?.label ?? titleCase(value) : undefined}
+        notSure={notSure}
         optional={optional}
         disabled={disabled}
         expanded={visible}
@@ -354,16 +357,16 @@ export function OptionPickerField({
             <Pressable
               testID={`${testID}-panel-not-sure`}
               accessibilityRole="button"
-              accessibilityState={{ selected: !value }}
+              accessibilityState={{ selected: notSure }}
               disabled={disabled}
               onPress={() => {
                 onNotSure();
                 setVisible(false);
               }}
-              style={[styles.optionRow, !value && styles.optionRowSelected, disabled && styles.disabled]}
+              style={[styles.optionRow, notSure && styles.optionRowSelected, disabled && styles.disabled]}
             >
-              <Text style={[styles.optionLabel, !value && styles.optionLabelSelected]}>Not sure</Text>
-              {!value && <Ionicons name="checkmark" size={18} color={Colors.white} />}
+              <Text style={[styles.optionLabel, notSure && styles.optionLabelSelected]}>Not sure</Text>
+              {notSure && <Ionicons name="checkmark" size={18} color={Colors.white} />}
             </Pressable>
           )}
           {options.map(option => {

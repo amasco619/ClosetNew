@@ -7,8 +7,9 @@ import { join, resolve } from 'node:path';
 import { Client } from 'pg';
 import { FABRIC_OPTIONS } from '../constants/fabricOptions';
 import {
-  ALL_FABRICS, ALL_FITS, ALL_PATTERNS, ALL_PATTERN_SCALES, type Fabric,
+  ALL_FITS, ALL_PATTERNS, ALL_PATTERN_SCALES, type Fabric,
 } from '../constants/types';
+import { ORIGINAL_FABRICS } from '../shared/garmentVocabulary';
 
 const migrationDirectory = resolve('supabase/migrations');
 const baseMigrationPath = join(migrationDirectory, '20260929000000_wardrobe_garment_metadata.sql');
@@ -51,7 +52,7 @@ void fabricTypeMatchesOptions;
 
 assert.deepEqual(
   [...valuesFromConstraint(baseMigration, 'wardrobe_items_fabric_check', 'fabric')!].sort(),
-  [...ALL_FABRICS].sort(),
+  [...ORIGINAL_FABRICS].sort(),
 );
 assert.deepEqual(
   latestMigrationValues('wardrobe_items_fabric_check', 'fabric'),

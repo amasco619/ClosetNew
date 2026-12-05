@@ -79,7 +79,8 @@ export const PICKER_COLOURS = [
 /** Compatibility names now point to the full, live manual vocabularies. */
 export const CURRENT_MANUAL_FABRIC_OPTIONS = FABRIC_OPTIONS;
 export const CURRENT_MANUAL_COLOUR_OPTIONS = PICKER_COLOURS;
-export const R55_PENDING_COLOURS = [] as const;
+/** Legacy test-fixture list; these values are now live in the manual picker. */
+export const R55_PENDING_COLOURS = ['ivory', 'stone', 'tan', 'wine', 'emerald', 'royal blue'] as const;
 
 /** These extra colour words belong to Check My Look only, not to wardrobe storage. */
 export const JUDGE_ONLY_COLOURS = [

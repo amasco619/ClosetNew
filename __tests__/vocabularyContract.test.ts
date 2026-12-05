@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   ADDITIONAL_FABRICS, CLASSIFIER_COLOURS, CLASSIFIER_FABRIC_PROMPT_OPTIONS,
-  CONSUMER_VOCABULARY_EXCEPTIONS, CURRENT_MANUAL_COLOUR_OPTIONS,
+  CONSUMER_VOCABULARY_EXCEPTIONS, CURRENT_MANUAL_COLOUR_OPTIONS, CURRENT_MANUAL_FABRIC_OPTIONS,
   CLASSIFIER_COLOR_ALIASES, CLASSIFIER_FABRIC_ALIASES, CLASSIFIER_PATTERN_ALIASES,
   CLASSIFIER_PROMPT_SUBTYPE_EXCEPTIONS, CLASSIFIER_SUBTYPE_ALIASES,
   CLASSIFIER_PROMPT_SUBTYPES_BY_CATEGORY, CLASSIFIER_SUBTYPES_BY_CATEGORY,
@@ -57,6 +57,8 @@ assert.deepEqual(exportedFabricOptions, FABRIC_OPTIONS);
 assert.deepEqual(exportedAdditionalFabrics, ADDITIONAL_FABRICS);
 assert.deepEqual(exportedJudgeFabrics, JUDGE_FABRIC_OPTIONS);
 assert.deepEqual(COLOR_FAMILY_OPTIONS, CURRENT_MANUAL_COLOUR_OPTIONS);
+assert.deepEqual(COLOR_FAMILY_OPTIONS, PICKER_COLOURS);
+assert.deepEqual(CURRENT_MANUAL_FABRIC_OPTIONS, FABRIC_OPTIONS);
 assert.deepEqual(JUDGE_COLOURS.filter(value => !(PICKER_COLOURS as readonly string[]).includes(value)), JUDGE_ONLY_COLOURS);
 assert.deepEqual(
   new Set(JUDGE_FABRIC_OPTIONS.map(value => value.toLowerCase())),
@@ -334,7 +336,7 @@ type FixtureException = {
 // Fixture labels map to the same category/subtype interpretation used for the
 // prior Set 4–6 preflights. Generic "top", "dress" and "bag" labels intentionally
 // carry only category; confirmed co-ord labels expand into their member garments.
-const fixtureNameMappings: Record<string, Array<{ category: string; subType?: string }>> = {
+const fixtureNameMappings: Record<string, { category: string; subType?: string }[]> = {
   bag: [{ category: 'bag' }],
   blouse: [{ category: 'top', subType: 'blouse' }],
   bracelet: [{ category: 'jewelry', subType: 'bracelet' }],
@@ -381,7 +383,7 @@ const fixtureNameMappings: Record<string, Array<{ category: string; subType?: st
 };
 
 export function lintGarmentFixtures(
-  fixtures: Array<{ set: string; looks: FixtureLook[] }>,
+  fixtures: { set: string; looks: FixtureLook[] }[],
 ): FixtureException[] {
   const exceptions: FixtureException[] = [];
   const add = (set: string, look: FixtureLook, item: FixtureSourceItem, itemIndex: number,

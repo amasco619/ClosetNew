@@ -36,7 +36,7 @@ for (const colour of R55_PENDING_COLOURS) {
   assert.equal(rgbResolution.colorFamily, colour, `${colour} has its own RGB recovery centroid`);
   assert.equal(rgbResolution.method, 'rgb');
   assert.ok(COLOR_FAMILY_SWATCHES[colour]);
-  assert.ok(!CURRENT_MANUAL_COLOUR_OPTIONS.includes(colour));
+  assert.ok(CURRENT_MANUAL_COLOUR_OPTIONS.includes(colour));
   assert.ok(exportJudgeItem(item({ colorFamily: colour })).includes(`Colour: ${colour};`));
   assert.equal(recommendationSemanticsSchema.safeParse({ printColors: [colour] }).success, true);
   const original = item({ colorFamily: colour, accentColor: colour, printColors: [colour] });
@@ -80,8 +80,10 @@ for (const subtype of ['gyale', 'kallabi', 'mayafi', 'hijab']) {
 const bulkPanel = readFileSync('components/BulkItemEditPanel.tsx', 'utf8');
 assert.match(bulkPanel, /manualSubtypeOptions\(cl\.category/);
 assert.match(readFileSync('app/add-item.tsx', 'utf8'), /PICKER_COLOURS as readonly string\[\]/);
-assert.equal(CURRENT_MANUAL_FABRIC_OPTIONS.length, 32);
-assert.equal(CURRENT_MANUAL_COLOUR_OPTIONS.length, 26);
+assert.equal(CURRENT_MANUAL_FABRIC_OPTIONS.length, 34);
+assert.equal(CURRENT_MANUAL_COLOUR_OPTIONS.length, 32);
+assert.deepEqual(CURRENT_MANUAL_FABRIC_OPTIONS, FABRIC_OPTIONS);
+assert.deepEqual(CURRENT_MANUAL_COLOUR_OPTIONS, PICKER_COLOURS);
 for (const fabric of ['viscose', 'canvas']) {
   assert.ok(isFabricOption(fabric));
   assert.ok((FABRIC_OPTIONS as readonly string[]).includes(fabric));
