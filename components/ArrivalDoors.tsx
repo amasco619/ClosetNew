@@ -11,13 +11,23 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { UI_TOKENS } from '@/constants/uiTokens';
-import { logArrival } from '@/lib/arrivalCeremony';
+import {
+  ARRIVAL_CROSSFADE_MS,
+  logArrival,
+  ARRIVAL_OPEN_DURATION_MS,
+  ARRIVAL_OPEN_HOLD_MS,
+  ARRIVAL_REDUCED_CEREMONY_FADE_MS,
+  type ArrivalCoverPhase,
+} from '@/lib/arrivalCeremony';
 
 type ArrivalDoorsProps = {
+  phase: ArrivalCoverPhase;
   onDone: () => void;
+  onClosed: () => void;
+  onOpenStart: () => void;
 };
 
-export function ArrivalDoors({ onDone }: ArrivalDoorsProps) {
+export function ArrivalDoors({ phase, onDone, onClosed, onOpenStart }: ArrivalDoorsProps) {
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(0);
@@ -25,8 +35,15 @@ export function ArrivalDoors({ onDone }: ArrivalDoorsProps) {
   const crossFadeOpacity = useSharedValue(1);
   const completed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closedReported = useRef(false);
   const onDoneRef = useRef(onDone);
-  useLayoutEffect(() => { onDoneRef.current = onDone; }, [onDone]);
+  const onClosedRef = useRef(onClosed);
+  const onOpenStartRef = useRef(onOpenStart);
+  useLayoutEffect(() => {
+    onDoneRef.current = onDone;
+    onClosedRef.current = onClosed;
+    onOpenStartRef.current = onOpenStart;
+  }, [onClosed, onDone, onOpenStart]);
 
   const finish = useCallback(() => {
     if (completed.current) return;
@@ -37,27 +54,36 @@ export function ArrivalDoors({ onDone }: ArrivalDoorsProps) {
   }, [reduceMotion]);
 
   useEffect(() => {
+    if (phase === 'closed') return;
     completed.current = false;
     logArrival('doors-started', { reducedMotion: Boolean(reduceMotion) });
-    const deadline = setTimeout(finish, 1050);
+    const fadeDuration = phase === 'crossfade'
+      ? (reduceMotion ? 0 : ARRIVAL_CROSSFADE_MS)
+      : ARRIVAL_REDUCED_CEREMONY_FADE_MS;
+    const deadline = setTimeout(finish, phase === 'crossfade'
+      ? fadeDuration + 100
+      : (reduceMotion ? fadeDuration + 100 : ARRIVAL_OPEN_HOLD_MS + ARRIVAL_OPEN_DURATION_MS + 100));
 
-    if (reduceMotion) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      crossFadeOpacity.value = withTiming(0, { duration: 200 }, finished => {
+    if (phase === 'crossfade' || reduceMotion) {
+      onOpenStartRef.current();
+      if (phase === 'opening') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      const duration = phase === 'crossfade' ? fadeDuration : ARRIVAL_REDUCED_CEREMONY_FADE_MS;
+      crossFadeOpacity.value = withTiming(0, { duration }, finished => {
         if (finished) runOnJS(finish)();
       });
     } else {
-      diamondOpacity.value = withTiming(1, { duration: 250 });
+      diamondOpacity.value = withTiming(1, { duration: ARRIVAL_OPEN_HOLD_MS });
       timer.current = setTimeout(() => {
+        onOpenStartRef.current();
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        diamondOpacity.value = withTiming(0, { duration: 650 });
+        diamondOpacity.value = withTiming(0, { duration: ARRIVAL_OPEN_DURATION_MS });
         progress.value = withTiming(1, {
-          duration: 650,
+          duration: ARRIVAL_OPEN_DURATION_MS,
           easing: Easing.out(Easing.quad),
         }, finished => {
           if (finished) runOnJS(finish)();
         });
-      }, 250);
+      }, ARRIVAL_OPEN_HOLD_MS);
     }
 
     return () => {
@@ -67,7 +93,7 @@ export function ArrivalDoors({ onDone }: ArrivalDoorsProps) {
       cancelAnimation(diamondOpacity);
       cancelAnimation(crossFadeOpacity);
     };
-  }, [crossFadeOpacity, diamondOpacity, finish, progress, reduceMotion]);
+  }, [crossFadeOpacity, diamondOpacity, finish, phase, progress, reduceMotion]);
 
   const leftDoorStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: -width * progress.value }],
@@ -79,6 +105,7 @@ export function ArrivalDoors({ onDone }: ArrivalDoorsProps) {
   const crossFadeStyle = useAnimatedStyle(() => ({ opacity: crossFadeOpacity.value }));
 
   const handleSkip = () => {
+    if (phase === 'closed') return;
     cancelAnimation(progress);
     cancelAnimation(diamondOpacity);
     cancelAnimation(crossFadeOpacity);
@@ -89,16 +116,23 @@ export function ArrivalDoors({ onDone }: ArrivalDoorsProps) {
     <Pressable
       testID="arrival-doors"
       accessibilityRole="button"
-      accessibilityLabel="Skip arrival animation"
+      accessibilityLabel={phase === 'closed' ? undefined : 'Skip arrival animation'}
+      accessibilityState={{ disabled: phase === 'closed' }}
+      disabled={phase === 'closed'}
       onPress={handleSkip}
+      onLayout={() => {
+        if (phase !== 'closed' || closedReported.current) return;
+        closedReported.current = true;
+        onClosedRef.current();
+      }}
       style={StyleSheet.absoluteFill}
     >
       {reduceMotion ? (
         <Animated.View style={[StyleSheet.absoluteFill, styles.ink, crossFadeStyle]} />
       ) : (
         <>
-          <Animated.View style={[styles.door, styles.leftDoor, leftDoorStyle]} />
-          <Animated.View style={[styles.door, styles.rightDoor, rightDoorStyle]} />
+          <Animated.View style={[styles.door, styles.leftDoor, leftDoorStyle, crossFadeStyle]} />
+          <Animated.View style={[styles.door, styles.rightDoor, rightDoorStyle, crossFadeStyle]} />
           <Animated.View pointerEvents="none" style={[styles.seam, diamondStyle]} />
           <Animated.View pointerEvents="none" style={[styles.diamond, diamondStyle]} />
         </>

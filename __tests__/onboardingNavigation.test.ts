@@ -19,6 +19,8 @@ const mocks = {
   freshArrival: false,
   arrivalSeen: false,
   deferredArrival: null as string | null,
+  deferredPush: null as ((path: string) => void) | null,
+  arrivalRequestFails: false,
   backCalls: 0,
   app: {
     isAuthenticated: false,
@@ -69,10 +71,20 @@ const modules: Record<string, string> = {
     export const consumeFreshSignIn=()=>{m.freshArrival=false};
     export const arrivalSeenKey=id=>'arrival-ceremony-seen:'+id;
     export const isArrivalCeremonyDue=({userId,isGuest,freshSignIn,alreadySeen})=>Boolean(userId&&!isGuest&&freshSignIn&&!alreadySeen);
-    export const deferArrivalDestination=path=>{m.deferredArrival=path};
+    export const freshSignInTimestamp=()=>1234;
+    export const deferArrivalDestination=(path,owner,push)=>{m.deferredArrival=path;m.deferredPush=push};
+    export const requestArrivalCover=async()=>{
+      if(m.arrivalRequestFails){
+        setTimeout(()=>m.deferredPush?.(m.deferredArrival),0);
+        throw new Error('simulated arrival cover failure');
+      }
+    };
   `,
   '@react-native-async-storage/async-storage': `
-    export default {getItem:async()=>globalThis.__onboardingNavigationMocks.arrivalSeen?'1':null};
+    export default {
+      getItem:async()=>globalThis.__onboardingNavigationMocks.arrivalSeen?'1':null,
+      setItem:async()=>{},
+    };
   `,
   'react-native': `
     import React from 'react'
@@ -256,6 +268,8 @@ function reset(params: typeof mocks.params = {}) {
   mocks.freshArrival = false;
   mocks.arrivalSeen = false;
   mocks.deferredArrival = null;
+  mocks.deferredPush = null;
+  mocks.arrivalRequestFails = false;
   mocks.app.authenticatedUserId = null;
   mocks.backCalls = 0;
   mocks.savedProfile = null;
@@ -686,6 +700,21 @@ async function testFirstPieceRouting(Onboarding: React.ComponentType) {
     }
     await unmount(tree);
   }
+
+  reset();
+  mocks.app.authenticatedUserId = 'new-account';
+  mocks.freshArrival = true;
+  mocks.arrivalRequestFails = true;
+  Object.assign(mocks.app.profile, {
+    name: 'Ava', bodyType: 'pear', eyeColor: 'blue', skinTone: 'light',
+    undertone: 'cool', styleGoalPrimary: 'romantic', onboardingProgressStep: 8,
+  });
+  const failedCeremony = await mount(Onboarding);
+  await React.act(async () => continueButton(failedCeremony).props.onPress());
+  assert.deepEqual(mocks.routes, ['/(tabs)'], 'a ceremony error does not block Home navigation');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(mocks.routes, ['/(tabs)', '/add-item'], 'the fallback still pushes the first-item screen');
+  await unmount(failedCeremony);
 }
 
 async function main() {

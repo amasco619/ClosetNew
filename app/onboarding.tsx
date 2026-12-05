@@ -21,9 +21,11 @@ import {
   arrivalSeenKey,
   consumeFreshSignIn,
   deferArrivalDestination,
+  freshSignInTimestamp,
   hasPendingFreshSignIn,
   isArrivalCeremonyDue,
   logArrival,
+  requestArrivalCover,
 } from '@/lib/arrivalCeremony';
 
 const { width } = Dimensions.get('window');
@@ -362,8 +364,36 @@ export default function OnboardingScreen() {
         }
         if (!arrivalDue) consumeFreshSignIn(authenticatedUserId);
       }
+      if (arrivalDue && authenticatedUserId) {
+        try {
+          // The first-arrival marker is durable before Home can replace onboarding.
+          await AsyncStorage.setItem(arrivalSeenKey(authenticatedUserId), '1');
+        } catch (error) {
+          logArrival('arrival-storage-write-failed', { source: 'onboarding', message: String(error) });
+          arrivalDue = false;
+          consumeFreshSignIn(authenticatedUserId);
+        }
+      }
       saveProgress(step, true);
-      if (arrivalDue) deferArrivalDestination('/add-item', authenticatedUserId!);
+      if (arrivalDue && authenticatedUserId) {
+        deferArrivalDestination('/add-item', authenticatedUserId, path => {
+          logArrival('router-push', { source: 'arrival-fallback', target: path });
+          router.push(path as Parameters<typeof router.push>[0]);
+        });
+        try {
+          await requestArrivalCover({
+            owner: authenticatedUserId,
+            mode: 'ceremony',
+            source: 'onboarding',
+            targetPath: '/(tabs)',
+            signInSuccessAt: freshSignInTimestamp(authenticatedUserId) ?? Date.now(),
+          });
+        } catch (error) {
+          // The module-level destination fallback still pushes /add-item if the
+          // cover cannot be mounted or the animation fails.
+          logArrival('doors-ceremony-error', { source: 'onboarding', message: String(error) });
+        }
+      }
       logArrival('router-replace', { source: 'onboarding-complete', target: '/(tabs)' });
       router.replace('/(tabs)');
       if (arrivalDue) return;

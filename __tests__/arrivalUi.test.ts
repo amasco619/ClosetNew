@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
 import { virtualMockModule } from './helpers/virtualMockModule';
@@ -53,7 +54,7 @@ const modules: Record<string, string> = {
   'expo-router': `
     const m=globalThis.__arrivalTest;
     export const useSegments=()=>m.segments;
-    export const router={push:path=>m.routes.push(path)};
+    export const router={push:path=>m.routes.push(path),replace:path=>m.routes.push('replace:'+path),canDismiss:()=>false};
   `,
   '@react-native-async-storage/async-storage': `
     const m=globalThis.__arrivalTest;
@@ -123,6 +124,9 @@ async function main() {
   const api = mod.exports;
   const clock = makeClock();
   let tree: any;
+  const oldDev = (globalThis as any).__DEV__;
+  const oldInfo = console.info;
+  const arrivalTrace: Array<{ event: string; msSinceSignInSuccess?: number }> = [];
   const mount = async (Component: any, props = {}) => {
     await React.act(async () => { tree = renderer.create(React.createElement(Component, props)); });
   };
@@ -139,6 +143,24 @@ async function main() {
     assert.equal(api.consumeFreshSignIn('a'), true);
     assert.equal(api.consumeFreshSignIn('a'), false);
     assert.notEqual(api.arrivalSeenKey('a'), api.arrivalSeenKey('b'));
+    assert.equal(api.shouldOpenArrivalDoors(false, 1499), false);
+    assert.equal(api.shouldOpenArrivalDoors(false, 1500), true, 'the safety deadline opens doors at 1,500 ms');
+    assert.equal(api.shouldOpenArrivalDoors(true, 1), true, 'Home paint opens without waiting for the deadline');
+    assert.match(
+      readFileSync('app/sign-in.tsx', 'utf8'),
+      /await requestArrivalCover\([\s\S]{0,500}?router\.replace\(returnTo\)/,
+      'sign-in awaits the rendered cover before route replacement',
+    );
+    assert.match(
+      readFileSync('app/sign-in.tsx', 'utf8'),
+      /await AsyncStorage\.setItem\(arrivalSeenKey\(userId\), '1'\)[\s\S]*?await requestArrivalCover\(/,
+      'sign-in writes the seen marker before closing the cover',
+    );
+    assert.match(
+      readFileSync('app/onboarding.tsx', 'utf8'),
+      /await AsyncStorage\.setItem\(arrivalSeenKey\(authenticatedUserId\), '1'\)[\s\S]*?await requestArrivalCover\(/,
+      'onboarding writes the seen marker before closing the cover',
+    );
 
     let visible = false;
     function LoadingProbe({ loading }: { loading: boolean }) {
@@ -199,7 +221,9 @@ async function main() {
       state.reduced = reduced;
       state.animations = [];
       let completions = 0;
-      await mount(api.ArrivalDoors, { onDone: () => { completions++; } });
+      await mount(api.ArrivalDoors, {
+        phase: 'opening', onClosed: () => {}, onOpenStart: () => {}, onDone: () => { completions++; },
+      });
       if (!reduced) {
         assert.equal(state.haptics, 0, 'no haptic during the hold');
         await clock.advance(250);
@@ -217,45 +241,114 @@ async function main() {
       assert.equal(completions, 1, 'late callback/tap cannot complete twice');
       await unmount();
     }
+    state.reduced = true;
+    state.animations = [];
+    let reducedCrossfadeDone = 0;
+    await mount(api.ArrivalDoors, {
+      phase: 'crossfade',
+      onClosed: () => {},
+      onOpenStart: () => {},
+      onDone: () => { reducedCrossfadeDone++; },
+    });
+    assert.ok(state.animations.some(a => a.value === 0 && a.duration === 0), 'reduced motion skips the non-ceremony fade');
+    await clock.advance(0);
+    assert.equal(reducedCrossfadeDone, 1);
+    await unmount();
     let skips = 0;
-    await mount(api.ArrivalDoors, { onDone: () => { skips++; } });
+    await mount(api.ArrivalDoors, {
+      phase: 'opening', onClosed: () => {}, onOpenStart: () => {}, onDone: () => { skips++; },
+    });
     tree.root.findByProps({ testID: 'arrival-doors' }).props.onPress();
     assert.equal(skips, 1);
     await unmount();
 
     state.reduced = false;
     state.routes = [];
-    api.markFreshSignIn('account-a');
+    state.segments = ['onboarding'];
+    (globalThis as any).__DEV__ = true;
+    console.info = ((...args: unknown[]) => {
+      if (args[0] === '[arrival]' && args[1] && typeof args[1] === 'object') {
+        arrivalTrace.push(args[1] as { event: string; msSinceSignInSuccess?: number });
+      }
+    }) as typeof console.info;
+    const signInSuccessAt = Date.now();
+    api.markFreshSignIn('account-a', signInSuccessAt);
     api.deferArrivalDestination('/add-item', 'account-a');
+    const transitionReady = api.requestArrivalCover({
+      owner: 'account-a', mode: 'ceremony', source: 'onboarding', targetPath: '/(tabs)', signInSuccessAt,
+    });
     await mount(api.ArrivalCeremonyHost);
-    assert.equal(tree.root.findAllByProps({ testID: 'arrival-doors' }).length, 0, 'Home must paint first');
+    let doors = tree.root.findByProps({ testID: 'arrival-doors' });
+    assert.equal(doors.props.disabled, true, 'closed doors render before navigation');
+    await React.act(async () => doors.props.onLayout({ nativeEvent: { layout: { width: 390, height: 844 } } }));
+    await transitionReady;
+    state.routes.push('replace:/(tabs)');
+    state.segments = ['(tabs)'];
+    await React.act(async () => tree.update(React.createElement(api.ArrivalCeremonyHost)));
+    doors = tree.root.findByProps({ testID: 'arrival-doors' });
+    assert.equal(doors.props.disabled, true, 'doors stay closed through route replacement');
     await React.act(async () => api.notifyHomeFirstPaint('account:account-a'));
-    assert.equal(state.storage.get(api.arrivalSeenKey('account-a')), '1', 'seen flag is written at start');
-    assert.ok(tree.root.findAllByProps({ testID: 'arrival-doors' }).length > 0);
-    assert.deepEqual(state.routes, [], 'onboarding destination waits for onDone');
+    doors = tree.root.findByProps({ testID: 'arrival-doors' });
+    assert.equal(doors.props.disabled, false, 'Home first paint starts the opening');
+    assert.deepEqual(state.routes, ['replace:/(tabs)'], 'onboarding destination waits for onDone');
     await clock.advance(900);
-    assert.deepEqual(state.routes, ['/add-item']);
+    assert.deepEqual(state.routes, ['replace:/(tabs)', '/add-item']);
+    console.log('[arrival] simulated timeline:', arrivalTrace
+      .filter(entry => ['doors-closed', 'home-painted', 'doors-open-start', 'doors-open-end'].includes(entry.event))
+      .map(({ event, msSinceSignInSuccess }) => `${event} ${msSinceSignInSuccess}ms`)
+      .join(' → '));
     await unmount();
+
+    state.segments = ['onboarding'];
+    const safetyTransition = api.requestArrivalCover({
+      owner: 'account-a', mode: 'ceremony', source: 'onboarding', targetPath: '/(tabs)', signInSuccessAt: Date.now(),
+    });
+    await mount(api.ArrivalCeremonyHost);
+    doors = tree.root.findByProps({ testID: 'arrival-doors' });
+    await React.act(async () => doors.props.onLayout({ nativeEvent: { layout: { width: 390, height: 844 } } }));
+    await safetyTransition;
+    await clock.advance(1499);
+    assert.equal(tree.root.findByProps({ testID: 'arrival-doors' }).props.disabled, true);
+    await clock.advance(1);
+    doors = tree.root.findByProps({ testID: 'arrival-doors' });
+    assert.equal(doors.props.disabled, false, 'the mounted host opens after the 1,500 ms safety deadline');
+    await React.act(async () => doors.props.onPress());
+    await unmount();
+
     state.routes = [];
-    api.markFreshSignIn('account-a');
+    state.segments = ['onboarding'];
+    api.deferArrivalDestination('/add-item', 'account-a', (path: string) => state.routes.push(path));
+    const interrupted = api.requestArrivalCover({
+      owner: 'account-a', mode: 'ceremony', source: 'onboarding', targetPath: '/(tabs)', signInSuccessAt: Date.now(),
+    });
     await mount(api.ArrivalCeremonyHost);
-    await React.act(async () => api.notifyHomeFirstPaint('account:account-a'));
-    assert.equal(tree.root.findAllByProps({ testID: 'arrival-doors' }).length, 0, 'same account is seen on this device');
+    doors = tree.root.findByProps({ testID: 'arrival-doors' });
+    await React.act(async () => doors.props.onLayout({ nativeEvent: { layout: { width: 390, height: 844 } } }));
+    await interrupted;
     await unmount();
-    state.app.authenticatedUserId = 'account-b';
-    api.markFreshSignIn('account-b');
+    try { throw new Error('simulated ceremony error after close'); } catch {}
+    await clock.advance(2550);
+    assert.deepEqual(state.routes, ['/add-item'], 'the deferred onboarding push survives ceremony unmount/error');
+
+    state.routes = [];
+    state.segments = ['sign-in'];
+    const crossfadeReady = api.requestArrivalCover({
+      owner: 'account-a', mode: 'crossfade', source: 'sign-in', targetPath: '/', signInSuccessAt: Date.now(),
+    });
     await mount(api.ArrivalCeremonyHost);
-    await React.act(async () => api.notifyHomeFirstPaint('account:account-b'));
-    assert.ok(tree.root.findAllByProps({ testID: 'arrival-doors' }).length > 0, 'another account has its own first arrival');
-    await clock.advance(1100);
+    doors = tree.root.findByProps({ testID: 'arrival-doors' });
+    await React.act(async () => doors.props.onLayout({ nativeEvent: { layout: { width: 390, height: 844 } } }));
+    await crossfadeReady;
+    assert.equal(doors.props.disabled, true, 'non-ceremony transition starts fully covered');
+    state.segments = ['index'];
+    await React.act(async () => tree.update(React.createElement(api.ArrivalCeremonyHost)));
+    await clock.advance(150);
+    assert.equal(tree.root.findAllByProps({ testID: 'arrival-doors' }).length, 0, 'non-ceremony transition cross-fades in 150 ms');
     await unmount();
-    state.storage.delete(api.arrivalSeenKey('account-b'));
-    await mount(api.ArrivalCeremonyHost);
-    await React.act(async () => api.notifyHomeFirstPaint('account:account-b'));
-    assert.equal(tree.root.findAllByProps({ testID: 'arrival-doors' }).length, 0, 'cold/session-restore arrival never plays');
-    await unmount();
-    console.log('Arrival UI: delayed/minimum skeletons, fixed zero cards, reduced motion, bounded doors, account isolation and deferred hand-off passed');
+    console.log('Arrival UI: closed-before-navigation, Home-gated opening, 1,500 ms safety, reduced-motion fades and deferred hand-off passed');
   } finally {
+    (globalThis as any).__DEV__ = oldDev;
+    console.info = oldInfo;
     clock.restore();
   }
 }

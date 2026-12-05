@@ -40,7 +40,14 @@ import { AppButton, type AppButtonHandle } from '@/components/AppButton'
 import { LegalLinks } from '@/components/LegalLinks'
 import { normalizeAuthError, type AuthError, type AuthErrorAction } from '@/lib/authErrors'
 import { getUiTypeStyles, UI_TOKENS } from '@/constants/uiTokens'
-import { logArrival, markFreshSignIn } from '@/lib/arrivalCeremony'
+import {
+  arrivalSeenKey,
+  consumeFreshSignIn,
+  isArrivalCeremonyDue,
+  logArrival,
+  markFreshSignIn,
+  requestArrivalCover,
+} from '@/lib/arrivalCeremony'
 import {
   AUTH_RETURN_TO_STORAGE_KEY,
   safeAuthReturnTo,
@@ -58,7 +65,7 @@ export default function SignInScreen() {
   const initialMode = (Array.isArray(params.mode) ? params.mode[0] : params.mode) === 'sign-up'
     ? 'sign-up'
     : 'sign-in'
-  const { isAuthenticated, isGuest, authenticatedUserId, wardrobeTotalCount } = useApp()
+  const { isAuthenticated, isGuest, authenticatedUserId, wardrobeTotalCount, profile } = useApp()
   const [mode, setMode] = useState<Mode>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -77,6 +84,8 @@ export default function SignInScreen() {
   const googleButton = useRef<AppButtonHandle>(null)
   const appleButton = useRef<AppButtonHandle>(null)
   const intentionalSignIn = useRef(false)
+  const signInNavigationStarted = useRef(false)
+  const authSuccessAt = useRef<number | null>(null)
   const oauthInProgress = useRef(false)
   const handledDeepLink = useRef<string | null>(null)
   const announcedRules = useRef(new Set<string>())
@@ -97,23 +106,74 @@ export default function SignInScreen() {
 
   // The first render guards routes reached with an already-restored session.
   useEffect(() => {
-    if (!isAuthenticated) return;
-    void AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {});
-    logArrival('router-replace', { source: 'sign-in-restored-session', target: returnTo });
-    router.replace(returnTo);
+    if (!isAuthenticated || signInNavigationStarted.current) return;
+    signInNavigationStarted.current = true;
+    void requestArrivalCover({
+      owner: authenticatedUserId,
+      mode: 'crossfade',
+      source: 'restore',
+      targetPath: returnTo,
+      signInSuccessAt: null,
+    }).then(() => {
+      void AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {});
+      logArrival('router-replace', { source: 'sign-in-restored-session', target: returnTo });
+      router.replace(returnTo);
+    });
     // Existing mount-only restored-session guard; this task only instruments it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
-    if (isAuthenticated && intentionalSignIn.current && authActionDone) {
-      if (authenticatedUserId && !isGuest) markFreshSignIn(authenticatedUserId);
+    if (!isAuthenticated || !intentionalSignIn.current || !authActionDone || signInNavigationStarted.current) return
+    signInNavigationStarted.current = true
+    void (async () => {
+      const successAt = authSuccessAt.current ?? Date.now()
+      const userId = authenticatedUserId && !isGuest ? authenticatedUserId : null
+      if (userId) markFreshSignIn(userId, successAt)
+
+      let mode: 'ceremony' | 'crossfade' = 'crossfade'
+      const homeDestination = returnTo === '/'
+      const eligibleForCeremony = Boolean(userId && profile.onboardingComplete && homeDestination)
+      if (userId && eligibleForCeremony) {
+        let alreadySeen = true
+        try {
+          alreadySeen = (await AsyncStorage.getItem(arrivalSeenKey(userId))) === '1'
+        } catch {
+          logArrival('doors-storage-read-failed', { source: 'sign-in' })
+        }
+        if (isArrivalCeremonyDue({
+          userId,
+          isGuest: false,
+          freshSignIn: true,
+          alreadySeen,
+        })) {
+          try {
+            // Persist at the start of the ceremony, before any route change.
+            await AsyncStorage.setItem(arrivalSeenKey(userId), '1')
+            mode = 'ceremony'
+          } catch {
+            logArrival('arrival-storage-write-failed', { source: 'sign-in' })
+            consumeFreshSignIn(userId)
+          }
+        } else {
+          consumeFreshSignIn(userId)
+        }
+      } else if (userId && profile.onboardingComplete) {
+        consumeFreshSignIn(userId)
+      }
+
+      await requestArrivalCover({
+        owner: userId,
+        mode,
+        source: 'sign-in',
+        targetPath: returnTo,
+        signInSuccessAt: successAt,
+      })
       if (router.canDismiss()) router.dismissAll()
-      void AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {});
-      logArrival('router-replace', { source: 'sign-in-success', target: returnTo });
+      void AsyncStorage.removeItem(AUTH_RETURN_TO_STORAGE_KEY).catch(() => {})
+      logArrival('router-replace', { source: 'sign-in-success', target: returnTo })
       router.replace(returnTo)
-    }
-    // Identity is captured at the existing successful-submit transition;
-    // it must not add a new condition or trigger to auth navigation.
+    })()
+    // The intentional auth-success transition is the only route trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, authActionDone, returnTo])
 
@@ -193,6 +253,7 @@ export default function SignInScreen() {
     try {
       if (mode === 'sign-in') await signInWithEmail(email, password)
       else await signUpWithEmail(email, password)
+      authSuccessAt.current = Date.now()
       logArrival('auth-success', { action: mode === 'sign-in' ? 'sign-in' : 'create-account' })
     } catch (error: unknown) {
       setAuthError(normalizeAuthError(error))
@@ -211,6 +272,7 @@ export default function SignInScreen() {
     oauthInProgress.current = true
     try {
       await signInWithGoogle()
+      authSuccessAt.current = Date.now()
       logArrival('auth-success', { action: 'google-sign-in' })
     } catch (error: unknown) {
       const normalized = normalizeAuthError(error)
@@ -232,6 +294,7 @@ export default function SignInScreen() {
     oauthInProgress.current = true
     try {
       await signInWithApple()
+      authSuccessAt.current = Date.now()
       logArrival('auth-success', { action: 'apple-sign-in' })
     } catch (error: unknown) {
       const normalized = normalizeAuthError(error)
