@@ -171,6 +171,18 @@ const modules: Record<string, string> = {
   `,
   '../lib/oauth-callback': `export const NATIVE_OAUTH_CALLBACK_URL = ''; export const isOAuthCallbackUrl = () => false`,
   '@/contexts/AppContext': `const m = globalThis.__auth2MountedMocks; export const useApp = () => m.appState`,
+  '@/lib/arrivalCeremony': `
+    export const arrivalSeenKey = () => 'arrival-seen'
+    export const consumeFreshSignIn = () => false
+    export const deferArrivalDestination = () => {}
+    export const freshSignInTimestamp = () => null
+    export const hasPendingFreshSignIn = () => false
+    export const hideArrivalSplash = () => {}
+    export const isArrivalCeremonyDue = () => false
+    export const logArrival = () => {}
+    export const markFreshSignIn = () => {}
+    export const requestArrivalCover = () => Promise.resolve()
+  `,
   '@/constants/colors': `export default new Proxy({}, { get: () => '#000000' })`,
   '@/components/AuthNotice': `export const AuthNotice = () => null`,
   '@/components/AmodkaErrorState': `export const AmodkaErrorState = () => null`,
