@@ -43,7 +43,10 @@ import {
   getSavedLooks, upsertSavedLook, deleteSavedLook,
 } from '../lib/database';
 import { mapDbRowToWardrobeItem } from '../lib/wardrobeMapper';
-import { serializeRecommendationSemantics, saveWardrobeCorrection } from '../lib/wardrobeSemantics';
+import {
+  serializeRecommendationSemantics, saveWardrobeCorrection, toWardrobeCorrectionError,
+  WardrobeCorrectionError,
+} from '../lib/wardrobeSemantics';
 import { projectWardrobeForStyling } from '../lib/stylingWardrobe';
 import { buildStylingContextCandidates, asTraditionalOutfits } from '../lib/traditionalStyling';
 import { annotateStylingRelationships, projectRelationshipsForStyling } from '../lib/stylingRelationships';
@@ -2338,7 +2341,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [removeWardrobeItem]);
 
   const updateWardrobeItem = useCallback(async (id: string, updates: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>>): Promise<void> => {
-    if (wardrobeCorrectionPendingRef.current) throw new Error('Please wait for the current correction to save');
+    if (wardrobeCorrectionPendingRef.current) {
+      throw new WardrobeCorrectionError('unknown', undefined, 'Please wait for the current correction to save');
+    }
     wardrobeCorrectionPendingRef.current = true;
     wardrobeCorrectionRevisionRef.current += 1;
     try {
@@ -2352,6 +2357,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         startupGenerationRef.current !== startupGeneration) throw new Error('Account changed while saving');
     const item = wardrobeItemsRef.current.find(candidate => candidate.id === id);
     if (!item) throw new Error('Wardrobe item not found');
+    // Future saved-edit validation changes belong in the shared wardrobeSemantics validator.
     const corrected = await saveWardrobeCorrection(item, updates, async merged => {
       if (userId !== null) {
         await updateWardrobeItemSemantics(userId, merged);
@@ -2392,6 +2398,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       return next;
     });
+    } catch (error) {
+      throw toWardrobeCorrectionError(error);
     } finally {
       wardrobeCorrectionRevisionRef.current += 1;
       wardrobeCorrectionPendingRef.current = false;

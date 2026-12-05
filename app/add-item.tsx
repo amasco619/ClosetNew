@@ -14,14 +14,13 @@ import { ALL_PATTERNS as PATTERNS, ALL_PATTERN_SCALES as PATTERN_SCALES, ALL_FAB
 import { isFabricOption } from '@/constants/fabricOptions';
 import { centroidHsl, centroidLab } from '@/constants/colorPerceptual';
 import Colors from '@/constants/colors';
-import { COLOR_FAMILY_SWATCHES } from '@/constants/colorFamilyOptions';
 import { wardrobeCategoryLabel, wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { AppButton } from '@/components/AppButton';
 import { UI_TOKENS } from '@/constants/uiTokens';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 import {
   CONDITIONAL_FIELD_APPLICABILITY, CORE_GARMENT_CATEGORIES,
-  FIELD_CATEGORY_APPLICABILITY, GARMENT_CATEGORIES, METAL_TONES, PICKER_COLOURS,
+  FIELD_CATEGORY_APPLICABILITY, GARMENT_CATEGORIES, METAL_TONES, PICKER_COLOURS, colourSwatch,
   OCCASION_PICKER_OPTIONS, SEASON_PICKER_OPTIONS,
 } from '@/shared/garmentVocabulary';
 import {
@@ -44,6 +43,7 @@ import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 import { getGuestPhotoRelativePath } from '../constants/guestPhotoCleanup';
 import { saveGuestPhoto } from '@/lib/saveGuestPhoto';
+import { validateWardrobeItemFields } from '@/lib/wardrobeSemantics';
 import { deleteWardrobeImage, uploadPreparedWardrobeImage } from '../lib/storage';
 import { prepareStorageUploadImage } from '@/lib/storageUploadImage';
 import { base64ByteLength, storageUploadStage, storageUploadStatus } from '@/lib/storageUploadBounds';
@@ -1320,6 +1320,8 @@ export default function AddItemScreen() {
         modelConfidence,
         confirmedFields: Array.from(correctedFieldsRef.current),
       };
+      // Future Add Item validation changes belong in validateWardrobeItemFields.
+      validateWardrobeItemFields(wardrobeItem);
       failureStage = 'save';
       failureStageStartedAt = diagnosticNow();
       dbStarted = true;
@@ -1736,7 +1738,7 @@ export default function AddItemScreen() {
             </View>
 
             <View style={styles.semanticSummary}>
-              <View style={[styles.summarySwatch, colorFamily ? { backgroundColor: COLOR_FAMILY_SWATCHES[colorFamily] || Colors.border } : null]} />
+              <View style={[styles.summarySwatch, colorFamily ? { backgroundColor: colourSwatch(colorFamily) } : null]} />
               <View style={styles.summaryCopy}>
                 <Text style={styles.summaryTitle}>
                   {subType ? subType.replace(/-/g, ' ') : 'Garment type to review'}

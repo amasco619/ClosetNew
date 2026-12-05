@@ -13,13 +13,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
 import { rs } from '@/lib/responsive';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
-import { COLOR_FAMILY_OPTIONS, COLOR_FAMILY_SWATCHES } from '@/constants/colorFamilyOptions';
+import { COLOR_FAMILY_OPTIONS } from '@/constants/colorFamilyOptions';
 import {
   FABRIC_OPTIONS,
   FABRIC_GROUPS,
   fabricOptionLabel,
 } from '@/constants/fabricOptions';
-import { MAX_PRINT_COLOURS } from '@/shared/garmentVocabulary';
+import { MAX_PRINT_COLOURS, colourSwatch } from '@/shared/garmentVocabulary';
 
 const titleCase = (value: string) => {
   const label = wardrobeValueLabel(value);
@@ -221,7 +221,7 @@ function ColourPanel({
                 style={[styles.colourOption, (atLimit || disabled) && styles.disabled]}
               >
                 <View style={[styles.swatchRing, selected && styles.swatchRingSelected]}>
-                  <View style={[styles.swatch, { backgroundColor: COLOR_FAMILY_SWATCHES[colour] ?? Colors.border }]} />
+                  <View style={[styles.swatch, { backgroundColor: colourSwatch(colour) }]} />
                   {selected && (
                     <View style={styles.swatchCheck}>
                       <Ionicons name="checkmark" size={12} color={Colors.white} />

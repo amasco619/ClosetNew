@@ -76,6 +76,25 @@ export const PICKER_COLOURS = [
   'lavender', 'purple', 'pink',
 ] as const;
 
+export const COLOUR_SWATCHES = {
+  black: '#1a1a1a', white: '#f5f5f5', grey: '#8B8B8B', ivory: '#FFFFF0',
+  cream: '#FFFDD0', stone: '#A8A29E', beige: '#D4C5A9', tan: '#D2B48C',
+  camel: '#C19A6B', brown: '#6B4226', khaki: '#BDB76B',
+  mustard: '#C9A227', gold: '#C8A951', silver: '#BFC1C2',
+  red: '#C0392B', maroon: '#800000', burgundy: '#7D2027',
+  coral: '#FF7F50', orange: '#E67E22', yellow: '#F4C542',
+  wine: '#722F37', olive: '#556B2F', green: '#27AE60', emerald: '#50C878',
+  mint: '#98D8B9', teal: '#1F7A7A', blue: '#3498DB',
+  'royal blue': '#4169E1', navy: '#1B2A4A', lavender: '#B57EDC',
+  purple: '#7D3C98', pink: '#E8A0BF',
+} as const satisfies Record<typeof PICKER_COLOURS[number], string>;
+
+export const UNKNOWN_COLOUR_SWATCH = '#9CA3AF';
+
+export function colourSwatch(value: string): string {
+  return COLOUR_SWATCHES[value as keyof typeof COLOUR_SWATCHES] ?? UNKNOWN_COLOUR_SWATCH;
+}
+
 /** Compatibility names now point to the full, live manual vocabularies. */
 export const CURRENT_MANUAL_FABRIC_OPTIONS = FABRIC_OPTIONS;
 export const CURRENT_MANUAL_COLOUR_OPTIONS = PICKER_COLOURS;
@@ -456,7 +475,7 @@ export const FIELD_APPLICABILITY_CONDITIONS = {
   pattern: `all categories; jewellery only for ${TEXTILE_ACCESSORY_SUBTYPES.join(', ')}`,
   patternScale: 'only when pattern is non-solid and pattern is shown',
   printColors: 'only when pattern is non-solid and pattern is shown',
-  fabric: `core categories and textile jewellery (${TEXTILE_ACCESSORY_SUBTYPES.join(', ')}); shoes and bags are data-only until R-55`,
+  fabric: `core categories, textile jewellery (${TEXTILE_ACCESSORY_SUBTYPES.join(', ')}), shoes and bags`,
   textileIdentity: 'not exposed in a picker',
 } as const;
 

@@ -16,6 +16,7 @@ import { AmodkaErrorState } from '@/components/AmodkaErrorState';
 import { shouldShowFreeWardrobeChooser } from '@/lib/freeWardrobeVisibility';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { AppButton } from '@/components/AppButton';
+import { colourSwatch } from '@/shared/garmentVocabulary';
 
 type ViewMode = 'list' | 'grid';
 
@@ -25,17 +26,6 @@ const categoryFilters = ['all', 'top', 'bottom', 'dress', 'outerwear', 'shoes', 
 const categoryLabels: Record<string, string> = {
   all: 'All', top: 'Tops', bottom: 'Bottoms', dress: 'Dresses',
   outerwear: 'Outerwear', shoes: 'Shoes', bag: 'Bags', jewelry: wardrobeValueLabel('jewelry & accessories'),
-};
-
-const colorDots: Record<string, string> = {
-  black: '#1a1a1a', white: '#f5f5f5', grey: '#8B8B8B', cream: '#FFFDD0',
-  beige: '#D4C5A9', camel: '#C19A6B', brown: '#6B4226', khaki: '#BDB76B',
-  mustard: '#C9A227', gold: '#C8A951', silver: '#BFC1C2',
-  red: '#C0392B', maroon: '#800000', burgundy: '#7D2027',
-  coral: '#FF7F50', orange: '#E67E22', yellow: '#F4C542',
-  olive: '#556B2F', green: '#27AE60', mint: '#98D8B9', teal: '#1F7A7A',
-  blue: '#3498DB', navy: '#1B2A4A',
-  lavender: '#B57EDC', purple: '#7D3C98', pink: '#E8A0BF',
 };
 
 const formatSeasonTag = (tag: string) =>
@@ -137,7 +127,7 @@ export default function WardrobeScreen() {
              {item.subType === 'stole' ? 'Stole · textile accessory' : item.subType.replace(/-/g, ' ')}
           </Text>
           <View style={styles.listColorRow}>
-            <View style={[styles.colorDot, { backgroundColor: colorDots[item.colorFamily] || '#ccc' }]} />
+            <View style={[styles.colorDot, { backgroundColor: colourSwatch(item.colorFamily) }]} />
             <Text style={styles.listColorText}>{wardrobeValueLabel(item.colorFamily)}</Text>
           </View>
           <View style={styles.pillRow}>
@@ -178,7 +168,7 @@ export default function WardrobeScreen() {
           onPress={() => router.push(`/item-detail?id=${item.id}`)}
           accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} garment${item.pendingSync ? ', waiting to sync' : ''}`}
         >
-          <View style={[styles.colorStrip, { backgroundColor: colorDots[item.colorFamily] || Colors.border }]} />
+          <View style={[styles.colorStrip, { backgroundColor: colourSwatch(item.colorFamily) }]} />
           <GarmentTile
             uri={item.photoUri}
             storagePath={item.storagePath}

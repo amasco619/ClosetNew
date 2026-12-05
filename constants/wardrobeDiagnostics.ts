@@ -1,6 +1,7 @@
 import { WardrobeItem, UserProfile, OccasionTag, ItemCategory } from '@/constants/types';
 import { WardrobeSlot } from '@/constants/wardrobeBlueprint';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { colourSwatch } from '@/shared/garmentVocabulary';
 
 const NEUTRAL_COLORS = new Set([
   'black', 'white', 'grey', 'beige', 'cream', 'navy', 'camel', 'brown', 'olive',
@@ -112,14 +113,6 @@ export interface WardrobeDiagnostics {
   blueprintTotal: number;
 }
 
-const COLOR_HEX: Record<string, string> = {
-  black: '#1a1a1a', white: '#f5f5f5', navy: '#1B2A4A', beige: '#D4C5A9',
-  grey: '#8B8B8B', brown: '#6B4226', red: '#C0392B', pink: '#E8A0BF',
-  blue: '#3498DB', green: '#27AE60', burgundy: '#7D2027', cream: '#FFFDD0',
-  olive: '#556B2F', camel: '#C19A6B', lavender: '#B57EDC', coral: '#FF7F50',
-  gold: '#D4AF37', silver: '#C0C0C0',
-};
-
 const SCENARIO_META: Record<OccasionTag, { label: string; icon: string }> = {
   casual:              { label: 'Casual',            icon: 'cafe-outline' },
   work:                { label: 'Work',              icon: 'briefcase-outline' },
@@ -203,7 +196,7 @@ export function computeDiagnostics(
       color,
       count,
       isNeutral: NEUTRAL_COLORS.has(color),
-      hex: COLOR_HEX[color] || '#9CA3AF',
+      hex: colourSwatch(color),
     }));
 
   const neutralCount = colorStats.filter(c => c.isNeutral).reduce((s, c) => s + c.count, 0);

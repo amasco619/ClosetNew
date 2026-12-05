@@ -9,6 +9,7 @@ import {
 } from "../shared/garmentVocabulary";
 import type { ItemCategory, OccasionTag, SeasonTag } from "../shared/garmentVocabulary";
 import { reportError } from "../shared/observability";
+import { inferWeight } from "../shared/garmentInference";
 import { flattenGarmentPngOnStudio } from "./garmentPng";
 import {
   CLASSIFIER_TOTAL_DEADLINE_MS,
@@ -243,12 +244,7 @@ export function inferSeasonTags(subType: string | null, fabric: string | null): 
 
 // ─── Weight inference from fabric ────────────────────────────────────────────
 
-export function inferWeight(fabric: string | null | undefined): "light" | "mid" | "heavy" | undefined {
-  if (!fabric) return undefined;
-  if (["wool", "cashmere", "leather", "velvet", "tweed", "suede"].includes(fabric)) return "heavy";
-  if (["silk", "satin", "linen", "lace", "chiffon"].includes(fabric)) return "light";
-  return "mid";
-}
+export { inferWeight };
 
 // ─── Description builder ──────────────────────────────────────────────────────
 

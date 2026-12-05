@@ -20,7 +20,7 @@ import Animated, {
 import { Ionicons } from '@expo/vector-icons';
 import { UI_TOKENS } from '@/constants/uiTokens';
 import Colors from '@/constants/colors';
-import { COLOR_FAMILY_SWATCHES } from '@/constants/colorFamilyOptions';
+import { colourSwatch } from '@/shared/garmentVocabulary';
 import { GarmentTile } from '@/components/GarmentTile';
 import { GarmentGlyph } from '@/components/GarmentGlyphs';
 import type { WardrobeItem } from '@/constants/types';
@@ -294,7 +294,7 @@ export function OutfitPicker({
           <View
             style={[
               styles.pickerColorTile,
-              { backgroundColor: COLOR_FAMILY_SWATCHES[item.colorFamily] ?? UI_TOKENS.color.sand },
+               { backgroundColor: colourSwatch(item.colorFamily) },
             ]}
           >
             <GarmentGlyph

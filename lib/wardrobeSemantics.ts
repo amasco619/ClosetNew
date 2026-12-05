@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { WardrobeItem } from '../constants/types';
 import { centroidHsl, hslToLab } from '../constants/colorPerceptual';
+import { inferWeight } from '../shared/garmentInference';
 import {
   FABRIC_OPTIONS, FABRIC_WEIGHTS, FITS, FORMALITY_RANGE, GARMENT_CATEGORIES,
   MAX_PRINT_COLOURS, MANUAL_ONLY_SUBTYPES, METAL_TONES, NECKLINES, OCCASION_TAGS,
@@ -48,6 +49,50 @@ export const recommendationSemanticsSchema = z.object({
 }).strict();
 
 export type RecommendationSemantics = z.infer<typeof recommendationSemanticsSchema>;
+
+export type WardrobeCorrectionErrorKind =
+  | 'validation'
+  | 'not-found-or-not-owner'
+  | 'offline-or-network'
+  | 'unknown';
+
+export class WardrobeCorrectionError extends Error {
+  constructor(
+    readonly kind: WardrobeCorrectionErrorKind,
+    readonly field?: string,
+    message = 'Wardrobe correction could not be saved',
+  ) {
+    super(message);
+    this.name = 'WardrobeCorrectionError';
+  }
+}
+
+export function toWardrobeCorrectionError(error: unknown): WardrobeCorrectionError {
+  if (error instanceof WardrobeCorrectionError) return error;
+  const detail = error as {
+    name?: string; message?: string; code?: string; status?: number;
+    issues?: Array<{ path?: PropertyKey[] }>;
+  } | null;
+  const message = detail?.message ?? '';
+  const code = detail?.code ?? '';
+  if (detail?.issues?.length) {
+    const field = detail.issues[0].path?.[0];
+    return new WardrobeCorrectionError('validation', field ? String(field) : undefined);
+  }
+  const invalidField = message.match(/^Invalid ([A-Za-z]+) value$/)?.[1];
+  if (invalidField) return new WardrobeCorrectionError('validation', invalidField);
+  if (/Choose a subtype/.test(message)) return new WardrobeCorrectionError('validation', 'subType');
+  if (code === 'ROW_NOT_UPDATED' || /wardrobe item not found|no owned wardrobe item/i.test(message)) {
+    return new WardrobeCorrectionError('not-found-or-not-owner');
+  }
+  if (
+    detail?.status === 0 ||
+    /^(ECONN|ETIMEDOUT|ENET|FETCH)/i.test(code) ||
+    detail?.name === 'TypeError' ||
+    /network request failed|failed to fetch|offline|connection timed out/i.test(message)
+  ) return new WardrobeCorrectionError('offline-or-network');
+  return new WardrobeCorrectionError('unknown');
+}
 
 export const EDITABLE_WARDROBE_FIELDS = [
   'category', 'subType', 'colorFamily', 'fabric', 'pattern', 'patternScale',
@@ -118,10 +163,11 @@ export function categoryChangeUpdates(
   return updates;
 }
 
-function validateChangedWardrobeFields(
-  item: WardrobeItem,
-  updates: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>>,
+export function validateWardrobeItemFields(
+  item: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>>,
+  fields: readonly string[] = Object.keys(item),
 ): void {
+  const selected = new Set(fields);
   const valuesByField: Record<string, readonly string[]> = {
     category: GARMENT_CATEGORIES,
     colorFamily: PICKER_COLOURS,
@@ -134,47 +180,62 @@ function validateChangedWardrobeFields(
     rise: RISES,
     warmthBand: WARMTH_BANDS,
     metalTone: METAL_TONES,
+    weight: FABRIC_WEIGHTS,
   };
   for (const [field, values] of Object.entries(valuesByField)) {
-    if (!Object.prototype.hasOwnProperty.call(updates, field)) continue;
-    const value = (updates as Record<string, unknown>)[field];
+    if (!selected.has(field) || !Object.prototype.hasOwnProperty.call(item, field)) continue;
+    const value = (item as Record<string, unknown>)[field];
     if (value !== undefined && (typeof value !== 'string' || !values.includes(value))) {
-      throw new Error(`Invalid ${field} value`);
+      throw new WardrobeCorrectionError('validation', field);
     }
   }
-  if (Object.prototype.hasOwnProperty.call(updates, 'subType') && updates.subType) {
-    const category = updates.category ?? item.category;
+  if (selected.has('subType') && !item.subType) {
+    throw new WardrobeCorrectionError('validation', 'subType');
+  }
+  if (selected.has('subType') && item.subType) {
+    const category = item.category;
+    if (!category || !(GARMENT_CATEGORIES as readonly string[]).includes(category)) {
+      throw new WardrobeCorrectionError('validation', 'category');
+    }
     const manualSubtypes = (MANUAL_ONLY_SUBTYPES as Partial<Record<string, readonly string[]>>)[category] ?? [];
     const accepted = [
       ...PICKER_SUBTYPES_BY_CATEGORY[category],
       ...manualSubtypes,
     ];
-    if (!accepted.includes(updates.subType as never)) throw new Error('Invalid subType value');
+    if (!accepted.includes(item.subType as never)) throw new WardrobeCorrectionError('validation', 'subType');
   }
   for (const [field, allowed] of [
     ['occasionTags', OCCASION_TAGS],
     ['seasonTags', SEASON_TAGS],
   ] as const) {
-    if (!Object.prototype.hasOwnProperty.call(updates, field)) continue;
-    const value = updates[field];
+    if (!selected.has(field) || !Object.prototype.hasOwnProperty.call(item, field)) continue;
+    const value = item[field];
     if (value && (!Array.isArray(value) || value.some(entry => !(allowed as readonly string[]).includes(entry)))) {
-      throw new Error(`Invalid ${field} value`);
+      throw new WardrobeCorrectionError('validation', field);
     }
   }
-  if (Object.prototype.hasOwnProperty.call(updates, 'printColors')) {
-    const colours = updates.printColors;
+  if (selected.has('printColors') && Object.prototype.hasOwnProperty.call(item, 'printColors')) {
+    const colours = item.printColors;
     if (
       colours &&
       (colours.length > MAX_PRINT_COLOURS ||
         new Set(colours).size !== colours.length ||
         colours.some(colour => !(PICKER_COLOURS as readonly string[]).includes(colour)))
-    ) throw new Error('Invalid printColors value');
+    ) throw new WardrobeCorrectionError('validation', 'printColors');
   }
   if (
-    Object.prototype.hasOwnProperty.call(updates, 'purchasePrice') &&
-    updates.purchasePrice !== undefined &&
-    (!Number.isFinite(updates.purchasePrice) || updates.purchasePrice <= 0)
-  ) throw new Error('Invalid purchasePrice value');
+    selected.has('purchasePrice') &&
+    Object.prototype.hasOwnProperty.call(item, 'purchasePrice') &&
+    item.purchasePrice !== undefined &&
+    (!Number.isFinite(item.purchasePrice) || item.purchasePrice <= 0)
+  ) throw new WardrobeCorrectionError('validation', 'purchasePrice');
+}
+
+function validateChangedWardrobeFields(
+  item: WardrobeItem,
+  updates: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>>,
+): void {
+  validateWardrobeItemFields({ ...item, ...updates }, Object.keys(updates));
 }
 
 function sameEditValue(left: unknown, right: unknown): boolean {
@@ -256,6 +317,17 @@ export function mergeWardrobeCorrection(
     const hsl = corrected.dominantHsl;
     corrected.dominantLab = hslToLab(hsl.h, hsl.s, hsl.l);
   }
+  const derivedInputsChanged = (['category', 'subType', 'fabric'] as const).some(field =>
+    Object.prototype.hasOwnProperty.call(updates, field) && !sameEditValue(item[field], updates[field]),
+  );
+  if (derivedInputsChanged) {
+    if (!corrected.confirmedFields?.includes('weight')) {
+      corrected.weight = inferWeight(corrected.fabric);
+    }
+    if (!corrected.confirmedFields?.includes('warmthBand')) {
+      corrected.warmthBand = undefined;
+    }
+  }
   serializeRecommendationSemantics(corrected);
   return corrected;
 }
@@ -266,12 +338,16 @@ export async function saveWardrobeCorrection(
   updates: Partial<Omit<WardrobeItem, 'id' | 'createdAt'>>,
   persist: (corrected: WardrobeItem) => Promise<void>,
 ): Promise<WardrobeItem> {
-  if (
-    updates.category !== undefined &&
-    updates.category !== item.category &&
-    !updates.subType
-  ) throw new Error('Choose a subtype for the new category');
-  const corrected = mergeWardrobeCorrection(item, updates);
-  await persist(corrected);
-  return corrected;
+  try {
+    if (
+      updates.category !== undefined &&
+      updates.category !== item.category &&
+      !updates.subType
+    ) throw new WardrobeCorrectionError('validation', 'subType', 'Choose a subtype for the new category');
+    const corrected = mergeWardrobeCorrection(item, updates);
+    await persist(corrected);
+    return corrected;
+  } catch (error) {
+    throw toWardrobeCorrectionError(error);
+  }
 }

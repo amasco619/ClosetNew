@@ -69,6 +69,7 @@ import {
   type AiProcessingPreference,
 } from '@/lib/aiProcessingPreference';
 import { bulkCardActivity } from '@/lib/aiProcessingPreferenceState';
+import { validateWardrobeItemFields } from '@/lib/wardrobeSemantics';
 import {
   classificationFailurePresentation,
   type ClassificationFailurePresentation,
@@ -996,7 +997,8 @@ export default function BulkReviewScreen() {
           deleteUploaded: deleteWardrobeImage,
           resolveUploadArg: (cleanBase64, shrunkBase64) =>
             resolveWardrobeUploadArg(cleanBase64, shrunkBase64),
-          addItems: (payloads) => addWardrobeItems(payloads.map(({ id: itemId, photoUri: finalUri, classification: c, storagePath }) => ({
+          addItems: async (payloads) => {
+            const wardrobeItemsToAdd = payloads.map(({ id: itemId, photoUri: finalUri, classification: c, storagePath }) => ({
               id: itemId,
               photoUri:        finalUri,
               storagePath,
@@ -1022,7 +1024,11 @@ export default function BulkReviewScreen() {
               dominantLab:     c.dominantLab,
               accentColor:     c.accentColor,
               modelConfidence: c.modelConfidence,
-            }))),
+            }));
+            // Future bulk-review validation changes belong in validateWardrobeItemFields.
+            wardrobeItemsToAdd.forEach(item => validateWardrobeItemFields(item));
+            await addWardrobeItems(wardrobeItemsToAdd);
+          },
           setItems: (updater) => setItems(prev => updater(prev) as BulkItem[]),
           setSaving,
           onItemHaptic: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
