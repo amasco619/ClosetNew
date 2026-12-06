@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SwipeToDismiss from '@/components/SwipeToDismiss';
 import { AppButton } from '@/components/AppButton';
+import { SelectableTagChip } from '@/components/SelectableTagChip';
 import { ColourPickerField, FabricPickerField, OptionPickerField } from '@/components/WardrobePickerFields';
 import { GarmentTile } from '@/components/GarmentTile';
 import { useApp } from '@/contexts/AppContext';
@@ -25,6 +26,8 @@ import {
   stageWardrobeCorrection, wardrobeEditUpdates, wardrobeFieldAppliesTo,
   WARDROBE_FIELD_LABELS,
 } from '@/lib/wardrobeSemantics';
+import { savedItemEditFeedback, SAVED_EDIT_FIELD_LABELS } from '@/lib/savedItemEditFeedback';
+import { savedEditPhotoHeight } from '@/shared/savedEditLayout';
 import Colors from '@/constants/colors';
 import { rs } from '@/lib/responsive';
 
@@ -60,6 +63,7 @@ function formatCPW(price: number, wears: number): string {
 export default function ItemDetailScreen() {
   const dialog = useDialog();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const navigation = useNavigation<any>();
   const sheetScrollTopRef = useRef(0);
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -77,7 +81,11 @@ export default function ItemDetailScreen() {
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [correctionError, setCorrectionError] = useState<string | null>(null);
+  const [correctionErrorKind, setCorrectionErrorKind] = useState<string | null>(null);
+  const [validationField, setValidationField] = useState<string | null>(null);
+  const [pendingCategory, setPendingCategory] = useState<ItemCategory | null>(null);
   const discardPromptRef = useRef(false);
+  const photoHeight = savedEditPhotoHeight(windowHeight);
 
   useEffect(() => {
     if (item || !id || lookupAttempted.current === id) return;
@@ -110,9 +118,12 @@ export default function ItemDetailScreen() {
     if (!item || !draft || saving) return;
     setDraftState({ id: item.id, value: stageWardrobeCorrection(draft, updates) });
     setCorrectionError(null);
+    setCorrectionErrorKind(null);
+    setValidationField(null);
   };
 
   useEffect(() => navigation.addListener('beforeRemove', (event: { preventDefault: () => void; data: { action: unknown } }) => {
+    if (correctionErrorKind === 'not-found-or-not-owner') return;
     if (!hasUnsavedChanges) return;
     event.preventDefault();
     if (discardPromptRef.current) return;
@@ -120,16 +131,16 @@ export default function ItemDetailScreen() {
     void dialog.confirm({
       title: 'Discard your changes?',
       message: 'Your unsaved changes will be lost.',
-      confirmLabel: 'Discard',
-      cancelLabel: 'Keep editing',
-    }).then(discard => {
+      confirmLabel: 'Keep editing',
+      cancelLabel: 'Discard',
+    }).then(keepEditing => {
       discardPromptRef.current = false;
-      if (!discard) return;
+      if (keepEditing) return;
       setDraftState(null);
       setPriceState(null);
       requestAnimationFrame(() => navigation.dispatch(event.data.action));
     });
-  }), [navigation, hasUnsavedChanges, dialog]);
+  }), [navigation, hasUnsavedChanges, dialog, correctionErrorKind]);
 
   if (!item || !draft) {
     return (
@@ -181,6 +192,8 @@ export default function ItemDetailScreen() {
   const wearCount = getItemWearCount(item.id);
   const cpw = item.purchasePrice ? formatCPW(item.purchasePrice, wearCount) : null;
   const saveDisabled = saving || !hasUnsavedChanges || !priceValid || categoryNeedsSubtype;
+  const notFoundError = correctionErrorKind === 'not-found-or-not-owner';
+  const isInvalidField = (field: string) => validationField === field;
 
   const handleDelete = async () => {
     const confirmed = await dialog.confirm({
@@ -203,20 +216,15 @@ export default function ItemDetailScreen() {
     router.back();
   };
 
-  const handleCategorySelect = async (category: string) => {
-    if (category === draft.category) return;
+  const handleCategorySelect = (category: string): boolean => {
+    if (category === draft.category) return true;
     const cleared = categoryChangeClearedFields(draft, category);
-    const labels = cleared.map(field => WARDROBE_FIELD_LABELS[field] ?? tokenLabel(field));
-    const message = labels.length
-      ? `Changing the category clears fields that no longer apply: ${labels.join(', ')}.`
-      : 'Changing the category clears fields that no longer apply.';
-    const confirmed = await dialog.confirm({
-      title: 'Change category?',
-      message,
-      confirmLabel: 'Change category',
-      cancelLabel: 'Keep editing',
-    });
-    if (confirmed) updateDraft(categoryChangeUpdates(draft, category as ItemCategory));
+    if (cleared.length) {
+      setPendingCategory(category as ItemCategory);
+      return false;
+    }
+    updateDraft(categoryChangeUpdates(draft, category as ItemCategory));
+    return true;
   };
 
   const handleSubtypeSelect = (subType: string) => {
@@ -255,14 +263,21 @@ export default function ItemDetailScreen() {
     if (priceChanged) updates.purchasePrice = parsedPrice;
     setSaving(true);
     setCorrectionError(null);
+    setCorrectionErrorKind(null);
+    setValidationField(null);
     try {
       await updateWardrobeItem(item.id, updates);
       setDraftState(null);
       setPriceState(null);
-      requestAnimationFrame(() => router.back());
       return true;
-    } catch {
-      setCorrectionError('Your changes weren’t saved. Please try again.');
+    } catch (error) {
+      const feedback = savedItemEditFeedback(error);
+      setCorrectionErrorKind(feedback.kind);
+      setValidationField(feedback.field ?? null);
+      setCorrectionError(feedback.message);
+      if (feedback.field === 'occasionTags' || feedback.field === 'seasonTags' || feedback.field === 'purchasePrice') {
+        setDetailsExpanded(true);
+      }
       return false;
     } finally {
       setSaving(false);
@@ -317,7 +332,7 @@ export default function ItemDetailScreen() {
             storagePath={item.storagePath}
             colorFamily={draft.colorFamily}
             variant="preview"
-            style={styles.image}
+            style={[styles.image, { height: photoHeight }]}
             accessibilityLabel={`${wardrobeValueLabel(draft.colorFamily)} ${draft.subType} garment`}
           />
           <Text style={styles.itemName}>{displayName}</Text>
@@ -329,27 +344,51 @@ export default function ItemDetailScreen() {
 
           <SectionLabel>THE BASICS</SectionLabel>
           <View style={styles.fieldGroup}>
-            <OptionPickerField
-              testID="saved-item-category"
-              label="Category"
-              value={draft.category}
-              options={CATEGORY_OPTIONS}
-              onSelect={value => { void handleCategorySelect(value); }}
-            />
-            <OptionPickerField
-              testID="saved-item-subtype"
-              label="Subtype"
-              value={draft.subType}
-              options={subtypeOptions}
-              onSelect={handleSubtypeSelect}
-            />
-            <ColourPickerField
-              testID="saved-item-colour"
-              label="Colour"
-              value={draft.colorFamily}
-              required
-              onSelect={colour => updateDraft({ colorFamily: colour })}
-            />
+            <View style={isInvalidField('category') && styles.invalidField}>
+              <OptionPickerField
+                testID="saved-item-category"
+                label="Category"
+                value={draft.category}
+                options={CATEGORY_OPTIONS}
+                onSelect={handleCategorySelect}
+                confirmation={pendingCategory ? {
+                  title: `Change to ${CATEGORY_OPTIONS.find(option => option.value === pendingCategory)?.label ?? tokenLabel(pendingCategory)}?`,
+                  message: 'Changing the category clears fields that no longer apply.',
+                  detail: (() => {
+                    const labels = categoryChangeClearedFields(draft, pendingCategory)
+                      .map(field => SAVED_EDIT_FIELD_LABELS[field] ?? WARDROBE_FIELD_LABELS[field] ?? tokenLabel(field));
+                    return labels.length === 1
+                      ? `${labels[0]} will be cleared.`
+                      : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]} will be cleared.`;
+                  })(),
+                  confirmLabel: `Change to ${CATEGORY_OPTIONS.find(option => option.value === pendingCategory)?.label ?? tokenLabel(pendingCategory)}`,
+                  keepLabel: `Keep ${CATEGORY_OPTIONS.find(option => option.value === draft.category)?.label ?? tokenLabel(draft.category)}`,
+                  onConfirm: () => {
+                    updateDraft(categoryChangeUpdates(draft, pendingCategory));
+                    setPendingCategory(null);
+                  },
+                  onKeep: () => setPendingCategory(null),
+                } : null}
+              />
+            </View>
+            <View style={isInvalidField('subType') && styles.invalidField}>
+              <OptionPickerField
+                testID="saved-item-subtype"
+                label="Subtype"
+                value={draft.subType}
+                options={subtypeOptions}
+                onSelect={handleSubtypeSelect}
+              />
+            </View>
+            <View style={isInvalidField('colorFamily') && styles.invalidField}>
+              <ColourPickerField
+                testID="saved-item-colour"
+                label="Colour"
+                value={draft.colorFamily}
+                required
+                onSelect={colour => updateDraft({ colorFamily: colour })}
+              />
+            </View>
           </View>
 
           {(wardrobeFieldAppliesTo('fabric', draft.category, draft.subType) ||
@@ -358,59 +397,67 @@ export default function ItemDetailScreen() {
               <SectionLabel>FABRIC AND PATTERN</SectionLabel>
               <View style={styles.fieldGroup}>
                 {wardrobeFieldAppliesTo('fabric', draft.category, draft.subType) && (
-                  <FabricPickerField
-                    testID="saved-item-fabric"
-                    value={draft.fabric}
-                    notSure={draft.confirmedFields?.includes('fabric') === true && !draft.fabric}
-                    optional
-                    onSelect={fabric => updateDraft({ fabric: fabric as WardrobeItem['fabric'] })}
-                    onNotSure={() => updateDraft({ fabric: undefined })}
-                  />
+                  <View style={isInvalidField('fabric') && styles.invalidField}>
+                    <FabricPickerField
+                      testID="saved-item-fabric"
+                      value={draft.fabric}
+                      notSure={draft.confirmedFields?.includes('fabric') === true && !draft.fabric}
+                      optional
+                      onSelect={fabric => updateDraft({ fabric: fabric as WardrobeItem['fabric'] })}
+                      onNotSure={() => updateDraft({ fabric: undefined })}
+                    />
+                  </View>
                 )}
                 {wardrobeFieldAppliesTo('pattern', draft.category, draft.subType) && (
-                  <OptionPickerField
-                    testID="saved-item-pattern"
-                    label="Pattern"
-                    value={draft.pattern}
-                    notSure={draft.confirmedFields?.includes('pattern') === true && !draft.pattern}
-                    options={PATTERNS.map(value => ({ value, label: tokenLabel(value) }))}
-                    optional
-                    onSelect={pattern => updateDraft({
-                      pattern: pattern as WardrobeItem['pattern'],
-                      ...(pattern === 'solid' ? { patternScale: undefined, printColors: undefined } : {}),
-                    })}
-                    onNotSure={() => updateDraft({
-                      pattern: undefined, patternScale: undefined, printColors: undefined,
-                    })}
-                  />
+                  <View style={isInvalidField('pattern') && styles.invalidField}>
+                    <OptionPickerField
+                      testID="saved-item-pattern"
+                      label="Pattern"
+                      value={draft.pattern}
+                      notSure={draft.confirmedFields?.includes('pattern') === true && !draft.pattern}
+                      options={PATTERNS.map(value => ({ value, label: tokenLabel(value) }))}
+                      optional
+                      onSelect={pattern => updateDraft({
+                        pattern: pattern as WardrobeItem['pattern'],
+                        ...(pattern === 'solid' ? { patternScale: undefined, printColors: undefined } : {}),
+                      })}
+                      onNotSure={() => updateDraft({
+                        pattern: undefined, patternScale: undefined, printColors: undefined,
+                      })}
+                    />
+                  </View>
                 )}
                 {draft.pattern && draft.pattern !== 'solid' &&
                   wardrobeFieldAppliesTo('patternScale', draft.category, draft.subType, draft.pattern) && (
                     <>
-                      <OptionPickerField
-                        testID="saved-item-pattern-scale"
-                        label="Scale"
-                        value={draft.patternScale}
-                        notSure={draft.confirmedFields?.includes('patternScale') === true && !draft.patternScale}
-                        options={PATTERN_SCALES.map(value => ({ value, label: tokenLabel(value) }))}
-                        optional
-                        onSelect={patternScale => updateDraft({ patternScale: patternScale as WardrobeItem['patternScale'] })}
-                        onNotSure={() => updateDraft({ patternScale: undefined })}
-                      />
-                      <ColourPickerField
-                        testID="saved-item-print-colours"
-                        label="Print colours"
-                        multiple
-                        optional
-                        values={draft.printColors ?? []}
-                        notSure={draft.confirmedFields?.includes('printColors') === true && draft.printColors?.length === 0}
-                        onSelect={() => {}}
-                        onToggle={togglePrintColour}
-                        onNotSure={() => updateDraft({
-                          printColors: [],
-                          confirmedFields: [...new Set([...(draft.confirmedFields ?? []), 'printColors'])],
-                        })}
-                      />
+                      <View style={isInvalidField('patternScale') && styles.invalidField}>
+                        <OptionPickerField
+                          testID="saved-item-pattern-scale"
+                          label="Scale"
+                          value={draft.patternScale}
+                          notSure={draft.confirmedFields?.includes('patternScale') === true && !draft.patternScale}
+                          options={PATTERN_SCALES.map(value => ({ value, label: tokenLabel(value) }))}
+                          optional
+                          onSelect={patternScale => updateDraft({ patternScale: patternScale as WardrobeItem['patternScale'] })}
+                          onNotSure={() => updateDraft({ patternScale: undefined })}
+                        />
+                      </View>
+                      <View style={isInvalidField('printColors') && styles.invalidField}>
+                        <ColourPickerField
+                          testID="saved-item-print-colours"
+                          label="Print colours"
+                          multiple
+                          optional
+                          values={draft.printColors ?? []}
+                          notSure={draft.confirmedFields?.includes('printColors') === true && draft.printColors?.length === 0}
+                          onSelect={() => {}}
+                          onToggle={togglePrintColour}
+                          onNotSure={() => updateDraft({
+                            printColors: [],
+                            confirmedFields: [...new Set([...(draft.confirmedFields ?? []), 'printColors'])],
+                          })}
+                        />
+                      </View>
                     </>
                   )}
               </View>
@@ -424,40 +471,46 @@ export default function ItemDetailScreen() {
               <SectionLabel>CUT</SectionLabel>
               <View style={styles.fieldGroup}>
                 {wardrobeFieldAppliesTo('fit', draft.category, draft.subType) && (
-                  <OptionPickerField
-                    testID="saved-item-fit"
-                    label="Fit"
-                    value={draft.fit}
-                    notSure={draft.confirmedFields?.includes('fit') === true && !draft.fit}
-                    options={FITS.map(value => ({ value, label: tokenLabel(value) }))}
-                    optional
-                    onSelect={fit => updateDraft({ fit: fit as WardrobeItem['fit'] })}
-                    onNotSure={() => updateDraft({ fit: undefined })}
-                  />
+                  <View style={isInvalidField('fit') && styles.invalidField}>
+                    <OptionPickerField
+                      testID="saved-item-fit"
+                      label="Fit"
+                      value={draft.fit}
+                      notSure={draft.confirmedFields?.includes('fit') === true && !draft.fit}
+                      options={FITS.map(value => ({ value, label: tokenLabel(value) }))}
+                      optional
+                      onSelect={fit => updateDraft({ fit: fit as WardrobeItem['fit'] })}
+                      onNotSure={() => updateDraft({ fit: undefined })}
+                    />
+                  </View>
                 )}
                 {wardrobeFieldAppliesTo('neckline', draft.category, draft.subType) && (
-                  <OptionPickerField
-                    testID="saved-item-neckline"
-                    label="Neckline"
-                    value={draft.neckline}
-                    notSure={draft.confirmedFields?.includes('neckline') === true && !draft.neckline}
-                    options={NECKLINES.map(value => ({ value, label: tokenLabel(value) }))}
-                    optional
-                    onSelect={neckline => updateDraft({ neckline: neckline as WardrobeItem['neckline'] })}
-                    onNotSure={() => updateDraft({ neckline: undefined })}
-                  />
+                  <View style={isInvalidField('neckline') && styles.invalidField}>
+                    <OptionPickerField
+                      testID="saved-item-neckline"
+                      label="Neckline"
+                      value={draft.neckline}
+                      notSure={draft.confirmedFields?.includes('neckline') === true && !draft.neckline}
+                      options={NECKLINES.map(value => ({ value, label: tokenLabel(value) }))}
+                      optional
+                      onSelect={neckline => updateDraft({ neckline: neckline as WardrobeItem['neckline'] })}
+                      onNotSure={() => updateDraft({ neckline: undefined })}
+                    />
+                  </View>
                 )}
                 {wardrobeFieldAppliesTo('sleeveLength', draft.category, draft.subType) && (
-                  <OptionPickerField
-                    testID="saved-item-sleeve-length"
-                    label="Sleeve length"
-                    value={draft.sleeveLength}
-                    notSure={draft.confirmedFields?.includes('sleeveLength') === true && !draft.sleeveLength}
-                    options={SLEEVE_LENGTHS.map(value => ({ value, label: tokenLabel(value) }))}
-                    optional
-                    onSelect={sleeveLength => updateDraft({ sleeveLength: sleeveLength as WardrobeItem['sleeveLength'] })}
-                    onNotSure={() => updateDraft({ sleeveLength: undefined })}
-                  />
+                  <View style={isInvalidField('sleeveLength') && styles.invalidField}>
+                    <OptionPickerField
+                      testID="saved-item-sleeve-length"
+                      label="Sleeve length"
+                      value={draft.sleeveLength}
+                      notSure={draft.confirmedFields?.includes('sleeveLength') === true && !draft.sleeveLength}
+                      options={SLEEVE_LENGTHS.map(value => ({ value, label: tokenLabel(value) }))}
+                      optional
+                      onSelect={sleeveLength => updateDraft({ sleeveLength: sleeveLength as WardrobeItem['sleeveLength'] })}
+                      onNotSure={() => updateDraft({ sleeveLength: undefined })}
+                    />
+                  </View>
                 )}
               </View>
             </>
@@ -482,63 +535,65 @@ export default function ItemDetailScreen() {
           {detailsExpanded && (
             <View style={styles.detailsPanel}>
               <SectionLabel>Occasions</SectionLabel>
-              <View style={styles.tagGrid}>
+              <View style={[styles.tagGrid, isInvalidField('occasionTags') && styles.invalidField]}>
                 {OCCASION_PICKER_OPTIONS.map(tag => {
                   const selected = draft.occasionTags.includes(tag);
                   return (
-                    <Pressable
+                    <SelectableTagChip
                       key={tag}
                       testID={`saved-item-occasion-${tag}`}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
+                      selected={selected}
                       onPress={() => toggleArrayValue('occasionTags', tag)}
-                      style={[styles.tagOption, selected && styles.tagOptionSelected]}
+                      style={styles.tagOption}
+                      textStyle={styles.tagOptionText}
                     >
-                      <Text style={[styles.tagOptionText, selected && styles.tagOptionTextSelected]}>
-                        {OCCASION_LABELS[tag] ?? tokenLabel(tag)}
-                      </Text>
-                    </Pressable>
+                      {OCCASION_LABELS[tag] ?? tokenLabel(tag)}
+                    </SelectableTagChip>
                   );
                 })}
               </View>
               <SectionLabel>Seasons</SectionLabel>
-              <View style={styles.tagGrid}>
+              <View style={[styles.tagGrid, isInvalidField('seasonTags') && styles.invalidField]}>
                 {SEASON_PICKER_OPTIONS.map(tag => {
                   const selected = draft.seasonTags.includes(tag);
                   return (
-                    <Pressable
+                    <SelectableTagChip
                       key={tag}
                       testID={`saved-item-season-${tag}`}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
+                      selected={selected}
                       onPress={() => toggleArrayValue('seasonTags', tag)}
-                      style={[styles.tagOption, selected && styles.tagOptionSelected]}
+                      style={styles.tagOption}
+                      textStyle={styles.tagOptionText}
                     >
-                      <Text style={[styles.tagOptionText, selected && styles.tagOptionTextSelected]}>
-                        {tokenLabel(tag)}
-                      </Text>
-                    </Pressable>
+                      {tokenLabel(tag)}
+                    </SelectableTagChip>
                   );
                 })}
               </View>
               <SectionLabel>Purchase price</SectionLabel>
-              <View style={styles.priceInputRow}>
-                <Text style={styles.currency}>£</Text>
-                <TextInput
-                  testID="saved-item-purchase-price"
-                  accessibilityLabel="Purchase price"
-                  value={priceInput}
-                  onChangeText={value => setPriceState({ id: item.id, value })}
-                  keyboardType="decimal-pad"
-                  placeholder="Not set"
-                  placeholderTextColor={Colors.textLight}
-                  style={styles.priceInput}
-                />
+              <View style={isInvalidField('purchasePrice') && styles.invalidField}>
+                <View style={styles.priceInputRow}>
+                  <Text style={styles.currency}>£</Text>
+                  <TextInput
+                    testID="saved-item-purchase-price"
+                    accessibilityLabel="Purchase price"
+                    value={priceInput}
+                    onChangeText={value => {
+                      setPriceState({ id: item.id, value });
+                      setCorrectionError(null);
+                      setCorrectionErrorKind(null);
+                      setValidationField(null);
+                    }}
+                    keyboardType="decimal-pad"
+                    placeholder="Not set"
+                    placeholderTextColor={Colors.textLight}
+                    style={styles.priceInput}
+                  />
+                </View>
               </View>
             </View>
           )}
 
-          {correctionError && <Text accessibilityRole="alert" style={styles.errorText}>{correctionError}</Text>}
           {!hasUnsavedChanges && <Text testID="saved-item-no-changes" style={styles.noChanges}>No changes yet</Text>}
           {item.purchasePrice ? (
             <View style={styles.costPerWear}>
@@ -553,23 +608,36 @@ export default function ItemDetailScreen() {
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'web' ? 34 : 0) }]}>
+          {correctionError && <Text accessibilityRole="alert" style={styles.errorText}>{correctionError}</Text>}
           {categoryNeedsSubtype && (
             <Text style={styles.errorText}>Choose a subtype before saving this category.</Text>
           )}
           {!priceValid && (
             <Text style={styles.errorText}>Enter a valid purchase price.</Text>
           )}
-          <AppButton
-            testID="saved-item-save"
-            label="Save changes"
-            loadingLabel="Saving changes…"
-            busy={saving}
-            disabled={saveDisabled}
-            onPress={handleSave}
-            variant="primary"
-            successHoldMs={0}
-            buttonStyle={styles.saveButton}
-          />
+          {notFoundError ? (
+            <AppButton
+              testID="saved-item-back-to-wardrobe"
+              label="Back to wardrobe"
+              onPress={() => router.replace('/(tabs)/wardrobe')}
+              variant="primary"
+              buttonStyle={styles.saveButton}
+            />
+          ) : (
+            <AppButton
+              testID="saved-item-save"
+              label="Save changes"
+              loadingLabel="Saving changes…"
+              successLabel="Saved"
+              busy={saving}
+              disabled={saveDisabled}
+              onPress={handleSave}
+              onDone={() => router.back()}
+              variant="primary"
+              successHoldMs={0}
+              buttonStyle={styles.saveButton}
+            />
+          )}
         </View>
       </View>
     </SwipeToDismiss>
@@ -594,8 +662,6 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20 },
   image: {
     width: '100%',
-    aspectRatio: 0.9,
-    maxHeight: 320,
     borderRadius: 16,
     backgroundColor: Colors.white,
     borderWidth: 1,
@@ -620,6 +686,7 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   fieldGroup: { gap: 8 },
+  invalidField: { borderWidth: 2, borderColor: Colors.secondary, borderRadius: 12 },
   moreDetails: {
     minHeight: 56,
     marginTop: 18,
@@ -649,9 +716,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     backgroundColor: Colors.white,
   },
-  tagOptionSelected: { borderColor: Colors.secondary, backgroundColor: Colors.secondary + '18' },
   tagOptionText: { fontFamily: 'Inter_500Medium', fontSize: rs(12), color: Colors.textSecondary },
-  tagOptionTextSelected: { color: Colors.primary, fontFamily: 'Inter_600SemiBold' },
   priceInputRow: {
     minHeight: 52,
     flexDirection: 'row',

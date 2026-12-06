@@ -317,6 +317,7 @@ export function OptionPickerField({
   testID,
   onSelect,
   onNotSure,
+  confirmation,
 }: {
   label: string;
   value?: string;
@@ -325,8 +326,17 @@ export function OptionPickerField({
   optional?: boolean;
   disabled?: boolean;
   testID: string;
-  onSelect: (value: string) => void;
+  onSelect: (value: string) => void | boolean;
   onNotSure?: () => void;
+  confirmation?: {
+    title: string;
+    message: string;
+    detail: string;
+    confirmLabel: string;
+    keepLabel: string;
+    onConfirm: () => void;
+    onKeep: () => void;
+  } | null;
 }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -353,7 +363,33 @@ export function OptionPickerField({
           contentContainerStyle={styles.panelContent}
           showsVerticalScrollIndicator={false}
         >
-          {optional && onNotSure && (
+          {confirmation && (
+            <View testID={`${testID}-confirmation`} style={styles.confirmationCard}>
+              <Text style={styles.confirmationTitle}>{confirmation.title}</Text>
+              <Text style={styles.confirmationMessage}>{confirmation.message}</Text>
+              <Text style={styles.confirmationDetail}>{confirmation.detail}</Text>
+              <Pressable
+                testID={`${testID}-confirm-change`}
+                accessibilityRole="button"
+                onPress={() => {
+                  confirmation.onConfirm();
+                  setVisible(false);
+                }}
+                style={styles.confirmationPrimary}
+              >
+                <Text style={styles.confirmationPrimaryText}>{confirmation.confirmLabel}</Text>
+              </Pressable>
+              <Pressable
+                testID={`${testID}-keep-current`}
+                accessibilityRole="button"
+                onPress={confirmation.onKeep}
+                style={styles.confirmationTextButton}
+              >
+                <Text style={styles.confirmationText}>{confirmation.keepLabel}</Text>
+              </Pressable>
+            </View>
+          )}
+          {!confirmation && optional && onNotSure && (
             <Pressable
               testID={`${testID}-panel-not-sure`}
               accessibilityRole="button"
@@ -369,7 +405,7 @@ export function OptionPickerField({
               {notSure && <Ionicons name="checkmark" size={18} color={Colors.white} />}
             </Pressable>
           )}
-          {options.map(option => {
+          {!confirmation && options.map(option => {
             const selected = value === option.value;
             return (
               <Pressable
@@ -380,8 +416,7 @@ export function OptionPickerField({
                 accessibilityState={{ selected }}
                 disabled={disabled}
                 onPress={() => {
-                  onSelect(option.value);
-                  setVisible(false);
+                  if (onSelect(option.value) !== false) setVisible(false);
                 }}
                 style={[styles.optionRow, selected && styles.optionRowSelected, disabled && styles.disabled]}
               >
@@ -675,6 +710,29 @@ const styles = StyleSheet.create({
   optionRowSelected: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   optionLabel: { fontFamily: 'Inter_500Medium', fontSize: rs(14), color: Colors.textPrimary },
   optionLabelSelected: { color: Colors.white },
+  confirmationCard: {
+    marginBottom: 10,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.white,
+    gap: 8,
+  },
+  confirmationTitle: { fontFamily: 'Inter_600SemiBold', fontSize: rs(16), color: Colors.primary },
+  confirmationMessage: { fontFamily: 'Inter_400Regular', fontSize: rs(13), lineHeight: 19, color: Colors.textSecondary },
+  confirmationDetail: { fontFamily: 'Inter_500Medium', fontSize: rs(13), lineHeight: 19, color: Colors.textPrimary },
+  confirmationPrimary: {
+    minHeight: 44,
+    marginTop: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: Colors.primary,
+  },
+  confirmationPrimaryText: { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.white },
+  confirmationTextButton: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  confirmationText: { fontFamily: 'Inter_500Medium', fontSize: rs(14), color: Colors.secondary },
   fabricResults: { flexShrink: 1 },
   fabricResultsContent: { paddingBottom: 8 },
   fabricGroup: { marginTop: 12 },

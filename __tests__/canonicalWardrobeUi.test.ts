@@ -107,6 +107,7 @@ const modules: Record<string, string> = {
       ActivityIndicator=host('ActivityIndicator'),ScrollView=host('ScrollView'),Modal=host('Modal');
     export const Dimensions={get:()=>({width:390,height:844,scale:1,fontScale:1})},
       PixelRatio={get:()=>1,getFontScale:()=>1,roundToNearestPixel:value=>value};
+    export const useWindowDimensions=()=>({width:390,height:844,scale:1,fontScale:1});
     export const Platform={OS:'web'},StyleSheet={create:s=>s},Alert={alert:()=>{}};
   `,
   'expo-router': `export const router={back:()=>{},push:()=>{}},useLocalSearchParams=()=>({id:'owned-item'}),useNavigation=()=>({addListener:()=>()=>{},dispatch:()=>{}});`,
@@ -188,7 +189,7 @@ async function main() {
   await React.act(async () => { button('Save changes').props.onPress(); await new Promise(setImmediate); });
   assert.equal(row.sub_type, 'buba');
   assert.equal(items[0].subType, 'buba');
-  assert.ok(hasText('Your changes weren’t saved. Please try again.'));
+  assert.ok(hasText("Your changes weren't saved. Please try again."));
   assert.ok(byTestID('saved-item-subtype'), 'failed correction keeps editor available for retry');
   failure = false;
   await React.act(async () => button('Save changes').props.onPress());

@@ -35,6 +35,7 @@ import { subTypes } from '@/contexts/AppContext';
 import type { ItemCategory, OccasionTag, SeasonTag } from '@/constants/types';
 import { ALL_PATTERNS as PATTERNS, ALL_PATTERN_SCALES as PATTERN_SCALES, ALL_FABRIC_WEIGHTS as FABRIC_WEIGHTS, ALL_FITS as FITS, ALL_NECKLINES as NECKLINES, ALL_SLEEVES as SLEEVES } from '@/constants/types';
 import { ColourPickerField, FabricPickerField } from '@/components/WardrobePickerFields';
+import { SelectableTagChip } from '@/components/SelectableTagChip';
 import type { BulkItemCore, ClassifyResult } from '@/lib/bulkClassifyCore';
 import { stepCarousel, canGoPrev, canGoNext } from '@/lib/carouselUtils';
 import { rs } from '../lib/responsive';
@@ -368,16 +369,16 @@ export default function BulkItemEditPanel({
           {OCCASIONS.map(tag => {
             const active = cl.occasionTags.includes(tag);
             return (
-              <Pressable
+              <SelectableTagChip
                 key={tag}
-                style={[styles.occasionChip, active && styles.occasionChipActive]}
+                selected={active}
                 onPress={() => toggleOccasion(tag)}
                 disabled={isReadOnly}
+                style={styles.occasionChip}
+                textStyle={styles.occasionText}
               >
-                <Text style={[styles.occasionText, active && styles.occasionTextActive]}>
-                  {OCCASION_LABELS[tag]}
-                </Text>
-              </Pressable>
+                {OCCASION_LABELS[tag]}
+              </SelectableTagChip>
             );
           })}
         </View>
@@ -389,16 +390,16 @@ export default function BulkItemEditPanel({
             {SEASONS.map(s => {
               const active = cl.seasonTags.includes(s);
               return (
-                <Pressable
+                <SelectableTagChip
                   key={s}
-                  style={[styles.chip, active && styles.chipActive]}
+                  selected={active}
                   onPress={() => toggleSeason(s)}
                   disabled={isReadOnly}
+                  style={styles.chip}
+                  textStyle={styles.chipText}
                 >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                    {s.replace(/-/g, ' ')}
-                  </Text>
-                </Pressable>
+                  {s.replace(/-/g, ' ')}
+                </SelectableTagChip>
               );
             })}
           </View>

@@ -16,6 +16,7 @@ import { centroidHsl, centroidLab } from '@/constants/colorPerceptual';
 import Colors from '@/constants/colors';
 import { wardrobeCategoryLabel, wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { AppButton } from '@/components/AppButton';
+import { SelectableTagChip } from '@/components/SelectableTagChip';
 import { UI_TOKENS } from '@/constants/uiTokens';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 import {
@@ -2166,30 +2167,34 @@ export default function AddItemScreen() {
                 <Text style={styles.sectionTitle}>Occasion</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
                   {OCCASIONS.map(o => (
-                    <Pressable
+                    <SelectableTagChip
                       key={o}
-                      style={[styles.chipSmall, occasions.includes(o) && styles.chipSmallActive]}
+                      selected={occasions.includes(o)}
                       onPress={() => toggleOccasion(o)}
+                      style={styles.chipSmall}
+                      textStyle={styles.chipSmallText}
+                      selectedStyle={styles.chipSmallActive}
+                      selectedTextStyle={styles.chipSmallTextActive}
                     >
-                      <Text style={[styles.chipSmallText, occasions.includes(o) && styles.chipSmallTextActive]}>
-                        {OCCASION_LABELS[o]}
-                      </Text>
-                    </Pressable>
+                      {OCCASION_LABELS[o]}
+                    </SelectableTagChip>
                   ))}
                 </View>
 
                 <Text style={styles.sectionTitle}>Season</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
                   {SEASONS.map(s => (
-                    <Pressable
+                    <SelectableTagChip
                       key={s}
-                      style={[styles.chipSmall, seasons.includes(s) && styles.chipSmallActive]}
+                      selected={seasons.includes(s)}
                       onPress={() => toggleSeason(s)}
+                      style={styles.chipSmall}
+                      textStyle={styles.chipSmallText}
+                      selectedStyle={styles.chipSmallActive}
+                      selectedTextStyle={styles.chipSmallTextActive}
                     >
-                      <Text style={[styles.chipSmallText, seasons.includes(s) && styles.chipSmallTextActive]}>
-                        {s.replace(/-/g, ' ')}
-                      </Text>
-                    </Pressable>
+                      {s.replace(/-/g, ' ')}
+                    </SelectableTagChip>
                   ))}
                 </View>
               </>
