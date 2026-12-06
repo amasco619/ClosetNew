@@ -294,7 +294,7 @@ export function OutfitPicker({
           <View
             style={[
               styles.pickerColorTile,
-               { backgroundColor: colourSwatch(item.colorFamily) },
+              { backgroundColor: colourSwatch(item.colorFamily) },
             ]}
           >
             <GarmentGlyph

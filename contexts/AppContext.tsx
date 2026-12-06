@@ -2357,7 +2357,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         startupGenerationRef.current !== startupGeneration) throw new Error('Account changed while saving');
     const item = wardrobeItemsRef.current.find(candidate => candidate.id === id);
     if (!item) throw new Error('Wardrobe item not found');
-    // Future saved-edit validation changes belong in the shared wardrobeSemantics validator.
+    // Future saved-edit validation changes belong in validateWardrobeItemFields (via saveWardrobeCorrection).
     const corrected = await saveWardrobeCorrection(item, updates, async merged => {
       if (userId !== null) {
         await updateWardrobeItemSemantics(userId, merged);

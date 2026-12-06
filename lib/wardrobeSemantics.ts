@@ -60,7 +60,7 @@ export class WardrobeCorrectionError extends Error {
   constructor(
     readonly kind: WardrobeCorrectionErrorKind,
     readonly field?: string,
-    message = 'Wardrobe correction could not be saved',
+    message = kind === 'validation' ? `Invalid ${field} value` : 'Wardrobe correction could not be saved',
   ) {
     super(message);
     this.name = 'WardrobeCorrectionError';
@@ -88,10 +88,9 @@ export function toWardrobeCorrectionError(error: unknown): WardrobeCorrectionErr
   if (
     detail?.status === 0 ||
     /^(ECONN|ETIMEDOUT|ENET|FETCH)/i.test(code) ||
-    detail?.name === 'TypeError' ||
-    /network request failed|failed to fetch|offline|connection timed out/i.test(message)
+    /network request failed|failed to fetch|fetch failed|offline|connection timed out/i.test(message)
   ) return new WardrobeCorrectionError('offline-or-network');
-  return new WardrobeCorrectionError('unknown');
+  return new WardrobeCorrectionError('unknown', undefined, message || undefined);
 }
 
 export const EDITABLE_WARDROBE_FIELDS = [
@@ -189,9 +188,6 @@ export function validateWardrobeItemFields(
       throw new WardrobeCorrectionError('validation', field);
     }
   }
-  if (selected.has('subType') && !item.subType) {
-    throw new WardrobeCorrectionError('validation', 'subType');
-  }
   if (selected.has('subType') && item.subType) {
     const category = item.category;
     if (!category || !(GARMENT_CATEGORIES as readonly string[]).includes(category)) {
@@ -218,7 +214,8 @@ export function validateWardrobeItemFields(
     const colours = item.printColors;
     if (
       colours &&
-      (colours.length > MAX_PRINT_COLOURS ||
+      (!Array.isArray(colours) ||
+        colours.length > MAX_PRINT_COLOURS ||
         new Set(colours).size !== colours.length ||
         colours.some(colour => !(PICKER_COLOURS as readonly string[]).includes(colour)))
     ) throw new WardrobeCorrectionError('validation', 'printColors');
@@ -317,17 +314,6 @@ export function mergeWardrobeCorrection(
     const hsl = corrected.dominantHsl;
     corrected.dominantLab = hslToLab(hsl.h, hsl.s, hsl.l);
   }
-  const derivedInputsChanged = (['category', 'subType', 'fabric'] as const).some(field =>
-    Object.prototype.hasOwnProperty.call(updates, field) && !sameEditValue(item[field], updates[field]),
-  );
-  if (derivedInputsChanged) {
-    if (!corrected.confirmedFields?.includes('weight')) {
-      corrected.weight = inferWeight(corrected.fabric);
-    }
-    if (!corrected.confirmedFields?.includes('warmthBand')) {
-      corrected.warmthBand = undefined;
-    }
-  }
   serializeRecommendationSemantics(corrected);
   return corrected;
 }
@@ -345,6 +331,21 @@ export async function saveWardrobeCorrection(
       !updates.subType
     ) throw new WardrobeCorrectionError('validation', 'subType', 'Choose a subtype for the new category');
     const corrected = mergeWardrobeCorrection(item, updates);
+    // Refresh derived facts only at the save barrier, not while staging/mirroring
+    // canonical corrections. Explicit confirmations always take precedence.
+    const derivedInputIncluded = (['category', 'subType', 'fabric'] as const).some(field =>
+      Object.prototype.hasOwnProperty.call(updates, field),
+    );
+    if (derivedInputIncluded && !corrected.confirmedFields?.includes('weight')) {
+      corrected.weight = inferWeight(corrected.fabric);
+    }
+    const derivedInputChanged = (['category', 'subType', 'fabric'] as const).some(field =>
+      Object.prototype.hasOwnProperty.call(updates, field) && !sameEditValue(item[field], updates[field]),
+    );
+    if (derivedInputChanged && !corrected.confirmedFields?.includes('warmthBand')) {
+      corrected.warmthBand = undefined;
+    }
+    serializeRecommendationSemantics(corrected);
     await persist(corrected);
     return corrected;
   } catch (error) {

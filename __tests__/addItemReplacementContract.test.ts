@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { transform } from 'esbuild';
-import { serializeRecommendationSemantics } from '../lib/wardrobeSemantics';
+import { serializeRecommendationSemantics, validateWardrobeItemFields } from '../lib/wardrobeSemantics';
 import { selectedSingleAsset } from '../lib/imagePickerSelection';
 import { StorageStageError } from '../lib/storageUploadBounds';
 import {
@@ -119,7 +119,7 @@ async function main() {
   let backs = 0;
   const saveEnv = {
     ...initial, replaceItemId: original.id, replacementItem: original,
-    preserveStoredHiddenFields,
+    preserveStoredHiddenFields, validateWardrobeItemFields,
     rise: initial.rise, modelConfidence: initial.modelConfidence,
     photoUri: changes.photoUri, photoBgRemoved: false, photoWidth: 100, photoHeight: 100,
     printColors: undefined,
