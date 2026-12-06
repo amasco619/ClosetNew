@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { mock } from 'node:test';
 import React from 'react';
 import { build, type Plugin } from 'esbuild';
 import { virtualMockModule } from './helpers/virtualMockModule';
@@ -710,10 +711,15 @@ async function testFirstPieceRouting(Onboarding: React.ComponentType) {
     undertone: 'cool', styleGoalPrimary: 'romantic', onboardingProgressStep: 8,
   });
   const failedCeremony = await mount(Onboarding);
-  await React.act(async () => continueButton(failedCeremony).props.onPress());
-  assert.deepEqual(mocks.routes, ['/(tabs)'], 'a ceremony error does not block Home navigation');
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.deepEqual(mocks.routes, ['/(tabs)', '/add-item'], 'the fallback still pushes the first-item screen');
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await React.act(async () => continueButton(failedCeremony).props.onPress());
+    assert.deepEqual(mocks.routes, ['/(tabs)'], 'a ceremony error does not block Home navigation');
+    await React.act(async () => { mock.timers.tick(0); });
+    assert.deepEqual(mocks.routes, ['/(tabs)', '/add-item'], 'the fallback still pushes the first-item screen');
+  } finally {
+    mock.timers.reset();
+  }
   await unmount(failedCeremony);
 }
 
