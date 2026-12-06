@@ -24,7 +24,7 @@ import { colourSwatch } from '@/shared/garmentVocabulary';
 import { GarmentTile } from '@/components/GarmentTile';
 import { GarmentGlyph } from '@/components/GarmentGlyphs';
 import type { WardrobeItem } from '@/constants/types';
-import { wardrobeItemDisplayName } from '@/constants/wardrobeLabels';
+import { wardrobeItemNameInSentence, wardrobeItemNameLabel } from '@/lib/displayLabels';
 import { isTransparentGarmentImage } from '@/lib/garmentImage';
 
 export type OutfitBoardSlotKey =
@@ -61,7 +61,7 @@ interface OutfitBoardProps {
 }
 
 function itemName(item: WardrobeItem) {
-  return wardrobeItemDisplayName(item.colorFamily, item.subType);
+  return wardrobeItemNameLabel(item.colorFamily, item.subType);
 }
 
 export function OutfitBoard({
@@ -91,7 +91,9 @@ export function OutfitBoard({
   const selectedItems = OUTFIT_BOARD_SLOTS
     .map(slot => itemFor(slot.key))
     .filter((item): item is WardrobeItem => Boolean(item));
-  const summary = selectedItems.map(itemName).join(', ') || 'none yet';
+  const summary = selectedItems.map(item =>
+    wardrobeItemNameInSentence(item.colorFamily, item.subType),
+  ).join(', ') || 'none yet';
 
   const renderSlot = (slot: (typeof OUTFIT_BOARD_SLOTS)[number], compact = false) => {
     const selected = itemFor(slot.key);

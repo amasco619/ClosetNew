@@ -1,6 +1,7 @@
 import { WardrobeItem, UserProfile, OccasionTag, ItemCategory } from '@/constants/types';
 import { WardrobeSlot } from '@/constants/wardrobeBlueprint';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { wardrobeItemNameLabel } from '@/lib/displayLabels';
 import { colourSwatch } from '@/shared/garmentVocabulary';
 
 const NEUTRAL_COLORS = new Set([
@@ -249,7 +250,7 @@ export function computeDiagnostics(
     return {
       item,
       scenarioCount,
-      label: `${wardrobeValueLabel(item.colorFamily)} ${item.subType.replace(/-/g, ' ')}`,
+      label: wardrobeItemNameLabel(item.colorFamily, item.subType),
     };
   });
 

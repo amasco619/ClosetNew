@@ -13,7 +13,7 @@ import { useMemo, useEffect, useRef, useState } from 'react';
 import { computeDiagnostics, CategoryStat, ScenarioCoverage, VersatileItem, GapItem } from '@/constants/wardrobeDiagnostics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { rs } from '../lib/responsive';
-import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { colourLabel, sentenceCaseFirst } from '@/lib/displayLabels';
 
 const GRADE_COLORS: Record<string, string> = {
   A: '#6AAF7B',
@@ -96,7 +96,7 @@ function ColorSwatch({ item }: { item: { color: string; count: number; isNeutral
   return (
     <View style={styles.swatchWrap}>
       <View style={[styles.swatch, { backgroundColor: item.hex }]} />
-      <Text style={styles.swatchLabel} numberOfLines={1}>{wardrobeValueLabel(item.color)}</Text>
+      <Text style={styles.swatchLabel} numberOfLines={1}>{colourLabel(item.color)}</Text>
       <Text style={styles.swatchCount}>{item.count}</Text>
     </View>
   );
@@ -125,7 +125,7 @@ function VersatileRow({ v, index }: { v: VersatileItem; index: number }) {
     <View style={styles.versatileRow}>
       <Text style={styles.medal}>{medals[index] || '·'}</Text>
       <Ionicons name={CATEGORY_ICONS[v.category] as any || 'ellipse-outline'} size={14} color={Colors.textSecondary} />
-      <Text style={styles.versatileLabel} numberOfLines={1}>{v.label}</Text>
+      <Text style={styles.versatileLabel} numberOfLines={1}>{sentenceCaseFirst(v.label)}</Text>
       <Text style={styles.versatileScenarios}>{v.scenarioCount} occasions</Text>
     </View>
   );
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   swatchGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
   swatchWrap: { alignItems: 'center', width: 46 },
   swatch: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: Colors.border, marginBottom: 4 },
-  swatchLabel: { fontFamily: 'Inter_400Regular', fontSize: rs(10), color: Colors.textSecondary, textAlign: 'center', textTransform: 'capitalize', width: 46 },
+  swatchLabel: { fontFamily: 'Inter_400Regular', fontSize: rs(10), color: Colors.textSecondary, textAlign: 'center', width: 46 },
   swatchCount: { fontFamily: 'Inter_600SemiBold', fontSize: rs(11), color: Colors.primary },
 
   paletteRatioRow: { marginBottom: 8 },
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
   versatileSubtitle: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary, marginBottom: 12, lineHeight: 17 },
   versatileRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: Colors.border + '80' },
   medal: { fontSize: rs(16), width: 22 },
-  versatileLabel: { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.primary, flex: 1, textTransform: 'capitalize' },
+  versatileLabel: { fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.primary, flex: 1 },
   versatileScenarios: { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary },
 
   blueprintRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },

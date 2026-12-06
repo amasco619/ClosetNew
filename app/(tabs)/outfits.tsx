@@ -25,7 +25,8 @@ import { useToast } from '@/contexts/LuxuryFeedbackContext';
 import TravelPlanner from '../../components/TravelPlanner';
 import { CONCIERGE_OCCASIONS, conciergeReadiness, parseConciergeIntent, type ConciergeIntent } from '../../lib/concierge';
 import { defaultTempUnit, formatTemp, formatTempValue } from '@/constants/weather';
-import { wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { wardrobeItemNameInSentence } from '@/lib/displayLabels';
 import { usesConfirmedCoordinatedSet } from '../../lib/stylingRelationships';
 import { filterLastAddedSuggestions } from '../../lib/lastAddedSuggestions';
 import { createGarmentGroup, getGarmentGroups } from '@/lib/database';
@@ -1240,7 +1241,7 @@ export default function OutfitsScreen() {
           <View testID="built-around-chip" style={styles.builtAroundChip}>
             <Text style={styles.builtAroundLabel}>Built around ·</Text>
             <Text style={styles.builtAroundName} numberOfLines={1}>
-              {wardrobeItemDisplayName(builtAroundItem.colorFamily, builtAroundItem.subType)}
+              {wardrobeItemNameInSentence(builtAroundItem.colorFamily, builtAroundItem.subType)}
             </Text>
             <Pressable
               testID="built-around-close"
@@ -1284,7 +1285,7 @@ export default function OutfitsScreen() {
                   const label = group.members
                     .map(member => activeWardrobeItems.find(item => item.id === member.garmentId))
                     .filter((item): item is WardrobeItem => !!item)
-                    .map(item => wardrobeItemDisplayName(item.colorFamily, item.subType))
+                    .map(item => wardrobeItemNameInSentence(item.colorFamily, item.subType))
                     .join(' + ');
                   return (
                     <Pressable

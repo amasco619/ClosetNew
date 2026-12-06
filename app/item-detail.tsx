@@ -19,7 +19,7 @@ import {
   PICKER_SUBTYPES_BY_CATEGORY, SEASON_PICKER_OPTIONS,
   SLEEVE_LENGTHS,
 } from '@/shared/garmentVocabulary';
-import { wardrobeCategoryLabel, wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { wardrobeCategoryLabel, wardrobeValueLabel } from '@/constants/wardrobeLabels';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 import {
   changedWardrobeEditFields, categoryChangeClearedFields, categoryChangeUpdates,
@@ -28,6 +28,7 @@ import {
 } from '@/lib/wardrobeSemantics';
 import { savedItemEditFeedback, SAVED_EDIT_FIELD_LABELS } from '@/lib/savedItemEditFeedback';
 import { savedEditPhotoHeight } from '@/shared/savedEditLayout';
+import { wardrobeItemAccessibilityLabel, wardrobeItemNameLabel } from '@/lib/displayLabels';
 import Colors from '@/constants/colors';
 import { rs } from '@/lib/responsive';
 
@@ -289,7 +290,7 @@ export default function ItemDetailScreen() {
     PICKER_SUBTYPES_BY_CATEGORY[draft.category],
   ).map(value => ({ value, label: tokenLabel(value) }));
   const typeLabel = wardrobeCategoryLabel(draft.category, draft.subType);
-  const displayName = wardrobeItemDisplayName(draft.colorFamily, draft.subType);
+  const displayName = wardrobeItemNameLabel(draft.colorFamily, draft.subType);
 
   return (
     <SwipeToDismiss scrollTopRef={sheetScrollTopRef} onDismiss={() => router.back()}>
@@ -333,7 +334,7 @@ export default function ItemDetailScreen() {
             colorFamily={draft.colorFamily}
             variant="preview"
             style={[styles.image, { height: photoHeight }]}
-            accessibilityLabel={`${wardrobeValueLabel(draft.colorFamily)} ${draft.subType} garment`}
+            accessibilityLabel={wardrobeItemAccessibilityLabel(draft.colorFamily, draft.subType)}
           />
           <Text style={styles.itemName}>{displayName}</Text>
           {draft.description ? <Text style={styles.description}>{draft.description}</Text> : null}
@@ -672,7 +673,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_700Bold',
     fontSize: rs(25),
     color: Colors.primary,
-    textTransform: 'capitalize',
   },
   description: { marginTop: 5, fontFamily: 'Inter_400Regular', fontSize: rs(14), color: Colors.textSecondary, lineHeight: 20 },
   categoryMeta: { marginTop: 6, marginBottom: 14, fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary },

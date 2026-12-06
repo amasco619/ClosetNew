@@ -591,17 +591,17 @@ async function main() {
     .some(node => node.children.join('') === 'No matching pieces.'));
   await React.act(async () => { (pickerSearch()?.props.onChangeText as (value: string) => void)(''); });
   assert.ok(screen.root.findAllByType('GarmentTile').some(node =>
-    node.props.accessibilityLabel === 'navy blouse cut-out' && node.props.isCutout === true),
+    node.props.accessibilityLabel === 'Navy blouse cut-out' && node.props.isCutout === true),
   'a stored transparent thumbnail is shown in the picker');
   await press('check-my-look-item-test-top');
   assert.equal(screen.root.findAllByType('AnimatedView')
     .some(node => node.props.testID === 'check-my-look-picker'), false,
   'selecting a new piece closes the picker');
-  assert.match(textContent(), /navy blouse/,
+  assert.match(textContent(), /Navy blouse/,
     'the selected piece remains visible in the board summary');
   await press('check-my-look-slot-top');
   await press('check-my-look-item-test-top');
-  assert.match(textContent(), /navy blouse/,
+  assert.match(textContent(), /Navy blouse/,
     'tapping the selected piece again closes the picker without deselecting it');
   await press('check-my-look-slot-top');
   await press('check-my-look-picker-clear');
@@ -628,7 +628,7 @@ async function main() {
     .find(node => String(node.props.accessibilityLabel ?? '').startsWith('Selected pieces:'))?.props.accessibilityLabel;
   assert.match(String(boardSummary()), /black trousers/,
     'removing a top keeps the other selected piece');
-  assert.doesNotMatch(String(boardSummary()), /navy blouse/,
+  assert.doesNotMatch(String(boardSummary()), /Navy blouse/,
     'removing a top clears it from the board summary');
   await press('check-my-look-slot-top');
   await press('check-my-look-item-test-top');
@@ -1356,7 +1356,7 @@ async function main() {
   const board = () => screen.root.findAllByType('View').find(node =>
     node.props.testID === 'check-my-look-outfit-board');
   assert.ok(board(), 'the verdict view uses the read-only OutfitBoard');
-  assert.ok(textContent().includes('cream blouse') && textContent().includes('navy midi-skirt'));
+  assert.ok(textContent().includes('Cream blouse') && textContent().includes('Navy midi-skirt'));
   await press('check-my-look-edit-header');
   assert.equal(verdictView(), undefined, 'the header Edit action restores the mounted form');
   const restoredForm = screen.root.findAllByType('View')
@@ -1706,8 +1706,8 @@ async function main() {
   });
   await previewPress('check-my-look-preview-result-almost');
   assert.ok(previewView('check-my-look-swap-card'));
-  assert.match(previewTexts(), /rose silk blouse/);
-  assert.match(previewTexts(), /navy cotton blouse/);
+  assert.match(previewTexts(), /Rose silk blouse/);
+  assert.match(previewTexts(), /Navy cotton blouse/);
   assert.equal(previewScreen.root.findAllByType('GarmentTile')
     .filter(node => ['rose', 'navy'].includes(String(node.props.colorFamily))).length, 2,
   'the swap card uses real wardrobe items when a suitable pair exists');

@@ -17,6 +17,7 @@ import { WardrobeGapCard } from '@/components/WardrobeGapCard';
 import { diagnoseWeatherGap } from '@/lib/wardrobeGapDiagnosis';
 import { GarmentTile } from '@/components/GarmentTile';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { wardrobeItemAccessibilityLabel } from '@/lib/displayLabels';
 import { HomeGreeting } from '@/components/HomeGreeting';
 import { HomeStats } from '@/components/HomeStats';
 import { Skeleton, useDelayedSkeleton } from '@/components/Skeleton';
@@ -478,7 +479,7 @@ export default function HomeScreen() {
                         colorFamily={item.colorFamily}
                         variant="card"
                         style={styles.pickPhoto}
-                        accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} garment in today's look`}
+                        accessibilityLabel={wardrobeItemAccessibilityLabel(item.colorFamily, item.subType, "garment in today's look")}
                       />
                     ) : (
                       <View style={[styles.pickPhoto, styles.pickPhotoFallback]}>

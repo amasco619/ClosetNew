@@ -5,7 +5,8 @@ import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import Colors from '@/constants/colors';
-import { wardrobeCategoryLabel, wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { wardrobeCategoryLabel } from '@/constants/wardrobeLabels';
+import { colourLabel, colourLabelInSentence } from '@/lib/displayLabels';
 import { colorFamilies, useApp } from '@/contexts/AppContext';
 import { AiProcessingConsent } from '@/components/AiProcessingConsent';
 import { authenticatedApiRequest } from '@/lib/query-client';
@@ -265,7 +266,7 @@ export default function MultiItemReview() {
                     <View style={styles.details}>
                       <Text style={styles.name}>{piece.classification.description}</Text>
                       <Text style={styles.help}>{wardrobeCategoryLabel(piece.classification.category, piece.classification.subType)} · {piece.classification.subType === 'stole' ? 'Stole' : piece.classification.subType}</Text>
-                      <Text style={styles.help}>{colour ? `Suggested colour: ${wardrobeValueLabel(colour)}` : 'Colour to review'}</Text>
+                      <Text style={styles.help}>{colour ? `Suggested colour: ${colourLabelInSentence(colour)}` : 'Colour to review'}</Text>
                       {piece.uploadError && <Text style={styles.help}>Upload failed: {piece.uploadError}</Text>}
                     </View>
                     <Text style={styles.name}>{isSelected ? '✓' : '○'}</Text>
@@ -298,7 +299,7 @@ export default function MultiItemReview() {
                               }}
                               style={[styles.colourChip, colour === option && styles.colourChipSelected]}
                             >
-                              <Text style={styles.colourChipText}>{wardrobeValueLabel(option)}</Text>
+                              <Text style={styles.colourChipText}>{colourLabel(option)}</Text>
                             </Pressable>
                           ))}
                         </View>

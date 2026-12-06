@@ -24,7 +24,7 @@ import { isFabricOption } from '@/constants/fabricOptions';
 import BulkItemEditPanel from '@/components/BulkItemEditPanel';
 import Colors from '@/constants/colors';
 import { UI_TOKENS } from '@/constants/uiTokens';
-import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { colourLabel, wardrobeItemAccessibilityLabel } from '@/lib/displayLabels';
 import { authenticatedApiRequest } from '@/lib/query-client';
 import { removeBackground } from '@/lib/photoroom';
 import { classificationImagePayload } from '@/lib/classifyPath';
@@ -221,7 +221,7 @@ function BulkCard({
               isCutout={!photoErrored && Boolean(item.cutoutUri)}
               variant="card"
               style={styles.photo}
-              accessibilityLabel={`${item.classification?.colorFamily ? wardrobeValueLabel(item.classification.colorFamily) : ''} ${item.classification?.subType ?? 'garment'} photo`}
+              accessibilityLabel={wardrobeItemAccessibilityLabel(item.classification?.colorFamily, item.classification?.subType ?? 'garment', 'photo')}
               recyclingKey={item.uri}
               onError={() => {
                 if (!photoErrored) setPhotoErrorUri(previewUri);
@@ -234,7 +234,7 @@ function BulkCard({
             isCutout={!photoErrored && Boolean(item.cutoutUri)}
             variant="card"
             style={styles.photo}
-            accessibilityLabel={`${item.classification?.colorFamily ? wardrobeValueLabel(item.classification.colorFamily) : ''} ${item.classification?.subType ?? 'garment'} photo`}
+              accessibilityLabel={wardrobeItemAccessibilityLabel(item.classification?.colorFamily, item.classification?.subType ?? 'garment', 'photo')}
             recyclingKey={item.uri}
             onError={() => {
               if (!photoErrored) setPhotoErrorUri(previewUri);
@@ -291,7 +291,7 @@ function BulkCard({
               {item.classification.colorFamily ? (
                 <View style={styles.tagGold}>
                   <Text style={styles.tagGoldText} numberOfLines={1}>
-                    {wardrobeValueLabel(item.classification.colorFamily)}
+                    {colourLabel(item.classification.colorFamily)}
                   </Text>
                 </View>
               ) : (
@@ -1550,7 +1550,7 @@ const styles = StyleSheet.create({
   },
   tagGoldText: {
     fontFamily: 'Inter_500Medium', fontSize: rs(10),
-    color: Colors.secondary, textTransform: 'capitalize',
+    color: Colors.secondary,
   },
   subTypeText: {
     fontFamily: 'Inter_600SemiBold', fontSize: rs(12),

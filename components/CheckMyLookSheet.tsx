@@ -40,7 +40,7 @@ import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controlle
 import type {
   Constraints, GarmentGroup, OccasionTag, WardrobeItem,
 } from '@/constants/types';
-import { wardrobeItemDisplayName } from '@/constants/wardrobeLabels';
+import { wardrobeItemNameInSentence, wardrobeItemNameLabel } from '@/lib/displayLabels';
 import { isHeadwearSubtype } from '@/lib/lookCardPresentation';
 import { lookHeadingFontFamily } from '@/lib/lookHeadingTypography';
 import { CHECK_MY_LOOK_GATE_COPY } from '@/lib/checkMyLookGate';
@@ -359,7 +359,7 @@ function createCheckLookPreviewTools() {
 const CHECK_LOOK_PREVIEW_TOOLS = createCheckLookPreviewTools();
 
 function itemName(item: WardrobeItem): string {
-  return wardrobeItemDisplayName(item.colorFamily, item.subType);
+  return wardrobeItemNameLabel(item.colorFamily, item.subType);
 }
 
 function isHeadwear(item: WardrobeItem): boolean {
@@ -1130,10 +1130,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
               style={styles.factQuestionLabel}
             >
               {question.fact === 'hemPosition'
-                ? `Where does the hem fall on ${itemName(question.item)}?`
+                ? `Where does the hem fall on ${wardrobeItemNameInSentence(question.item.colorFamily, question.item.subType)}?`
                 : question.fact === 'backAndStraps'
-                  ? `Is the back or strap exposed on ${itemName(question.item)}?`
-                  : `Is ${itemName(question.item)} lined?`}
+                  ? `Is the back or strap exposed on ${wardrobeItemNameInSentence(question.item.colorFamily, question.item.subType)}?`
+                  : `Is ${wardrobeItemNameInSentence(question.item.colorFamily, question.item.subType)} lined?`}
             </Text>
             <View
               testID={`check-my-look-fact-question-options-${question.item.id}-${question.fact}`}

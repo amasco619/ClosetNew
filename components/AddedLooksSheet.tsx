@@ -9,6 +9,7 @@ import { useApp, type AddedLooksPrompt as AddedLooksPromptState } from '@/contex
 import { filterLastAddedSuggestions } from '@/lib/lastAddedSuggestions';
 import { addedLooksPromptCopy } from '@/lib/addedLooksPromptCopy';
 import { AppButton } from '@/components/AppButton';
+import { sentenceCaseFirst } from '@/lib/displayLabels';
 
 interface AddedLooksSheetProps {
   prompt: AddedLooksPromptState | null;
@@ -28,7 +29,10 @@ export function AddedLooksSheet({
   const insets = useSafeAreaInsets();
   if (!prompt) return null;
   const single = prompt.count === 1;
-  const copy = addedLooksPromptCopy(prompt);
+  const displayItemName = prompt.itemName
+    ? sentenceCaseFirst(prompt.itemName)
+    : undefined;
+  const copy = addedLooksPromptCopy({ ...prompt, itemName: displayItemName });
 
   return (
     <Modal
@@ -60,7 +64,7 @@ export function AddedLooksSheet({
                 source={{ uri: prompt.photoUri }}
                 style={styles.thumbnail}
                 resizeMode="cover"
-                accessibilityLabel={single ? `${prompt.itemName ?? 'Added piece'} photo` : 'Saved wardrobe pieces'}
+                accessibilityLabel={single ? `${displayItemName ?? 'Added piece'} photo` : 'Saved wardrobe pieces'}
               />
             ) : (
               <View style={styles.thumbnailFallback}>

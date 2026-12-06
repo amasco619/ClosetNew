@@ -15,6 +15,7 @@ import { isFabricOption } from '@/constants/fabricOptions';
 import { centroidHsl, centroidLab } from '@/constants/colorPerceptual';
 import Colors from '@/constants/colors';
 import { wardrobeCategoryLabel, wardrobeItemDisplayName, wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { colourLabel } from '@/lib/displayLabels';
 import { AppButton } from '@/components/AppButton';
 import { SelectableTagChip } from '@/components/SelectableTagChip';
 import { UI_TOKENS } from '@/constants/uiTokens';
@@ -1745,7 +1746,11 @@ export default function AddItemScreen() {
                   {subType ? subType.replace(/-/g, ' ') : 'Garment type to review'}
                 </Text>
                 <Text style={styles.summaryMeta}>
-                  {[wardrobeCategoryLabel(category, subType), colorFamily ? wardrobeValueLabel(colorFamily) : 'Colour to review'].filter(Boolean).join('  ·  ')}
+                  <Text style={styles.summaryMetaCapitalized}>
+                    {wardrobeCategoryLabel(category, subType)}
+                  </Text>
+                  {'  ·  '}
+                  {colorFamily ? colourLabel(colorFamily) : 'Colour to review'}
                 </Text>
               </View>
               <Ionicons name="sparkles-outline" size={17} color={Colors.secondary} />
@@ -2307,7 +2312,8 @@ const styles = StyleSheet.create({
   summarySwatch:     { width: 34, height: 34, borderRadius: 11, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.background },
   summaryCopy:       { flex: 1, gap: 3 },
   summaryTitle:      { fontFamily: 'Inter_600SemiBold', fontSize: rs(15), color: Colors.primary, textTransform: 'capitalize' },
-  summaryMeta:       { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary, textTransform: 'capitalize' },
+   summaryMeta:       { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary },
+   summaryMetaCapitalized: { textTransform: 'capitalize' },
   draftHint:         { fontFamily: 'Inter_400Regular', fontSize: rs(11), color: Colors.textLight, marginBottom: 19 },
   detailsToggle:    { minHeight: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: Colors.white, borderRadius: 14, paddingHorizontal: 15, paddingVertical: 11, marginTop: 19, marginBottom: 12, borderWidth: 1, borderColor: Colors.border },
   detailsToggleCopy: { gap: 3 },

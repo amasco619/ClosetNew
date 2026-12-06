@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp, type WardrobeItem } from '@/contexts/AppContext';
 import Colors from '@/constants/colors';
 import { GarmentTile } from '@/components/GarmentTile';
-import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { colourLabel, wardrobeItemAccessibilityLabel } from '@/lib/displayLabels';
 import { AppButton } from '@/components/AppButton';
 
 export default function ChooseThirtyScreen() {
@@ -149,11 +149,11 @@ export default function ChooseThirtyScreen() {
                   colorFamily={item.colorFamily}
                   variant="list"
                   style={styles.photo}
-                  accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} garment`}
+                  accessibilityLabel={wardrobeItemAccessibilityLabel(item.colorFamily, item.subType)}
                 />
                 <View style={styles.itemCopy}>
                   <Text style={styles.itemName} numberOfLines={1}>{item.subType.replace(/-/g, ' ')}</Text>
-                  <Text style={styles.itemColor}>{wardrobeValueLabel(item.colorFamily)}</Text>
+                  <Text style={styles.itemColor}>{colourLabel(item.colorFamily)}</Text>
                 </View>
                 <Ionicons
                   name={selected ? 'checkmark-circle' : 'ellipse-outline'}
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   photo: { width: 54, height: 58, borderRadius: 8, backgroundColor: Colors.border },
   itemCopy: { flex: 1, gap: 4 },
   itemName: { fontFamily: 'Inter_600SemiBold', color: Colors.primary, fontSize: 14, textTransform: 'capitalize' },
-  itemColor: { fontFamily: 'Inter_400Regular', color: Colors.textSecondary, fontSize: 12, textTransform: 'capitalize' },
+  itemColor: { fontFamily: 'Inter_400Regular', color: Colors.textSecondary, fontSize: 12 },
   empty: { textAlign: 'center', padding: 28, fontFamily: 'Inter_400Regular', color: Colors.textSecondary },
   saveButton: { marginHorizontal: 20, marginTop: 10, height: 50, minHeight: 50, borderRadius: 16, paddingHorizontal: 16 },
 });

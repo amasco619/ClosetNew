@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Colors from '@/constants/colors';
 import { COLOR_FAMILY_OPTIONS } from '@/constants/colorFamilyOptions';
-import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { colourLabel } from '@/lib/displayLabels';
 
 export function PrintColourChips({
   selected,
@@ -33,7 +33,7 @@ export function PrintColourChips({
             style={[styles.chip, active && styles.active, !active && selected.length >= 3 && styles.disabled]}
           >
             <Text style={[styles.text, active && styles.activeText]}>
-              {wardrobeValueLabel(colour)}
+              {colourLabel(colour)}
             </Text>
           </Pressable>
         );
@@ -60,6 +60,6 @@ const styles = StyleSheet.create({
   },
   active: { borderColor: Colors.primary, backgroundColor: Colors.primary },
   disabled: { opacity: 0.45 },
-  text: { color: Colors.textSecondary, fontSize: 12, textTransform: 'capitalize' },
+  text: { color: Colors.textSecondary, fontSize: 12 },
   activeText: { color: Colors.white },
 });

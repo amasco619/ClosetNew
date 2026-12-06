@@ -117,7 +117,7 @@ async function main() {
   assert.equal(editPressables.find(node => node.props.testID === 'check-my-look-remove-dress')?.props.hitSlop, 2,
     'the 44 dp remove affordance has a 48 dp effective touch target');
   assert.ok(edit.root.findAllByType('GarmentTile').some(node =>
-    node.props.accessibilityLabel === 'navy gown cut-out' && node.props.isCutout === true),
+    node.props.accessibilityLabel === 'Navy gown cut-out' && node.props.isCutout === true),
   'the selected board item shows its existing cut-out thumbnail');
   assert.equal(edit.root.findAllByType('ScrollView')
     .some(node => String(node.props.testID ?? '').startsWith('check-my-look-candidate-')), false,
@@ -220,7 +220,7 @@ async function main() {
     }));
   });
   const accessoryName = accessoryBoard.root.findAllByType('Text')
-    .find(node => node.children.join('') === 'black heels');
+    .find(node => node.children.join('') === 'Black heels');
   assert.equal(accessoryName?.props.numberOfLines, 1);
   assert.equal(accessoryName?.props.ellipsizeMode, 'tail');
   assert.equal((accessoryName?.props.style as { width?: number; fontSize?: number }).width, 68,
@@ -259,11 +259,11 @@ async function main() {
     'the picker supplies a fixed row offset for virtualized scrolling',
   );
   assert.ok(picker.root.findAllByType('GarmentTile')
-    .some(node => node.props.accessibilityLabel === 'olive blouse cut-out'));
+    .some(node => node.props.accessibilityLabel === 'Olive blouse cut-out'));
   assert.ok(picker.root.findAllByType('Svg').some(node => node.props.accessibilityLabel === 'Top'),
     'a non-cut-out colour tile uses the same category glyph set');
   const pickerName = picker.root.findAllByType('Text')
-    .find(node => node.children.join('') === 'olive blouse');
+    .find(node => node.children.join('') === 'Olive blouse');
   assert.equal(pickerName?.props.numberOfLines, 2);
   assert.equal((pickerName?.props.style as { fontSize?: number }).fontSize, 13);
   const firstGridItem = picker.root.findAllByType('Pressable')

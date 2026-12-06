@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
 import { rs } from '@/lib/responsive';
-import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { colourLabel, fieldValueLabel } from '@/lib/displayLabels';
 import { COLOR_FAMILY_OPTIONS } from '@/constants/colorFamilyOptions';
 import {
   FABRIC_OPTIONS,
@@ -20,11 +20,6 @@ import {
   fabricOptionLabel,
 } from '@/constants/fabricOptions';
 import { MAX_PRINT_COLOURS, colourSwatch } from '@/shared/garmentVocabulary';
-
-const titleCase = (value: string) => {
-  const label = wardrobeValueLabel(value);
-  return label.charAt(0).toUpperCase() + label.slice(1);
-};
 
 function FieldRow({
   label,
@@ -47,7 +42,7 @@ function FieldRow({
   testID?: string;
   onPress: () => void;
 }) {
-  const currentValue = notSure ? 'Not sure' : value ? titleCase(value) : 'Choose';
+  const currentValue = notSure ? 'Not sure' : value ? fieldValueLabel(value) : 'Choose';
   return (
     <Pressable
       testID={testID}
@@ -214,7 +209,7 @@ function ColourPanel({
                 key={colour}
                 testID={`${testID}-option-${colour}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${label === 'Colour' ? 'Colour' : label}, ${titleCase(colour)}`}
+                accessibilityLabel={`${label === 'Colour' ? 'Colour' : label}, ${colourLabel(colour)}`}
                 accessibilityState={{ selected, disabled: atLimit || disabled }}
                 disabled={atLimit || disabled}
                 onPress={() => multiple ? onToggle(colour) : onSelect?.(colour)}
@@ -228,7 +223,7 @@ function ColourPanel({
                     </View>
                   )}
                 </View>
-                <Text numberOfLines={2} style={styles.colourName}>{titleCase(colour)}</Text>
+                <Text numberOfLines={2} style={styles.colourName}>{colourLabel(colour)}</Text>
               </Pressable>
             );
           })}
@@ -267,7 +262,7 @@ export function ColourPickerField({
 }) {
   const [visible, setVisible] = useState(false);
   const displayValue = multiple
-    ? values.map(titleCase).join(', ')
+    ? values.map(fieldValueLabel).join(', ')
     : value;
   return (
     <>
@@ -344,7 +339,7 @@ export function OptionPickerField({
       <FieldRow
         testID={testID}
         label={label}
-        value={value ? options.find(option => option.value === value)?.label ?? titleCase(value) : undefined}
+        value={value ? options.find(option => option.value === value)?.label ?? fieldValueLabel(value) : undefined}
         notSure={notSure}
         optional={optional}
         disabled={disabled}

@@ -41,6 +41,7 @@ import { stepCarousel, canGoPrev, canGoNext } from '@/lib/carouselUtils';
 import { rs } from '../lib/responsive';
 import { GarmentTile } from '@/components/GarmentTile';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { wardrobeItemAccessibilityLabel } from '@/lib/displayLabels';
 import { manualSubtypeOptions } from '@/constants/manualSubtypeOptions';
 import { wardrobeFieldAppliesTo } from '@/lib/wardrobeSemantics';
 
@@ -302,7 +303,7 @@ export default function BulkItemEditPanel({
             isCutout={Boolean(currentItem.cutoutUri)}
             variant="preview"
             style={styles.photo}
-            accessibilityLabel={`${currentItem.classification?.colorFamily ? wardrobeValueLabel(currentItem.classification.colorFamily) : ''} ${currentItem.classification?.subType ?? 'garment'} photo`}
+            accessibilityLabel={wardrobeItemAccessibilityLabel(currentItem.classification?.colorFamily, currentItem.classification?.subType ?? 'garment', 'photo')}
             recyclingKey={currentItem.uri}
           />
           {isReadOnly && (

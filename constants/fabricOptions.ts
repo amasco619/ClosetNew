@@ -1,7 +1,8 @@
 import {
-  ADDITIONAL_FABRICS, FABRIC_OPTIONS, JUDGE_FABRIC_LABELS, JUDGE_FABRIC_OPTIONS,
+  ADDITIONAL_FABRICS, FABRIC_OPTIONS, JUDGE_FABRIC_OPTIONS,
 } from '../shared/garmentVocabulary';
 import type { Fabric } from '../shared/garmentVocabulary';
+import { fabricLabel } from '../lib/displayLabels';
 
 export {
   ADDITIONAL_FABRICS, FABRIC_OPTIONS, JUDGE_FABRIC_OPTIONS,
@@ -36,6 +37,5 @@ export function isFabricOption(value?: string): value is Fabric {
 }
 
 export function fabricOptionLabel(value: string): string {
-  const label = JUDGE_FABRIC_LABELS[value as keyof typeof JUDGE_FABRIC_LABELS] ?? value;
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return fabricLabel(value);
 }

@@ -14,7 +14,7 @@ import { computeItemCpw, formatCpw, computeWardrobeDividends, DividendItem } fro
 import { rs } from '../lib/responsive';
 import { useEffect, useState } from 'react';
 import { GarmentTile } from '@/components/GarmentTile';
-import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { wardrobeItemAccessibilityLabel } from '@/lib/displayLabels';
 
 const FREE_LOG_DAYS = 7;
 
@@ -73,7 +73,7 @@ function ItemThumb({ item, isHero = false }: { item: WardrobeItem | undefined; i
         colorFamily={item.colorFamily}
         variant="card"
         style={[styles.itemThumb, heroBorderStyle]}
-        accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} garment`}
+        accessibilityLabel={wardrobeItemAccessibilityLabel(item.colorFamily, item.subType)}
       />
     );
   }
@@ -95,7 +95,7 @@ function DividendCard({ dividend }: { dividend: DividendItem }) {
           colorFamily={item.colorFamily}
           variant="card"
           style={styles.dividendPhoto}
-        accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} garment`}
+        accessibilityLabel={wardrobeItemAccessibilityLabel(item.colorFamily, item.subType)}
         />
       ) : (
         <View style={[styles.dividendPhoto, styles.dividendPhotoFallback]}>

@@ -15,6 +15,7 @@ import { rs } from '../../lib/responsive';
 import { AmodkaErrorState } from '@/components/AmodkaErrorState';
 import { shouldShowFreeWardrobeChooser } from '@/lib/freeWardrobeVisibility';
 import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import { colourLabel, fabricLabel, wardrobeItemAccessibilityLabel } from '@/lib/displayLabels';
 import { AppButton } from '@/components/AppButton';
 import { colourSwatch } from '@/shared/garmentVocabulary';
 
@@ -112,7 +113,7 @@ export default function WardrobeScreen() {
         style={({ pressed }) => [styles.listCard, pressed && { opacity: 0.72 }]}
         disabled={item.pendingSync}
         onPress={() => router.push(`/item-detail?id=${item.id}`)}
-        accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} garment${item.pendingSync ? ', waiting to sync' : ''}`}
+        accessibilityLabel={wardrobeItemAccessibilityLabel(item.colorFamily, item.subType, `garment${item.pendingSync ? ', waiting to sync' : ''}`)}
       >
         <GarmentTile
           uri={item.photoUri}
@@ -120,7 +121,7 @@ export default function WardrobeScreen() {
           colorFamily={item.colorFamily}
           variant="list"
           style={styles.listThumb}
-          accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} garment`}
+          accessibilityLabel={wardrobeItemAccessibilityLabel(item.colorFamily, item.subType)}
         />
         <View style={styles.listMeta}>
           <Text style={styles.listItemType} numberOfLines={1}>
@@ -128,7 +129,7 @@ export default function WardrobeScreen() {
           </Text>
           <View style={styles.listColorRow}>
             <View style={[styles.colorDot, { backgroundColor: colourSwatch(item.colorFamily) }]} />
-            <Text style={styles.listColorText}>{wardrobeValueLabel(item.colorFamily)}</Text>
+            <Text style={styles.listColorText}>{colourLabel(item.colorFamily)}</Text>
           </View>
           <View style={styles.pillRow}>
             {item.seasonTags.slice(0, 1).map(s => (
@@ -166,7 +167,7 @@ export default function WardrobeScreen() {
           style={({ pressed }) => [styles.gridPressable, pressed && { opacity: 0.75, transform: [{ scale: 0.96 }] }]}
           disabled={item.pendingSync}
           onPress={() => router.push(`/item-detail?id=${item.id}`)}
-          accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} garment${item.pendingSync ? ', waiting to sync' : ''}`}
+          accessibilityLabel={wardrobeItemAccessibilityLabel(item.colorFamily, item.subType, `garment${item.pendingSync ? ', waiting to sync' : ''}`)}
         >
           <View style={[styles.colorStrip, { backgroundColor: colourSwatch(item.colorFamily) }]} />
           <GarmentTile
@@ -175,7 +176,7 @@ export default function WardrobeScreen() {
             colorFamily={item.colorFamily}
             variant="grid"
             style={styles.gridImage}
-              accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} garment`}
+              accessibilityLabel={wardrobeItemAccessibilityLabel(item.colorFamily, item.subType)}
           />
           {item.modelConfidence !== undefined && item.modelConfidence < LOW_CONFIDENCE_THRESHOLD && (
             <View style={styles.reviewBadge}>
@@ -183,9 +184,12 @@ export default function WardrobeScreen() {
             </View>
           )}
           <View style={styles.gridLabel}>
-            <Text style={styles.gridLabelText} numberOfLines={1}>
+            <Text
+              style={[styles.gridLabelText, !item.fabric && styles.gridSubtypeLabelText]}
+              numberOfLines={1}
+            >
               {item.subType === 'stole' ? 'Stole · textile accessory' : item.fabric
-                ? `${item.fabric.charAt(0).toUpperCase() + item.fabric.slice(1)} · ${wardrobeValueLabel(item.colorFamily)}`
+                ? `${fabricLabel(item.fabric)} · ${colourLabel(item.colorFamily)}`
                 : item.subType.replace(/-/g, ' ')}
             </Text>
             {item.pendingSync && (
@@ -466,7 +470,7 @@ const styles = StyleSheet.create({
   listColorRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   colorDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 0.5, borderColor: Colors.border },
   listColorText: {
-    fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary, textTransform: 'capitalize',
+     fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.textSecondary,
   },
   pillRow: { flexDirection: 'row', gap: 6, marginTop: 3, flexWrap: 'wrap' },
   sagePill: {
@@ -499,8 +503,9 @@ const styles = StyleSheet.create({
   },
   gridLabelText: {
     fontFamily: 'Inter_600SemiBold', fontSize: rs(9), color: Colors.white,
-    textAlign: 'center', textTransform: 'capitalize', letterSpacing: 0.2,
+    textAlign: 'center', letterSpacing: 0.2,
   },
+  gridSubtypeLabelText: { textTransform: 'capitalize' },
 
   // Low-confidence classification indicators
   reviewBadge: {

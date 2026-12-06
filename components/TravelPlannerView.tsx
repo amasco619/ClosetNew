@@ -10,7 +10,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
-import { wardrobeValueLabel } from '@/constants/wardrobeLabels';
+import {
+  sentenceCaseFirst, wardrobeItemAccessibilityLabel, wardrobeItemNameInSentence, wardrobeItemNameLabel,
+} from '@/lib/displayLabels';
 import { rs } from '@/lib/responsive';
 import {
   TRAVEL_ACTIVITIES,
@@ -52,10 +54,9 @@ export interface TravelPlannerViewProps {
 }
 
 function garmentName(item: Pick<WardrobeItem, 'subType' | 'colorFamily'>) {
-  return [wardrobeValueLabel(item.colorFamily), item.subType]
-    .filter((part) => part && part.toLowerCase() !== 'unknown')
-    .join(' ')
-    .replace(/^./, (first) => first.toUpperCase()) || 'Wardrobe piece';
+  return item.colorFamily.toLowerCase() === 'unknown'
+    ? sentenceCaseFirst(item.subType) || 'Wardrobe piece'
+    : wardrobeItemNameLabel(item.colorFamily, item.subType);
 }
 
 function CheckControl({
@@ -530,7 +531,7 @@ export default function TravelPlannerView({
                               colorFamily={item.colorFamily}
                               variant="list"
                               style={styles.checklistPhoto}
-                              accessibilityLabel={`${wardrobeValueLabel(item.colorFamily)} ${item.subType} packed garment`}
+                              accessibilityLabel={wardrobeItemAccessibilityLabel(item.colorFamily, item.subType, 'packed garment')}
                             />
                           ) : (
                             <View style={[styles.checklistPhoto, styles.photoPlaceholder]}>
@@ -540,7 +541,7 @@ export default function TravelPlannerView({
                           <CheckControl
                             testID={`travel-packed-${item.id}`}
                             checked={packedIds.includes(item.id)}
-                            label={`Pack ${garmentName(item)}`}
+                            label={`Pack ${wardrobeItemNameInSentence(item.colorFamily, item.subType)}`}
                             onPress={() => onTogglePacked(item.id)}
                           />
                         </View>
