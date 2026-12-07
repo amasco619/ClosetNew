@@ -6,6 +6,7 @@ import type { CheckLookRequest } from './checkLookGuard';
 
 export const CHECK_LOOK_BUDGET_MS = 6_000;
 export const JUDGE_DISABLED_FOREGROUND_MS = 15 * 60_000;
+export type CheckLookReasonAccess = 'premium' | 'first-look' | 'locked';
 export const JUDGE_MISSING_FACTS = [
   'denomination', 'assigned_set', 'announced_colours', 'hem_position', 'sleeve_lining', 'sleeve_length',
   'back_strap_coverage', 'print_colours',
@@ -13,14 +14,22 @@ export const JUDGE_MISSING_FACTS = [
 export type JudgeMissingFact = typeof JUDGE_MISSING_FACTS[number];
 export type CheckLookDisplayResult = (CheckLookResult | {
   source: 'judge'; tier: 'free'; verdict: "Can't judge";
+  askWithheld?: true;
 } | {
   source: 'judge'; tier: 'premium'; verdict: "Can't judge"; reason: string;
+  reasonAccess: 'premium';
 } | {
   source: 'judge'; tier: 'premium'; verdict: 'Works' | 'Almost' | 'Rethink';
-  reason: string; swapSuggestion: { replacesId: string; replacementId: string } | null;
+  reasonAccess: 'premium'; reason: string; swapSuggestion: { replacesId: string; replacementId: string } | null;
 } | {
   source: 'judge'; tier: 'premium'; verdict: 'Ask';
-  question: string; missingFact: JudgeMissingFact;
+  reasonAccess: 'premium'; reason: string; question: string; missingFact: JudgeMissingFact;
+} | {
+  source: 'judge'; tier: 'free'; verdict: 'Works' | 'Almost' | 'Rethink';
+  reasonAccess: 'first-look'; reason: string;
+} | {
+  source: 'judge'; tier: 'free'; verdict: 'Works' | 'Almost' | 'Rethink';
+  reasonAccess: 'locked';
 }) & { feedbackRequestId?: string };
 
 const responseSchema = z.union([
@@ -28,6 +37,8 @@ const responseSchema = z.union([
   z.object({
     verdict: z.enum(['Works', 'Almost', 'Rethink', 'Ask', "Can't judge"]),
     reason: z.string().max(1000).optional(),
+    reasonAccess: z.enum(['premium', 'first-look', 'locked']).optional(),
+    askWithheld: z.boolean().optional(),
     swapSuggestion: z.object({ replacesId: z.string().uuid(), replacementId: z.string().uuid() }).nullable().optional(),
     question: z.string().min(1).max(300).optional(),
     missing_fact: z.enum(JUDGE_MISSING_FACTS).optional(),

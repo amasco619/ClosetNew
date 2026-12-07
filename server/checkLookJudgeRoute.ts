@@ -13,6 +13,9 @@ import { callCheckLookJudge, judgeEnabled, judgeModel, CHECK_LOOK_PROMPT_HASH, m
 import { floorJudgeAnswer, getCheckLookFloorRules } from "./checkLookFloor";
 import { judgeRequestSchema, exportJudgeText, judgeGuard, profileJudgeConstraints, type JudgeRequest } from "./checkLookJudgeInput";
 import { consumeJudgeQuota } from "./checkLookJudgeStore";
+import {
+  checkLookSubmissionStore, waitForCheckLookSubmission, type CheckLookSubmissionStore,
+} from "./checkLookIdempotency";
 import { judgeRolloutEnabled } from "./checkLookRollout";
 import { recordVerdict } from "./checkLookFeedback";
 import {
@@ -32,6 +35,7 @@ export const _testOverrides: {
   lookupTimeoutMs?: number;
   cantJudgeEnabled?: boolean;
   decisiveMissingAskEnabled?: boolean;
+  submissions?: CheckLookSubmissionStore;
 } = {};
 
 // No raw user data in cache keys; answers are transient and isolated by owner.
@@ -128,9 +132,56 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
   const enabled = process.env.NODE_ENV === "test" && _testOverrides.enabled !== undefined
     ? _testOverrides.enabled : judgeRolloutEnabled(userId, judgeEnabled(), process.env.JUDGE_ROLLOUT_PERCENT);
   if (!enabled) { res.json({ useLocalCheck: true, reason: "disabled" }); return; }
-  const parsed = judgeRequestSchema.safeParse(req.body);
+  const rawBody = req.body && typeof req.body === "object" && !Array.isArray(req.body)
+    ? req.body as Record<string, unknown> : {};
+  const idempotencyKey = rawBody.idempotencyKey;
+  const requestBody = { ...rawBody };
+  delete requestBody.idempotencyKey;
+  const parsed = judgeRequestSchema.safeParse(requestBody);
   if (!parsed.success) { res.status(400).json({ error: "invalid_check_look_request" }); return; }
   const request = parsed.data;
+  if (typeof idempotencyKey !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+    res.status(400).json({ error: "invalid_check_look_idempotency_key" }); return;
+  }
+  const requestHash = canonicalHash(request);
+  const submissions = process.env.NODE_ENV === "test" && _testOverrides.submissions
+    ? _testOverrides.submissions : checkLookSubmissionStore;
+  const sendStored = (stored: { status: number; body: Record<string, unknown> }) => {
+    res.status(stored.status).json(stored.body);
+  };
+  const answerDuplicate = async (state: Awaited<ReturnType<typeof submissions.lookup>>): Promise<boolean> => {
+    if (state.state === "conflict") {
+      res.status(409).json({ error: "check_look_idempotency_key_reused" });
+      return true;
+    }
+    if (state.state === "complete") {
+      sendStored(state.response);
+      return true;
+    }
+    if (state.state === "pending") {
+      try {
+        const settled = await waitForCheckLookSubmission(submissions, userId, idempotencyKey, requestHash);
+        if (settled.state === "complete") sendStored(settled.response);
+        else if (settled.state === "conflict") res.status(409).json({ error: "check_look_idempotency_key_reused" });
+        else if (settled.state === "missing") return false;
+        else {
+          res.status(503).json({ error: "check_look_submission_pending", retryable: true });
+        }
+      } catch {
+        res.status(503).json({ error: "check_look_idempotency_unavailable", retry: true });
+      }
+      return true;
+    }
+    return false;
+  };
+  try {
+    const existing = await submissions.lookup(userId, idempotencyKey, requestHash);
+    if (await answerDuplicate(existing)) return;
+  } catch {
+    res.status(503).json({ error: "check_look_idempotency_unavailable", retry: true });
+    return;
+  }
   let context: OwnedContext;
   let premium: boolean;
   let lookupTimer: ReturnType<typeof setTimeout> | undefined;
@@ -173,6 +224,34 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
   const guard = judgeGuard(request, context.items, context.groups, context.constraints);
   const floorFacts = { request, items: context.items, guard, constraints: context.constraints };
   console.info(JSON.stringify({ event: "check_look_floor", firedRules: getCheckLookFloorRules(floorFacts) }));
+  let claimed: Awaited<ReturnType<typeof submissions.claim>>;
+  try {
+    claimed = await submissions.claim(userId, idempotencyKey, requestHash);
+    if (claimed.state !== "claimed" && await answerDuplicate(claimed)) return;
+    if (claimed.state !== "claimed") {
+      claimed = await submissions.claim(userId, idempotencyKey, requestHash);
+      if (claimed.state !== "claimed" && await answerDuplicate(claimed)) return;
+    }
+    if (claimed.state !== "claimed") {
+      res.status(503).json({ error: "check_look_idempotency_unavailable", retry: true });
+      return;
+    }
+  } catch {
+    res.status(503).json({ error: "check_look_idempotency_unavailable", retry: true });
+    return;
+  }
+  const finalizeResponse = async (
+    body: Record<string, unknown>, status = 200, revealEligible = false,
+  ): Promise<void> => {
+    try {
+      const stored = await submissions.finalize(
+        userId, idempotencyKey, requestHash, { status, body }, premium, revealEligible,
+      );
+      sendStored(stored);
+    } catch {
+      res.status(503).json({ error: "check_look_result_unavailable", retry: true });
+    }
+  };
   const cantJudgeEnabled = process.env.NODE_ENV === "test" && _testOverrides.cantJudgeEnabled !== undefined
     ? _testOverrides.cantJudgeEnabled : CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_ENABLED;
   if (cantJudgeEnabled) {
@@ -183,7 +262,7 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
         switch_enabled: cantJudgeEnabled,
         conditions,
       }));
-      res.json(premium
+      await finalizeResponse(premium
         ? { verdict: "Can't judge", reason: CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON }
         : { verdict: "Can't judge" });
       return;
@@ -194,9 +273,10 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
   try {
     const consume = process.env.NODE_ENV === "test" && _testOverrides.quota ? _testOverrides.quota : consumeJudgeQuota;
     if (!(await consume(userId, premium)).allowed) {
-      res.status(429).json({ error: "check_look_daily_limit" }); return;
+      await finalizeResponse({ error: "check_look_daily_limit" }, 429); return;
     }
   } catch {
+    await submissions.release(userId, idempotencyKey, requestHash).catch(() => {});
     res.status(503).json({ error: "check_look_quota_unavailable" }); return;
   }
   try {
@@ -252,12 +332,16 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
     const feedback = requestId && answer.result.verdict !== "Ask" ? { request_id: requestId } : {};
     if (!premium) {
       if (answer.result.verdict === "Ask") {
-        res.json({ verdict: "Can't judge" }); return;
+        await finalizeResponse({ verdict: "Can't judge", askWithheld: true }); return;
       }
-      res.json({ verdict: answer.result.verdict, ...feedback }); return;
+      await finalizeResponse({
+        verdict: answer.result.verdict, reason: answer.result.reason, ...feedback,
+      }, 200, true);
+      return;
     }
-    res.json({
+    await finalizeResponse({
       verdict: answer.result.verdict, reason: answer.result.reason,
+      reasonAccess: "premium",
       swapSuggestion: floor.floored || decisive ? null : safeSwap(context, request, userId),
       ...feedback,
       ...(answer.result.verdict === "Ask" && answer.result.missing_fact
@@ -265,6 +349,6 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
     });
   } catch {
     // The existing client-local evaluator remains the fallback, not a fabricated model verdict.
-    res.json({ useLocalCheck: true, reason: "unavailable" });
+    await finalizeResponse({ useLocalCheck: true, reason: "unavailable" });
   }
 }
