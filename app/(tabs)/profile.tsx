@@ -606,10 +606,8 @@ export default function ProfileScreen() {
             <View style={styles.insetDivider} />
             <View style={styles.aiRow}>
               <View style={styles.aiCopy}>
-                <Text style={styles.rowTitle}>AI Processing</Text>
-                <Text style={styles.rowSubtitle}>
-                  Allow AI services to prepare and identify garment photos. Turning this off prevents future processing; it does not remove existing wardrobe items or images.
-                </Text>
+                <Text style={styles.rowTitle}>Amodka AI</Text>
+                <Text style={styles.rowSubtitle}>Lets Amodka AI read your garment photos.</Text>
                 {aiDisplay.caption ? <Text style={styles.aiCaption}>{aiDisplay.caption}</Text> : null}
               </View>
               <Switch
@@ -618,7 +616,7 @@ export default function ProfileScreen() {
                 onValueChange={changeAiProcessingPreference}
                 disabled={isGuest || aiPreferenceLoading || aiPreferenceSaving || aiPreferenceUnavailable}
                 accessibilityRole="switch"
-                accessibilityLabel="AI Processing"
+                accessibilityLabel="Amodka AI"
                 accessibilityState={{
                   checked: aiDisplay.value,
                   disabled: isGuest || aiPreferenceLoading || aiPreferenceSaving || aiPreferenceUnavailable,

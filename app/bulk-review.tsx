@@ -62,6 +62,7 @@ import {
   runBulkAiProcessing,
 } from '@/lib/guestBulkUpload';
 import { AiProcessingConsent } from '@/components/AiProcessingConsent';
+import { getAiPhotoEntryAction } from '@/lib/aiConsentFlow';
 import {
   getAiProcessingPreference,
   aiPreferenceErrorMessage,
@@ -243,7 +244,7 @@ function BulkCard({
         )}
 
         {activity.processing && <GoldOverlay isActive statusPhase={statusPhase} />}
-        {activity.waiting && (
+        {activity.waiting && preference !== 'declined' && (
           <View style={styles.waitingLabel}>
             <Text style={styles.waitingText}>{activity.label}</Text>
           </View>
@@ -505,11 +506,6 @@ export default function BulkReviewScreen() {
   const [savingAiPreference, setSavingAiPreference] = useState(false);
   const [aiPreferenceError, setAiPreferenceError] = useState<string | null>(null);
 
-  const routeFirstPhotoManually = () => {
-    const item = itemsRef.current.find(current => current.status !== 'removed');
-    if (item) handleManual(item.uri);
-  };
-
   const allowBulkAiProcessing = async () => {
     if (savingAiPreference) return;
     setSavingAiPreference(true);
@@ -544,37 +540,33 @@ export default function BulkReviewScreen() {
     routeFirstPhotoManually();
   };
 
-  const enableAiForSelectedPhotos = async () => {
-    if (savingAiPreference || aiPreference === 'checking') return;
-    setAiPreferenceError(null);
-    try {
-      const preference = await getAiProcessingPreference();
-      if (preference === 'allowed') {
-        setAiPreference('allowed');
-      } else {
-        setAiPreference(preference);
-        setShowAiConsent(true);
-      }
-    } catch (error) {
-      setAiPreference('unavailable');
-      setAiPreferenceError(`${aiPreferenceErrorMessage(error)} These photos have not been sent.`);
-    }
-  };
-
-  useEffect(() => {
-    if (selectionMissing || isGuest || selectionStartedAsGuest) return;
-    let active = true;
-    getAiProcessingPreference().then(preference => {
-      if (!active) return;
+  const resolveConsentRequired = useCallback((uri: string) => {
+    void getAiProcessingPreference().then(preference => {
+      if (!mountedRef.current) return;
       setAiPreference(preference);
-      if (preference === 'not_asked') setShowAiConsent(true);
+      const action = getAiPhotoEntryAction(preference);
+      if (action === 'show_consent') {
+        consentRetryUrisRef.current.add(uri);
+        setAiPreferenceError(null);
+        setShowAiConsent(true);
+      } else {
+        consentRetryUrisRef.current.delete(uri);
+        if (action === 'manual') {
+          setAiPreferenceError(preference === 'declined'
+            ? 'Amodka AI is off. You can turn it on in Profile.'
+            : null);
+        } else {
+          setAiPreference('unavailable');
+          setAiPreferenceError('Amodka AI could not start. You can enter details manually.');
+        }
+      }
     }).catch(() => {
-      if (!active) return;
+      if (!mountedRef.current) return;
+      consentRetryUrisRef.current.delete(uri);
       setAiPreference('unavailable');
       setAiPreferenceError('Your AI preference could not be checked. These photos have not been sent.');
     });
-    return () => { active = false; };
-  }, [selectionMissing, isGuest, selectionStartedAsGuest]);
+  }, []);
 
   // ─── Single-item redirect ──────────────────────────────────────────────────
   // When exactly one URI is passed, let classification run and redirect to
@@ -783,12 +775,7 @@ export default function BulkReviewScreen() {
           if (__DEV__ && UPLOAD_DIAGNOSTICS_ENABLED) console.log('[bulk:prepare]', diagnostic);
         },
         onFailure: presentation => {
-          if (presentation.kind === 'consent') {
-            consentRetryUrisRef.current.add(uri);
-            setAiPreference('not_asked');
-            setAiPreferenceError(null);
-            setShowAiConsent(true);
-          }
+          if (presentation.kind === 'consent') resolveConsentRequired(uri);
         },
         removeBg: (b64) => requestForCard(() => removeBackground(b64)).then(r => {
           if (r.status === 'not-authenticated') setBgNotAuthenticated(true);
@@ -833,7 +820,7 @@ export default function BulkReviewScreen() {
         onHaptic: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
       });
     });
-  }, [aiPreference, imageResizeQueue, isGuest, selection, selectionStartedAsGuest]);
+  }, [aiPreference, imageResizeQueue, isGuest, resolveConsentRequired, selection, selectionStartedAsGuest]);
 
   // Kick off staggered classify tasks on mount
   useEffect(() => {
@@ -877,8 +864,7 @@ export default function BulkReviewScreen() {
     if (savingRef.current || retryingAllRef.current) return;
     const item = itemsRef.current.find(current => current.uri === uri);
     if (item?.failurePresentation?.kind === 'consent') {
-      setAiPreference('not_asked');
-      setShowAiConsent(true);
+      resolveConsentRequired(uri);
       return;
     }
     if (item?.failurePresentation?.kind === 'session') {
@@ -887,7 +873,7 @@ export default function BulkReviewScreen() {
     }
     if (item?.status === 'refused' || item?.retryable === false) return;
     if (aiPreference !== 'allowed') {
-      void enableAiForSelectedPhotos();
+      handleManual(uri);
       return;
     }
     void classifyUri(uri);
@@ -909,7 +895,7 @@ export default function BulkReviewScreen() {
     }
   };
 
-  const handleManual = (uri: string) => {
+  const handleManual = useCallback((uri: string) => {
     if (savingRef.current) return;
     const photoIndex = getBulkPhotoSelection(selectionId)?.photos.findIndex(photo => photo.uri === uri) ?? -1;
     const item = itemsRef.current.find(current => current.uri === uri);
@@ -920,7 +906,28 @@ export default function BulkReviewScreen() {
       manualOnly: selectionStartedAsGuest,
       replace: router.push,
     });
-  };
+  }, [selectionId, selectionStartedAsGuest]);
+
+  const routeFirstPhotoManually = useCallback(() => {
+    const item = itemsRef.current.find(current => current.status !== 'removed');
+    if (item) handleManual(item.uri);
+  }, [handleManual]);
+
+  useEffect(() => {
+    if (selectionMissing || isGuest || selectionStartedAsGuest) return;
+    let active = true;
+    getAiProcessingPreference().then(preference => {
+      if (!active) return;
+      setAiPreference(preference);
+      if (preference === 'not_asked') setShowAiConsent(true);
+      else if (preference === 'declined') routeFirstPhotoManually();
+    }).catch(() => {
+      if (!active) return;
+      setAiPreference('unavailable');
+      setAiPreferenceError('Your AI preference could not be checked. These photos have not been sent.');
+    });
+    return () => { active = false; };
+  }, [selectionMissing, isGuest, selectionStartedAsGuest, routeFirstPhotoManually]);
 
   // Patch a classification field on a single item (called from BulkItemEditPanel)
   const handlePatchItem = useCallback((uri: string, updates: Partial<import('@/lib/bulkClassifyCore').ClassifyResult>) => {
@@ -1235,7 +1242,7 @@ export default function BulkReviewScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           (selection?.failedCount ?? 0) > 0 || guestCapOmittedCount > 0 ||
-          isGuest || (!selectionStartedAsGuest && aiPreference !== 'allowed') ||
+          isGuest || (!selectionStartedAsGuest && (aiPreference === 'declined' || aiPreference === 'unavailable')) ||
           (bgNotAuthenticated && !bgUpsellDismissed) || (bgLimitReached && !bgLimitDismissed) ||
           (bgRemaining !== undefined && !isPremium) ? (
             <View style={styles.bgUpsellWrap}>
@@ -1267,24 +1274,13 @@ export default function BulkReviewScreen() {
                   </Pressable>
                 </View>
               )}
-              {!isGuest && !selectionStartedAsGuest && aiPreference !== 'allowed' && (
+              {!isGuest && !selectionStartedAsGuest && (aiPreference === 'declined' || aiPreference === 'unavailable') && (
                 <View style={styles.aiConsentBanner}>
-                  <Text style={styles.aiConsentTitle}>AI processing has not started</Text>
                   <Text style={styles.aiConsentCopy}>
-                    Your photos remain on this screen. You can leave, or allow AI processing to continue with these photos.
+                    {aiPreference === 'declined'
+                      ? 'Amodka AI is off. You can turn it on in Profile.'
+                      : aiPreferenceError ?? 'Your AI preference could not be checked. These photos have not been sent.'}
                   </Text>
-                  {aiPreferenceError && <Text style={styles.aiConsentError}>{aiPreferenceError}</Text>}
-                  {aiPreference === 'checking' && <ActivityIndicator size="small" color={Colors.secondary} />}
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={savingAiPreference || aiPreference === 'checking'}
-                    onPress={enableAiForSelectedPhotos}
-                    style={({ pressed }) => [styles.aiConsentAction, (savingAiPreference || aiPreference === 'checking') && { opacity: 0.5 }, pressed && { opacity: 0.75 }]}
-                  >
-                    <Text style={styles.aiConsentActionText}>
-                      {aiPreference === 'unavailable' ? 'Check preference again' : 'Enable AI processing'}
-                    </Text>
-                  </Pressable>
                 </View>
               )}
               {bgNotAuthenticated && !bgUpsellDismissed && !selectionStartedAsGuest && (

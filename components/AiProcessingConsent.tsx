@@ -91,15 +91,9 @@ export function AiProcessingConsent({
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
             <Text style={styles.eyebrow}>A NOTE ON YOUR PHOTOS</Text>
-            <Text style={styles.title}>AI-powered wardrobe digitisation</Text>
+            <Text style={styles.title}>Amodka AI reads your garment photos</Text>
             <Text style={styles.body}>
-              To automatically identify and prepare your garment, your selected photo will be processed by Amodka and third-party AI models and image-processing services.
-            </Text>
-            <Text style={styles.body}>
-              By selecting <Text style={styles.bold}>Allow AI processing</Text>, you give Amodka permission to send your selected photo to these services for this purpose.
-            </Text>
-            <Text style={styles.body}>
-              You can decline and continue without AI processing. You can withdraw this permission any time in Profile.
+              To identify and prepare your garment, your selected photo is processed by Amodka AI. Your photo is sent securely to Amodka to do this. By selecting Allow Amodka AI, you give Amodka permission to use your selected photo for this purpose. You can decline and carry on by entering details yourself. You can change your choice at any time in Profile.
             </Text>
 
             <Pressable
@@ -113,35 +107,35 @@ export function AiProcessingConsent({
             </Pressable>
             {learnMore && (
               <View style={styles.details}>
-                <Text style={styles.detailTitle}>Why does Amodka need AI processing?</Text>
+                <Text style={styles.detailTitle}>Why does Amodka use Amodka AI?</Text>
                 <Text style={styles.detailBody}>
-                  Amodka uses AI-powered services to help turn your clothing photos into digital wardrobe items.
+                  Amodka helps turn your clothing photos into digital wardrobe items.
                 </Text>
                 <Text style={styles.detailBody}>
-                  When you allow AI processing, your selected garment photo is sent from Amodka to third-party service providers that process the photo on Amodka&apos;s behalf.
+                  When you allow Amodka AI, your selected garment photo is sent securely to Amodka for processing.
                 </Text>
                 <Text style={styles.detailTitle}>How is my photo processed?</Text>
                 <Text style={styles.detailBody}>
-                  <Text style={styles.bold}>Image preparation</Text>{'\n'}
-                  An AI image-processing service prepares your garment photo, including removing or replacing the background so the garment can be digitised for your Amodka wardrobe.
+                  <Text style={styles.bold}>Photo preparation</Text>{'\n'}
+                  Photo preparation can remove or replace the background so the garment can be digitised for your Amodka wardrobe.
                 </Text>
                 <Text style={styles.detailBody}>
                   <Text style={styles.bold}>Garment identification</Text>{'\n'}
-                  An AI model analyses the garment and helps identify its clothing type and other relevant attributes used by Amodka&apos;s wardrobe and styling features.
+                  Amodka AI analyses the garment and helps identify its clothing type and other relevant attributes used by Amodka&apos;s wardrobe and styling features.
                 </Text>
                 <Text style={styles.detailTitle}>What information is sent?</Text>
-                <Text style={styles.detailBody}>The selected photograph of your garment is sent for the AI processing described above.</Text>
-                <Text style={styles.detailBody}>Amodka does not send your photo to these services for unrelated purposes.</Text>
-                <Text style={styles.detailTitle}>Do I have to allow AI processing?</Text>
-                <Text style={styles.detailBody}>No. You can decline AI processing.</Text>
-                <Text style={styles.detailBody}>If you decline, Amodka will not send the selected photo to third-party AI models or image-processing services for this wardrobe-digitisation process.</Text>
+                <Text style={styles.detailBody}>The selected photograph of your garment is sent for the processing described above.</Text>
+                <Text style={styles.detailBody}>Amodka does not use your photo for unrelated purposes.</Text>
+                <Text style={styles.detailTitle}>Do I have to allow Amodka AI?</Text>
+                <Text style={styles.detailBody}>No. You can decline Amodka AI.</Text>
+                <Text style={styles.detailBody}>If you decline, Amodka will not send the selected photo for this wardrobe-digitisation process.</Text>
                 <Text style={styles.detailTitle}>Can I withdraw my permission?</Text>
-                <Text style={styles.detailBody}>Yes. You can withdraw your AI-processing permission through the privacy settings in the Amodka app.</Text>
+                <Text style={styles.detailBody}>Yes. You can withdraw your Amodka AI permission through the privacy settings in the Amodka app.</Text>
                 <Text style={styles.detailBody}>Withdrawing permission does not affect processing that was lawfully carried out before you withdrew it.</Text>
                 <Text style={styles.detailTitle}>How is my information handled?</Text>
                 <Text style={styles.detailBody}>Amodka&apos;s Privacy Policy explains in more detail:</Text>
                 <Text style={styles.detailBody}>
-                  {'• what information Amodka collects;\n• how your wardrobe photographs are processed and stored;\n• which third parties receive personal information;\n• where information may be processed;\n• how long information is retained;\n• how information is deleted;\n• your privacy rights; and\n• how you can contact Amodka about your information.'}
+                  {'• what information Amodka collects;\n• how your wardrobe photographs are processed and stored;\n• which services receive personal information;\n• where information may be processed;\n• how long information is retained;\n• how information is deleted;\n• your privacy rights; and\n• how you can contact Amodka about your information.'}
                 </Text>
                 <Pressable
                   accessibilityRole="link"
@@ -166,7 +160,7 @@ export function AiProcessingConsent({
           <View style={styles.actions}>
             {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
             <AppButton
-              label="Allow AI processing"
+              label="Allow Amodka AI"
               loadingLabel="Saving preference…"
               onPress={onAllow}
               variant="primary"

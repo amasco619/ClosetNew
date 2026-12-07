@@ -55,6 +55,7 @@ import { retainManagedPhotoReference } from '../lib/managedPhotoReferences';
 import { rs } from '../lib/responsive';
 import { selectedSingleAsset } from '../lib/imagePickerSelection';
 import { AiProcessingConsent } from '@/components/AiProcessingConsent';
+import { getAiPhotoEntryAction } from '@/lib/aiConsentFlow';
 import { ColourPickerField, FabricPickerField } from '@/components/WardrobePickerFields';
 import { limitGuestBulkSelection } from '@/lib/guestBulkUpload';
 import { useDialog, useToast } from '@/contexts/LuxuryFeedbackContext';
@@ -368,7 +369,9 @@ export default function AddItemScreen() {
   const [photoBgRemoved,  setPhotoBgRemoved]  = useState<boolean>(false);
   const [bgStatus,        setBgStatus]        = useState<'idle'|'success'|'limit-reached'|'not-authenticated'>('idle');
   const [bgRemaining,     setBgRemaining]     = useState<number | undefined>(undefined);
-  const [aiPreference, setAiPreference] = useState<AiProcessingPreference>('not_asked');
+  const [aiPreference, setAiPreference] = useState<AiProcessingPreference | 'checking' | 'unavailable'>(() =>
+    isGuest || replaceItemId || manualEntry === 'true' || hasPreClassified ? 'unavailable' : 'checking',
+  );
   const [showAiConsent, setShowAiConsent] = useState(false);
   const [savingAiPreference, setSavingAiPreference] = useState(false);
   const [aiPreferenceError, setAiPreferenceError] = useState<string | null>(null);
@@ -381,6 +384,18 @@ export default function AddItemScreen() {
     saveMountedRef.current = true;
     return () => { saveMountedRef.current = false; };
   }, []);
+  useEffect(() => {
+    if (isGuest || replaceItemId || manualEntry === 'true' || hasPreClassified) return;
+    let active = true;
+    getAiProcessingPreference().then(preference => {
+      if (active) setAiPreference(preference);
+    }).catch(() => {
+      if (!active) return;
+      setAiPreference('unavailable');
+      setAiPreferenceError('Your AI preference could not be checked. This photo has not been sent.');
+    });
+    return () => { active = false; };
+  }, [authenticatedUserId, hasPreClassified, isGuest, manualEntry, replaceItemId]);
   useEffect(() => {
     protectedWardrobeUrisRef.current = new Set(wardrobeItems.map(item => item.photoUri));
   }, [wardrobeItems]);
@@ -793,6 +808,7 @@ export default function AddItemScreen() {
       if (isNewPhoto && !replaceItemId) {
         resetAllFields();
         setPhotoPrepareDiagnostic(null);
+        setAiPreferenceError(null);
       }
       currentPhotoUriRef.current = asset.uri;
       if (replaceItemId) {
@@ -833,32 +849,25 @@ export default function AddItemScreen() {
         setBgRemaining(undefined);
         setPhotoWidth(asset.width ?? 0);
         setPhotoHeight(asset.height ?? 0);
-        setStep(1);
-
         setClassifyFlash('none');
         // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValues reset the previous completion animation before a new photo is shown.
         cardFadeOpacity.value = 1;
         // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValues reset the previous completion animation before a new photo is shown.
         completionFillWidth.value = 0;
         if (!preferenceChecked) {
-          try {
-            const preference = await getAiProcessingPreference();
-            setAiPreference(preference);
-            if (preference !== 'allowed') {
+          const entryAction = getAiPhotoEntryAction(aiPreference);
+          if (entryAction !== 'analyse') {
+            setStep(1);
+            if (entryAction === 'show_consent') {
               setPendingAiAsset(asset);
-              if (preference === 'not_asked') setShowAiConsent(true);
-              setRetryingClassification(false);
-              retryingClassificationRef.current = false;
-              return;
+              setShowAiConsent(true);
             }
-          } catch {
-            setPendingAiAsset(asset);
-            setAiPreferenceError('Your AI preference could not be checked. This photo has not been sent.');
             setRetryingClassification(false);
             retryingClassificationRef.current = false;
             return;
           }
         }
+        setStep(1);
         setRetryingClassification(false);
         retryingClassificationRef.current = false;
         setClassifying(true);
@@ -990,8 +999,24 @@ export default function AddItemScreen() {
               setClassifying(false);
               setClassifyFlash('none');
               setAnalysisFailure(null);
-              setPendingAiAsset(retryPhotoRef.current);
-              setShowAiConsent(true);
+              try {
+                const preference = await getAiProcessingPreference();
+                if (requestId !== photoRequestRef.current) return;
+                setAiPreference(preference);
+                if (getAiPhotoEntryAction(preference) === 'show_consent') {
+                  setPendingAiAsset(retryPhotoRef.current);
+                  setShowAiConsent(true);
+                } else if (preference === 'declined') {
+                  setAiPreferenceError('Amodka AI is off. You can turn it on in Profile.');
+                } else {
+                  setAiPreferenceError('Amodka AI could not start. You can enter details manually.');
+                }
+              } catch {
+                if (requestId === photoRequestRef.current) {
+                  setAiPreference('unavailable');
+                  setAiPreferenceError('Your AI preference could not be checked. This photo has not been sent.');
+                }
+              }
             } else {
               // API unavailable (quota, rate-limit, or server error) —
               // show error flash, then keep the photo so the user can fill in manually.
@@ -1046,23 +1071,6 @@ export default function AddItemScreen() {
     setShowAiConsent(false);
     setClassifying(false);
     setAiPreferenceError(null);
-  };
-
-  const retryAiForCurrentPhoto = async () => {
-    const asset = pendingAiAsset;
-    if (!asset || savingAiPreference) return;
-    setAiPreferenceError(null);
-    try {
-      const preference = await getAiProcessingPreference();
-      setAiPreference(preference);
-      if (preference === 'allowed') {
-        await pickImage(false, asset, true);
-      } else {
-        setShowAiConsent(true);
-      }
-    } catch {
-      setAiPreferenceError('Your AI preference could not be checked. This photo has not been sent.');
-    }
   };
 
   const retryClassification = async () => {
@@ -1498,7 +1506,12 @@ export default function AddItemScreen() {
         )}
         {/* ── Step 0: pick photo + category ─────────────────────────────── */}
         {step === 0 ? (
-          <Animated.View entering={FadeInDown.duration(400)}>
+          aiPreference === 'checking' ? (
+            <View style={styles.preferenceLoading}>
+              <ActivityIndicator color={Colors.sage} />
+              <Text style={styles.preferenceLoadingText}>Preparing your photo…</Text>
+            </View>
+          ) : <Animated.View entering={FadeInDown.duration(400)}>
             <Text style={styles.sectionTitle}>Choose Photo</Text>
             <View style={styles.photoActions}>
               <AppButton
@@ -1608,23 +1621,13 @@ export default function AddItemScreen() {
               </View>
             )}
 
-            {photoUri && !replaceItemId && (aiPreference !== 'allowed' || !!aiPreferenceError) && !classifying && manualOnly !== 'true' && (
-              <View style={styles.aiPausedCard}>
-                <Text style={styles.aiPausedTitle}>AI processing is paused</Text>
-                <Text style={styles.aiPausedCopy}>
-                  Your selected photo stays here. You can enter item details yourself or choose to use AI for this photo.
-                </Text>
-                {aiPreferenceError && <Text style={styles.aiPausedError}>{aiPreferenceError}</Text>}
-                <AppButton
-                  label="Use AI for this photo"
-                  disabled={savingAiPreference || !pendingAiAsset}
-                  busy={savingAiPreference}
-                  onPress={retryAiForCurrentPhoto}
-                  variant="secondary"
-                  size="compact"
-                  buttonStyle={styles.aiPausedAction}
-                />
-              </View>
+            {photoUri && !replaceItemId && !isGuest && !classifying && manualOnly !== 'true' &&
+              (aiPreference === 'declined' || aiPreferenceError) && (
+              <Text style={styles.aiPreferenceNote}>
+                {aiPreference === 'declined' && !aiPreferenceError
+                  ? 'Amodka AI is off. You can turn it on in Profile.'
+                  : aiPreferenceError}
+              </Text>
             )}
 
             {/* ── Remaining removals count ───────────────────────────────── */}
@@ -2304,6 +2307,8 @@ const styles = StyleSheet.create({
   closeBtn:          { minWidth: 56, height: 44, alignItems: 'flex-start', justifyContent: 'center' },
   topTitle:          { fontFamily: 'Inter_600SemiBold', fontSize: rs(17), color: Colors.primary },
   scrollContent:     { paddingHorizontal: 20, paddingBottom: 24 },
+  preferenceLoading: { minHeight: 180, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  preferenceLoadingText: { fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary },
   reviewIntro:       { marginTop: 4, marginBottom: 14 },
   eyebrow:           { fontFamily: 'Inter_500Medium', fontSize: rs(10), letterSpacing: 1, color: Colors.sage, marginBottom: 7 },
   reviewTitle:       { fontFamily: 'Inter_600SemiBold', fontSize: rs(21), color: Colors.primary, letterSpacing: -0.5, marginBottom: 5 },
@@ -2356,7 +2361,7 @@ const styles = StyleSheet.create({
   aiPausedCard:      { backgroundColor: Colors.white, borderRadius: 14, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: Colors.border, gap: 8 },
   aiPausedTitle:     { fontFamily: 'Inter_600SemiBold', fontSize: rs(14), color: Colors.primary },
   aiPausedCopy:      { fontFamily: 'Inter_400Regular', fontSize: rs(13), color: Colors.textSecondary, lineHeight: 20 },
-  aiPausedError:     { fontFamily: 'Inter_400Regular', fontSize: rs(12), color: Colors.error },
+  aiPreferenceNote:  { fontFamily: 'Inter_400Regular', fontSize: rs(12), lineHeight: 18, color: Colors.textSecondary, marginBottom: 12 },
   aiPausedAction:    { minHeight: 42, borderRadius: 9, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, marginTop: 2 },
   aiPausedActionText:{ fontFamily: 'Inter_500Medium', fontSize: rs(13), color: Colors.primary },
   classifyingCard:   { backgroundColor: Colors.white, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16, borderWidth: 1, borderColor: Colors.border, gap: 8 },

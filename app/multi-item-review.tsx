@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as Crypto from 'expo-crypto';
@@ -9,6 +9,7 @@ import { wardrobeCategoryLabel } from '@/constants/wardrobeLabels';
 import { colourLabel, colourLabelInSentence } from '@/lib/displayLabels';
 import { colorFamilies, useApp } from '@/contexts/AppContext';
 import { AiProcessingConsent } from '@/components/AiProcessingConsent';
+import { getAiPhotoEntryAction } from '@/lib/aiConsentFlow';
 import { authenticatedApiRequest } from '@/lib/query-client';
 import { getAiProcessingPreference, setAiProcessingPreference } from '@/lib/aiProcessingPreference';
 import { constructMultiItemDraft, B3ConstructionError, type B3RelationshipType, type B3WardrobeFields, type MultiItemClassificationResult } from '@/lib/multiItemConstruction';
@@ -40,7 +41,7 @@ export default function MultiItemReview() {
   const [relationshipConfidence, setRelationshipConfidence] = useState<number | undefined>();
   const [sharedAttributes, setSharedAttributes] = useState<Record<string, string>>({});
   const [editingColourFor, setEditingColourFor] = useState<string | null>(null);
-  const [phase, setPhase] = useState<'checking' | 'consent' | 'paused' | 'loading' | 'review' | 'error'>('checking');
+  const [phase, setPhase] = useState<'checking' | 'consent' | 'loading' | 'review' | 'error'>('checking');
   const [error, setError] = useState('');
   const [failure, setFailure] = useState<ClassificationFailurePresentation | null>(null);
   const [saving, setSaving] = useState(false);
@@ -49,12 +50,23 @@ export default function MultiItemReview() {
   const savingRef = useRef(false);
   useEffect(() => () => { mounted.current = false; }, []);
 
+  const continueInManualEntry = useCallback(() => {
+    if (!uri) {
+      router.back();
+      return;
+    }
+    router.replace({ pathname: '/add-item', params: { initialUri: uri, manualEntry: 'true' } });
+  }, [uri]);
+
   useEffect(() => {
     void getAiProcessingPreference().then(preference => {
       if (!mounted.current) return;
-      setPhase(preference === 'allowed' ? 'loading' : preference === 'not_asked' ? 'consent' : 'paused');
-    }).catch(() => { if (mounted.current) { setError('AI preference could not be checked. No photo was sent.'); setPhase('paused'); } });
-  }, []);
+      const action = getAiPhotoEntryAction(preference);
+      if (action === 'analyse') setPhase('loading');
+      else if (action === 'show_consent') setPhase('consent');
+      else continueInManualEntry();
+    }).catch(() => { if (mounted.current) { setError('AI preference could not be checked. No photo was sent.'); setPhase('error'); } });
+  }, [continueInManualEntry]);
 
   useEffect(() => {
     if (phase !== 'loading' || started.current || !uri) return;
@@ -110,7 +122,22 @@ export default function MultiItemReview() {
             started.current = false;
             setError('');
             setFailure(null);
-            setPhase('consent');
+            try {
+              const preference = await getAiProcessingPreference();
+              if (!mounted.current) return;
+              const action = getAiPhotoEntryAction(preference);
+              if (action === 'show_consent') setPhase('consent');
+              else if (action === 'manual') continueInManualEntry();
+              else {
+                setError('Amodka AI could not start. No photo was sent.');
+                setPhase('error');
+              }
+            } catch {
+              if (mounted.current) {
+                setError('AI preference could not be checked. No photo was sent.');
+                setPhase('error');
+              }
+            }
             return;
           }
           setError('');
@@ -119,7 +146,7 @@ export default function MultiItemReview() {
         }
       }
     })();
-  }, [phase, uri]);
+  }, [continueInManualEntry, phase, uri]);
 
   const confirmSave = async () => {
     if (savingRef.current || selected.length < 2) return;
@@ -203,13 +230,6 @@ export default function MultiItemReview() {
         <Text style={styles.title}>Review pieces</Text>
         <Text style={styles.help}>Confirm each independently wearable piece and how they relate before saving. Only the selected pieces will be added.</Text>
         {(phase === 'checking' || phase === 'loading') && <ActivityIndicator color={Colors.sage} />}
-        {phase === 'paused' && (
-          <>
-            <Text style={styles.help}>{error || 'AI processing is paused. This photo has not been sent.'}</Text>
-            <AppButton label="Continue in manual entry" onPress={() => router.back()} variant="primary" size="compact" buttonStyle={styles.routeButton} />
-            <AppButton label="Use AI for this photo" onPress={() => setPhase('consent')} variant="secondary" size="compact" buttonStyle={styles.routeButton} />
-          </>
-        )}
         {phase === 'error' && (
           <>
             {failure?.kind === 'unreadable' ? (
@@ -238,7 +258,10 @@ export default function MultiItemReview() {
                 )}
               </>
             )}
-            <AppButton label="Return to Add Item" onPress={() => router.back()} variant="secondary" size="compact" buttonStyle={styles.routeButton} />
+            {error && !failure && (
+              <AppButton label="Continue in manual entry" onPress={continueInManualEntry} variant="primary" size="compact" buttonStyle={styles.routeButton} />
+            )}
+            {failure && <AppButton label="Return to Add Item" onPress={() => router.back()} variant="secondary" size="compact" buttonStyle={styles.routeButton} />}
           </>
         )}
         {phase === 'review' && (
@@ -336,13 +359,13 @@ export default function MultiItemReview() {
       <AiProcessingConsent
         visible={phase === 'consent'}
         context="upload"
-        onDismiss={() => router.back()}
+        onDismiss={continueInManualEntry}
         onDecline={() => { void setAiProcessingPreference('declined')
-          .then(() => { if (mounted.current) router.back(); })
-          .catch(() => { if (mounted.current) { setError('Your choice could not be saved. This photo has not been sent.'); setPhase('paused'); } }); }}
+          .then(() => { if (mounted.current) continueInManualEntry(); })
+          .catch(() => { if (mounted.current) { setError('Your choice could not be saved. This photo has not been sent.'); setPhase('error'); } }); }}
         onAllow={() => { void setAiProcessingPreference('allowed')
           .then(() => { if (mounted.current) setPhase('loading'); })
-          .catch(() => { if (mounted.current) { setError('AI preference could not be saved. No photo was sent.'); setPhase('paused'); } }); }} />
+          .catch(() => { if (mounted.current) { setError('AI preference could not be saved. No photo was sent.'); setPhase('error'); } }); }} />
     </View>
   );
 }
