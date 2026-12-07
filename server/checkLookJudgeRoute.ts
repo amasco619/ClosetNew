@@ -14,7 +14,8 @@ import { floorJudgeAnswer, getCheckLookFloorRules } from "./checkLookFloor";
 import { judgeRequestSchema, exportJudgeText, judgeGuard, profileJudgeConstraints, type JudgeRequest } from "./checkLookJudgeInput";
 import { consumeJudgeQuota } from "./checkLookJudgeStore";
 import {
-  checkLookSubmissionStore, waitForCheckLookSubmission, type CheckLookSubmissionStore,
+  checkLookSubmissionStore, isEligibleCheckLookReveal, waitForCheckLookSubmission,
+  type CheckLookSubmissionStore,
 } from "./checkLookIdempotency";
 import { judgeRolloutEnabled } from "./checkLookRollout";
 import { recordVerdict } from "./checkLookFeedback";
@@ -36,6 +37,12 @@ export const _testOverrides: {
   cantJudgeEnabled?: boolean;
   decisiveMissingAskEnabled?: boolean;
   submissions?: CheckLookSubmissionStore;
+  guard?: typeof judgeGuard;
+  floor?: typeof floorJudgeAnswer;
+  floorRules?: typeof getCheckLookFloorRules;
+  exportText?: typeof exportJudgeText;
+  receipt?: typeof recordVerdict;
+  printColoursConditions?: typeof printColoursCantJudgeConditions;
 } = {};
 
 // No raw user data in cache keys; answers are transient and isolated by owner.
@@ -129,21 +136,26 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
   res.setHeader("Cache-Control", "no-store");
   const userId = (req as Request & { authenticatedUser?: { id: string } }).authenticatedUser?.id;
   if (!userId) { res.status(401).json({ error: "authentication_required" }); return; }
-  const enabled = process.env.NODE_ENV === "test" && _testOverrides.enabled !== undefined
-    ? _testOverrides.enabled : judgeRolloutEnabled(userId, judgeEnabled(), process.env.JUDGE_ROLLOUT_PERCENT);
-  if (!enabled) { res.json({ useLocalCheck: true, reason: "disabled" }); return; }
   const rawBody = req.body && typeof req.body === "object" && !Array.isArray(req.body)
     ? req.body as Record<string, unknown> : {};
-  const idempotencyKey = rawBody.idempotencyKey;
+  const hasIdempotencyKey = Object.prototype.hasOwnProperty.call(rawBody, "idempotencyKey");
+  if (hasIdempotencyKey && typeof rawBody.idempotencyKey !== "string") {
+    res.status(400).json({ error: "invalid_check_look_idempotency_key" }); return;
+  }
+  const idempotencyKey = typeof rawBody.idempotencyKey === "string" ? rawBody.idempotencyKey : undefined;
+  const enabled = process.env.NODE_ENV === "test" && _testOverrides.enabled !== undefined
+    ? _testOverrides.enabled : judgeRolloutEnabled(userId, judgeEnabled(), process.env.JUDGE_ROLLOUT_PERCENT);
+  if (!idempotencyKey && !enabled) { res.json({ useLocalCheck: true, reason: "disabled" }); return; }
   const requestBody = { ...rawBody };
   delete requestBody.idempotencyKey;
   const parsed = judgeRequestSchema.safeParse(requestBody);
   if (!parsed.success) { res.status(400).json({ error: "invalid_check_look_request" }); return; }
   const request = parsed.data;
-  if (typeof idempotencyKey !== "string" ||
+  if (idempotencyKey !== undefined &&
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
     res.status(400).json({ error: "invalid_check_look_idempotency_key" }); return;
   }
+  const submissionKey = idempotencyKey ?? "";
   const requestHash = canonicalHash(request);
   const submissions = process.env.NODE_ENV === "test" && _testOverrides.submissions
     ? _testOverrides.submissions : checkLookSubmissionStore;
@@ -161,7 +173,7 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
     }
     if (state.state === "pending") {
       try {
-        const settled = await waitForCheckLookSubmission(submissions, userId, idempotencyKey, requestHash);
+        const settled = await waitForCheckLookSubmission(submissions, userId, submissionKey, requestHash);
         if (settled.state === "complete") sendStored(settled.response);
         else if (settled.state === "conflict") res.status(409).json({ error: "check_look_idempotency_key_reused" });
         else if (settled.state === "missing") return false;
@@ -175,13 +187,16 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
     }
     return false;
   };
-  try {
-    const existing = await submissions.lookup(userId, idempotencyKey, requestHash);
-    if (await answerDuplicate(existing)) return;
-  } catch {
-    res.status(503).json({ error: "check_look_idempotency_unavailable", retry: true });
-    return;
+  if (submissionKey) {
+    try {
+      const existing = await submissions.lookup(userId, submissionKey, requestHash);
+      if (await answerDuplicate(existing)) return;
+    } catch {
+      res.status(503).json({ error: "check_look_idempotency_unavailable", retry: true });
+      return;
+    }
   }
+  if (!enabled) { res.json({ useLocalCheck: true, reason: "disabled" }); return; }
   let context: OwnedContext;
   let premium: boolean;
   let lookupTimer: ReturnType<typeof setTimeout> | undefined;
@@ -221,31 +236,45 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
       res.status(503).json({ error: "check_look_membership_unavailable", retry: true }); return;
     }
   }
-  const guard = judgeGuard(request, context.items, context.groups, context.constraints);
+  const guardFn = process.env.NODE_ENV === "test" && _testOverrides.guard ? _testOverrides.guard : judgeGuard;
+  const floorFn = process.env.NODE_ENV === "test" && _testOverrides.floor ? _testOverrides.floor : floorJudgeAnswer;
+  const floorRulesFn = process.env.NODE_ENV === "test" && _testOverrides.floorRules
+    ? _testOverrides.floorRules : getCheckLookFloorRules;
+  const exportTextFn = process.env.NODE_ENV === "test" && _testOverrides.exportText
+    ? _testOverrides.exportText : exportJudgeText;
+  const receiptFn = process.env.NODE_ENV === "test" && _testOverrides.receipt
+    ? _testOverrides.receipt : recordVerdict;
+  const guard = guardFn(request, context.items, context.groups, context.constraints);
   const floorFacts = { request, items: context.items, guard, constraints: context.constraints };
-  console.info(JSON.stringify({ event: "check_look_floor", firedRules: getCheckLookFloorRules(floorFacts) }));
-  let claimed: Awaited<ReturnType<typeof submissions.claim>>;
-  try {
-    claimed = await submissions.claim(userId, idempotencyKey, requestHash);
-    if (claimed.state !== "claimed" && await answerDuplicate(claimed)) return;
-    if (claimed.state !== "claimed") {
-      claimed = await submissions.claim(userId, idempotencyKey, requestHash);
+  console.info(JSON.stringify({ event: "check_look_floor", firedRules: floorRulesFn(floorFacts) }));
+  if (submissionKey) {
+    let claimed: Awaited<ReturnType<typeof submissions.claim>>;
+    try {
+      claimed = await submissions.claim(userId, submissionKey, requestHash);
       if (claimed.state !== "claimed" && await answerDuplicate(claimed)) return;
-    }
-    if (claimed.state !== "claimed") {
+      if (claimed.state !== "claimed") {
+        claimed = await submissions.claim(userId, submissionKey, requestHash);
+        if (claimed.state !== "claimed" && await answerDuplicate(claimed)) return;
+      }
+      if (claimed.state !== "claimed") {
+        res.status(503).json({ error: "check_look_idempotency_unavailable", retry: true });
+        return;
+      }
+    } catch {
       res.status(503).json({ error: "check_look_idempotency_unavailable", retry: true });
       return;
     }
-  } catch {
-    res.status(503).json({ error: "check_look_idempotency_unavailable", retry: true });
-    return;
   }
   const finalizeResponse = async (
     body: Record<string, unknown>, status = 200, revealEligible = false,
   ): Promise<void> => {
+    if (!submissionKey) {
+      res.status(status).json(body);
+      return;
+    }
     try {
       const stored = await submissions.finalize(
-        userId, idempotencyKey, requestHash, { status, body }, premium, revealEligible,
+        userId, submissionKey, requestHash, { status, body }, premium, revealEligible,
       );
       sendStored(stored);
     } catch {
@@ -255,7 +284,9 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
   const cantJudgeEnabled = process.env.NODE_ENV === "test" && _testOverrides.cantJudgeEnabled !== undefined
     ? _testOverrides.cantJudgeEnabled : CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_ENABLED;
   if (cantJudgeEnabled) {
-    const conditions = printColoursCantJudgeConditions(request, context.items, context.groups);
+    const conditionsFn = process.env.NODE_ENV === "test" && _testOverrides.printColoursConditions
+      ? _testOverrides.printColoursConditions : printColoursCantJudgeConditions;
+    const conditions = conditionsFn(request, context.items, context.groups);
     if (conditions.length) {
       console.info(JSON.stringify({
         event: "check_look_print_colours_cant_judge",
@@ -263,20 +294,23 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
         conditions,
       }));
       await finalizeResponse(premium
-        ? { verdict: "Can't judge", reason: CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON }
+        ? {
+            verdict: "Can't judge", reason: CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON,
+            ...(submissionKey ? { reasonAccess: "premium" } : {}),
+          }
         : { verdict: "Can't judge" });
       return;
     }
   }
   const missingFacts = missingFactsFromGuard(guard.missing);
-  const text = exportJudgeText(request, context.items, context.groups, context.constraints, guard);
+  const text = exportTextFn(request, context.items, context.groups, context.constraints, guard);
   try {
     const consume = process.env.NODE_ENV === "test" && _testOverrides.quota ? _testOverrides.quota : consumeJudgeQuota;
     if (!(await consume(userId, premium)).allowed) {
       await finalizeResponse({ error: "check_look_daily_limit" }, 429); return;
     }
   } catch {
-    await submissions.release(userId, idempotencyKey, requestHash).catch(() => {});
+    if (submissionKey) await submissions.release(userId, submissionKey, requestHash).catch(() => {});
     res.status(503).json({ error: "check_look_quota_unavailable" }); return;
   }
   try {
@@ -311,7 +345,7 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
       });
       cache.set(userId, entries);
     }
-    const floor = floorJudgeAnswer(answer, floorFacts);
+    const floor = floorFn(answer, floorFacts);
     answer = floor.answer;
     const decisive = decisiveMissingAsk(answer.result.verdict, request.brief, guard.missing,
       process.env.NODE_ENV === "test" && _testOverrides.decisiveMissingAskEnabled !== undefined
@@ -324,7 +358,7 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
         event: "check_look_decisive_missing_ask", label: decisive.label, context: request.brief.context,
       }));
     }
-    const requestId = await recordVerdict({
+    const requestId = await receiptFn({
       user_id: userId, model_verdict: modelVerdict, final_verdict: answer.result.verdict,
       floor_rules: floor.firedRules, payload_text: text, model_served: answer.modelVersion || null,
       prompt_hash: CHECK_LOOK_PROMPT_HASH,
@@ -332,16 +366,22 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
     const feedback = requestId && answer.result.verdict !== "Ask" ? { request_id: requestId } : {};
     if (!premium) {
       if (answer.result.verdict === "Ask") {
-        await finalizeResponse({ verdict: "Can't judge", askWithheld: true }); return;
+        await finalizeResponse({
+          verdict: "Can't judge", ...(submissionKey ? { askWithheld: true } : {}),
+        });
+        return;
       }
       await finalizeResponse({
-        verdict: answer.result.verdict, reason: answer.result.reason, ...feedback,
-      }, 200, true);
+        verdict: answer.result.verdict,
+        ...(submissionKey ? { reason: answer.result.reason } : {}),
+        ...feedback,
+      }, 200, submissionKey.length > 0 &&
+        isEligibleCheckLookReveal(answer.result.verdict, answer.result.reason));
       return;
     }
     await finalizeResponse({
       verdict: answer.result.verdict, reason: answer.result.reason,
-      reasonAccess: "premium",
+      ...(submissionKey ? { reasonAccess: "premium" } : {}),
       swapSuggestion: floor.floored || decisive ? null : safeSwap(context, request, userId),
       ...feedback,
       ...(answer.result.verdict === "Ask" && answer.result.missing_fact

@@ -15,6 +15,11 @@ export interface CheckLookSubmissionStore {
   ): Promise<StoredCheckLookResponse>;
 }
 
+export function isEligibleCheckLookReveal(verdict: string, reason: string | null | undefined): boolean {
+  return (verdict === "Works" || verdict === "Almost" || verdict === "Rethink") &&
+    typeof reason === "string" && reason.trim().length > 0;
+}
+
 type Client = Pick<SupabaseClient, "rpc">;
 export const _testOverrides: { client?: Client; timeoutMs?: number; waitMs?: number; pollMs?: number } = {};
 

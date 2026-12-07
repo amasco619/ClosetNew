@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { ApiRequestError, authenticatedApiRequest } from './query-client';
+import type { ApiRequestError, authenticatedApiRequest } from './query-client';
 import type { CheckLookLocalPreflightReason, CheckLookResult } from './checkLook';
-import { CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON } from './checkLook';
 import type { CheckLookRequest } from './checkLookGuard';
+export type { CheckLookRequest } from './checkLookGuard';
 
 export const CHECK_LOOK_BUDGET_MS = 6_000;
 export const JUDGE_DISABLED_FOREGROUND_MS = 15 * 60_000;
@@ -17,20 +17,25 @@ export type CheckLookDisplayResult = (CheckLookResult | {
   askWithheld?: true;
 } | {
   source: 'judge'; tier: 'premium'; verdict: "Can't judge"; reason: string;
-  reasonAccess: 'premium';
+  reasonAccess?: 'premium';
 } | {
   source: 'judge'; tier: 'premium'; verdict: 'Works' | 'Almost' | 'Rethink';
-  reasonAccess: 'premium'; reason: string; swapSuggestion: { replacesId: string; replacementId: string } | null;
+  reasonAccess?: 'premium'; reason: string; swapSuggestion: { replacesId: string; replacementId: string } | null;
 } | {
   source: 'judge'; tier: 'premium'; verdict: 'Ask';
-  reasonAccess: 'premium'; reason: string; question: string; missingFact: JudgeMissingFact;
+  reasonAccess?: 'premium'; reason?: string; question: string; missingFact: JudgeMissingFact;
 } | {
   source: 'judge'; tier: 'free'; verdict: 'Works' | 'Almost' | 'Rethink';
   reasonAccess: 'first-look'; reason: string;
 } | {
   source: 'judge'; tier: 'free'; verdict: 'Works' | 'Almost' | 'Rethink';
   reasonAccess: 'locked';
-}) & { feedbackRequestId?: string };
+}) & {
+  feedbackRequestId?: string;
+  reasonAccess?: CheckLookReasonAccess;
+  reason?: string;
+  askWithheld?: true;
+};
 
 const responseSchema = z.union([
   z.object({ useLocalCheck: z.literal(true), reason: z.enum(['disabled', 'unavailable']) }),
@@ -52,6 +57,33 @@ let lastTick = Date.now();
 let active = true;
 let disabledUntil = 0;
 let tracking = false;
+const pendingSubmissionKeys = new Map<string, string>();
+
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object') return Object.fromEntries(
+    Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, child]) => [key, canonical(child)]),
+  );
+  return value;
+}
+
+function requestSignature(request: CheckLookRequest): string {
+  return JSON.stringify(canonical(request));
+}
+
+export function createCheckLookSubmissionKey(): string {
+  const nativeCrypto = globalThis.crypto as Crypto & { randomUUID?: () => string };
+  if (typeof nativeCrypto?.randomUUID === 'function') return nativeCrypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+    const value = Math.floor(Math.random() * 16);
+    return (char === 'x' ? value : (value & 0x3) | 0x8).toString(16);
+  });
+}
+
+function clearPendingKey(signature: string, key: string) {
+  if (pendingSubmissionKeys.get(signature) === key) pendingSubmissionKeys.delete(signature);
+}
+
 function tick(now = Date.now()) {
   if (active) foregroundMs += Math.max(0, now - lastTick);
   lastTick = now;
@@ -78,8 +110,20 @@ export const _testOverrides: {
   post?: typeof authenticatedApiRequest;
   budgetMs?: number;
 } = {};
+
+function isApiRequestError(error: unknown): error is ApiRequestError {
+  return error instanceof Error && error.name === 'ApiRequestError';
+}
+
+function clientApiError(message: string, kind: ApiRequestError['kind']): ApiRequestError {
+  const error = new Error(message) as ApiRequestError;
+  error.name = 'ApiRequestError';
+  Object.assign(error, { kind });
+  return error;
+}
 export function resetJudgeClientForTests(now = Date.now()) {
   foregroundMs = 0; lastTick = now; active = true; disabledUntil = 0; tracking = false;
+  pendingSubmissionKeys.clear();
 }
 
 export class CheckLookClientError extends Error {}
@@ -106,7 +150,7 @@ function logJudgeClientReason(
 
 export function checkLookErrorMessage(error: unknown, premium: boolean): string {
   if (error instanceof CheckLookClientError) return error.message;
-  if (error instanceof ApiRequestError) {
+  if (isApiRequestError(error)) {
     if (error.status === 429) return `Your ${premium ? 'Premium' : 'Free'} plan includes ${premium ? 30 : 5} look checks a day. Please try again tomorrow.`;
     if (error.kind === 'network') return 'You appear to be offline. Reconnect, then try again.';
     if (error.status === 403) return 'This look could not be checked just now. Please try again.';
@@ -120,6 +164,8 @@ export async function requestCheckLook(
     premium: boolean;
     localPreflightReason?: CheckLookLocalPreflightReason;
     localCheck(): Promise<CheckLookResult>;
+    /** Reuse this value when retrying the same submitted look. */
+    idempotencyKey?: string;
   },
 ): Promise<CheckLookDisplayResult> {
   if (options.localPreflightReason) {
@@ -130,47 +176,59 @@ export async function requestCheckLook(
     logJudgeClientReason('cached_disabled');
     return options.localCheck();
   }
+  const signature = requestSignature(request);
+  const idempotencyKey = options.idempotencyKey ??
+    pendingSubmissionKeys.get(signature) ?? createCheckLookSubmissionKey();
+  pendingSubmissionKeys.set(signature, idempotencyKey);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let response: z.infer<typeof responseSchema>;
   try {
     response = await Promise.race([
       (async () => {
         // Rebuild the envelope: never forward tier, profile, images or other caller data.
-        const res = await (_testOverrides.post ?? authenticatedApiRequest)('POST', '/api/check-my-look', {
+        const post = _testOverrides.post ?? (await import('./query-client')).authenticatedApiRequest;
+        const res = await post('POST', '/api/check-my-look', {
           selection: request.selection, brief: request.brief,
           ...(request.garmentFacts ? { garmentFacts: request.garmentFacts } : {}),
+          idempotencyKey,
         }, { timeoutMs: CHECK_LOOK_BUDGET_MS });
         return responseSchema.parse(await res.json());
       })(),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new ApiRequestError('Deadline', 'timeout')),
+        timer = setTimeout(() => reject(clientApiError('Deadline', 'timeout')),
           _testOverrides.budgetMs ?? CHECK_LOOK_BUDGET_MS);
       }),
     ]);
   } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 401) {
+    if (isApiRequestError(error) && error.status === 401) {
       logJudgeClientReason('auth_required');
+      clearPendingKey(signature, idempotencyKey);
       return options.localCheck();
     }
-    if (error instanceof ApiRequestError &&
+    if (isApiRequestError(error) &&
         error.status === 403 && error.code === 'ai_processing_consent_required') {
       logJudgeClientReason('consent_required');
+      clearPendingKey(signature, idempotencyKey);
       return options.localCheck();
     }
-    if (error instanceof ApiRequestError &&
+    if (isApiRequestError(error) &&
         (error.kind === 'timeout' || error.kind === 'abort')) {
       logJudgeClientReason('timeout');
     } else if (error instanceof z.ZodError || error instanceof SyntaxError) {
       logJudgeClientReason('invalid_response');
     } else {
       logJudgeClientReason('http_error', {
-        status: error instanceof ApiRequestError ? error.status ?? 0 : 0,
+        status: isApiRequestError(error) ? error.status ?? 0 : 0,
       });
+    }
+    if (isApiRequestError(error) && error.status !== undefined && error.status < 500) {
+      clearPendingKey(signature, idempotencyKey);
     }
     throw error;
   } finally { if (timer) clearTimeout(timer); }
 
   if ('useLocalCheck' in response) {
+    clearPendingKey(signature, idempotencyKey);
     if (response.reason === 'disabled') {
       disabledUntil = tick() + JUDGE_DISABLED_FOREGROUND_MS;
       logJudgeClientReason('directive_disabled');
@@ -180,33 +238,65 @@ export async function requestCheckLook(
     return options.localCheck();
   }
   if (response.verdict === "Can't judge") {
-    if (options.premium && response.reason !== CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON) {
+    if (options.premium && (!response.reason || response.reasonAccess !== 'premium' ||
+        response.askWithheld !== undefined)) {
       logJudgeClientReason('invalid_response');
       throw new Error('Invalid Cant judge response');
     }
-    return options.premium
-      ? { source: 'judge', tier: 'premium', verdict: "Can't judge", reason: response.reason! }
-      : { source: 'judge', tier: 'free', verdict: "Can't judge" };
-  }
-  // Defence in depth: free UI objects never contain a reason, question or swap.
-  if (!options.premium || response.reason === undefined) {
-    if (response.verdict === 'Ask') {
+    if (!options.premium && (response.reason !== undefined || response.reasonAccess !== undefined ||
+        (response.askWithheld !== undefined && response.askWithheld !== true))) {
       logJudgeClientReason('invalid_response');
-      throw new Error('Invalid free verdict');
+      throw new Error('Invalid free Cant judge response');
     }
-    return { tier: 'free', verdict: response.verdict,
-      ...(response.request_id ? { feedbackRequestId: response.request_id } : {}) };
+    clearPendingKey(signature, idempotencyKey);
+    return options.premium
+      ? {
+          source: 'judge', tier: 'premium', verdict: "Can't judge",
+          reasonAccess: 'premium', reason: response.reason!,
+        }
+      : {
+          source: 'judge', tier: 'free', verdict: "Can't judge",
+          ...(response.askWithheld ? { askWithheld: true as const } : {}),
+        };
+  }
+  if (response.verdict === 'Ask' && !options.premium) {
+    logJudgeClientReason('invalid_response');
+    throw new Error('Invalid free verdict');
+  }
+  if (!options.premium) {
+    if (response.verdict === 'Ask' || response.askWithheld !== undefined ||
+        (response.reasonAccess === 'first-look' && (!response.reason || !response.reason.trim())) ||
+        (response.reasonAccess === 'locked' && response.reason !== undefined) ||
+        (response.reasonAccess !== 'first-look' && response.reasonAccess !== 'locked')) {
+      logJudgeClientReason('invalid_response');
+      throw new Error('Invalid free reason access');
+    }
+    clearPendingKey(signature, idempotencyKey);
+    return {
+      source: 'judge', tier: 'free', verdict: response.verdict,
+      reasonAccess: response.reasonAccess,
+      ...(response.reasonAccess === 'first-look' ? { reason: response.reason! } : {}),
+      ...(response.request_id ? { feedbackRequestId: response.request_id } : {}),
+    };
+  }
+  if (!response.reason || !response.reason.trim() || response.reasonAccess !== 'premium') {
+    logJudgeClientReason('invalid_response');
+    throw new Error('Premium verdict is missing its explanation');
   }
   if (response.verdict === 'Ask') {
     if (!response.question || !response.missing_fact) {
       logJudgeClientReason('invalid_response');
       throw new Error('Incomplete question');
     }
-    return { source: 'judge', tier: 'premium', verdict: 'Ask',
-      question: response.question, missingFact: response.missing_fact };
+    clearPendingKey(signature, idempotencyKey);
+    return {
+      source: 'judge', tier: 'premium', verdict: 'Ask', reasonAccess: 'premium',
+      reason: response.reason, question: response.question, missingFact: response.missing_fact,
+    };
   }
+  clearPendingKey(signature, idempotencyKey);
   return { source: 'judge', tier: 'premium', verdict: response.verdict,
-    reason: response.reason, swapSuggestion: response.swapSuggestion ?? null,
+    reasonAccess: 'premium', reason: response.reason, swapSuggestion: response.swapSuggestion ?? null,
     ...(response.request_id ? { feedbackRequestId: response.request_id } : {}) };
 }
 
@@ -223,12 +313,13 @@ export type FeedbackReason = typeof FEEDBACK_REASON_CHIPS[number][0];
 export async function sendLookFeedback(requestId: string, thumbs: 'up' | 'down', reason: FeedbackReason | null) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      await (_testOverrides.post ?? authenticatedApiRequest)('POST', '/api/check-my-look/feedback', {
+      const post = _testOverrides.post ?? (await import('./query-client')).authenticatedApiRequest;
+      await post('POST', '/api/check-my-look/feedback', {
         request_id: requestId, thumbs, reason_chip: thumbs === 'down' ? reason : null,
       }, { timeoutMs: CHECK_LOOK_BUDGET_MS });
       return;
     } catch (error) {
-      if (error instanceof ApiRequestError && error.status && error.status < 500) return;
+      if (isApiRequestError(error) && error.status && error.status < 500) return;
     }
   }
 }

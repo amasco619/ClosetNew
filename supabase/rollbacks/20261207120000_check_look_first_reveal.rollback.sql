@@ -1,3 +1,4 @@
+-- DRAFT ONLY: run only after separately approved rollback conditions are met.
 BEGIN;
 
 DO $rollback$

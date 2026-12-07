@@ -1,3 +1,4 @@
+-- DRAFT ONLY: do not apply until separately approved.
 BEGIN;
 
 CREATE TABLE public.check_look_submissions (
@@ -159,11 +160,12 @@ BEGIN
   END IF;
 
   v_response := p_response_body;
-  v_has_reason := pg_catalog.jsonb_typeof(p_response_body->'reason') = 'string'
+  v_has_reason := p_response_body->>'useLocalCheck' IS DISTINCT FROM 'true'
+    AND pg_catalog.jsonb_typeof(p_response_body->'reason') = 'string'
     AND pg_catalog.length(pg_catalog.btrim(p_response_body->>'reason')) > 0;
 
   IF p_is_premium THEN
-    v_response := v_response - 'reasonAccess';
+    v_response := v_response - 'reasonAccess' - 'askWithheld';
     IF v_has_reason THEN
       v_response := v_response || pg_catalog.jsonb_build_object('reasonAccess', 'premium');
     END IF;
@@ -175,15 +177,23 @@ BEGIN
     ON CONFLICT (user_id) DO NOTHING;
     GET DIAGNOSTICS v_inserted = ROW_COUNT;
     IF v_inserted = 1 THEN
-      v_response := (v_response - 'reasonAccess')
+      v_response := (v_response - 'reasonAccess' - 'askWithheld')
         || pg_catalog.jsonb_build_object('reasonAccess', 'first-look');
     ELSE
-      v_response := (v_response - 'reason' - 'reasonAccess' - 'question' - 'missing_fact' - 'swapSuggestion')
+      v_response := (v_response - 'reason' - 'reasonAccess' - 'askWithheld'
+        - 'question' - 'missing_fact' - 'swapSuggestion')
         || pg_catalog.jsonb_build_object('reasonAccess', 'locked');
     END IF;
   ELSE
-    v_response := v_response - 'reason' - 'reasonAccess' - 'question' - 'missing_fact' - 'swapSuggestion';
-    IF p_response_body->'askWithheld' IS DISTINCT FROM 'true'::jsonb THEN
+    IF p_response_body->>'useLocalCheck' = 'true' THEN
+      v_response := v_response - 'reasonAccess' - 'askWithheld'
+        - 'question' - 'missing_fact' - 'swapSuggestion';
+    ELSE
+      v_response := v_response - 'reason' - 'reasonAccess'
+        - 'question' - 'missing_fact' - 'swapSuggestion';
+    END IF;
+    IF p_response_body->>'verdict' <> 'Can''t judge'
+       OR p_response_body->'askWithheld' IS DISTINCT FROM 'true'::jsonb THEN
       v_response := v_response - 'askWithheld';
     END IF;
   END IF;
