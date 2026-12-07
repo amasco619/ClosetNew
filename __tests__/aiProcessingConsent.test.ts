@@ -12,9 +12,9 @@ async function main() {
   const consentCopy = readFileSync("components/AiProcessingConsent.tsx", "utf8");
   assert.doesNotMatch(consentCopy, /PhotoRoom|Google Gemini/,
     "the user-facing disclosure must not expose provider names");
-  assert.match(consentCopy, /third-party AI models and image-processing services/);
-  assert.match(consentCopy, /Allow AI processing/);
-  assert.match(consentCopy, /You can decline and continue without AI processing/);
+  assert.match(consentCopy, /Amodka AI reads your garment photos/);
+  assert.match(consentCopy, /Allow Amodka AI/);
+  assert.match(consentCopy, /You can decline and carry on by entering details yourself/);
   // The limiter uses Supabase now; removing DATABASE_URL no longer isolates it.
   const [routes, consent, limiter] = await Promise.all([
     import("../server/routes"),

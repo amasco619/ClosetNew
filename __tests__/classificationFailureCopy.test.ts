@@ -6,6 +6,7 @@ import { transform } from 'esbuild';
 import {
   classificationFailurePresentation, isContentGuardrailError, PHOTO_REFUSAL_TITLE, PHOTO_REFUSAL_BODY,
 } from '../lib/classificationRefusal';
+import { getAiPhotoEntryAction } from '../lib/aiConsentFlow';
 import { runClassifyUri, selectRetryableClassificationUris, type BulkItemCore } from '../lib/bulkClassifyCore';
 import { B3ConstructionError } from '../lib/multiItemConstruction';
 
@@ -87,6 +88,10 @@ async function main() {
       setClassifying: noop, setClassifyFlash: noop, reportUploadError: noop, finishClassifying: noop,
       setShowPhotoRefusal: (value: boolean) => { unreadable = value; },
       setAnalysisFailure: (value: unknown) => { singleFailure = value; },
+      setAiPreference: noop,
+      setAiPreferenceError: noop,
+      getAiProcessingPreference: async () => 'not_asked',
+      getAiPhotoEntryAction,
       setStep: (step: number) => { openedManualForm = step === 1; },
       setShowAiConsent: (value: boolean) => { singleConsent = value; },
       retryPhotoRef, setPendingAiAsset: noop,
@@ -94,7 +99,9 @@ async function main() {
     let multiFailure: any; let phase = ''; let countError = '';
     await compile(`const run = async () => { ${multiCatch} };`, {
       caughtError, B3ConstructionError, classificationFailurePresentation, stage: 'classification',
-      started: { current: true },
+      started: { current: true }, mounted: { current: true },
+      getAiProcessingPreference: async () => 'not_asked', getAiPhotoEntryAction,
+      continueInManualEntry: noop,
       setFailure: (value: unknown) => { multiFailure = value; },
       setPhase: (value: string) => { phase = value; },
       setError: (value: string) => { countError = value; },

@@ -12,7 +12,7 @@ async function testRetryFeedback() {
   assert.match(addItem, /retryingClassificationRef\.current\) return/);
   assert.match(addItem, /disabled=\{retryingClassification\}/);
   assert.match(addItem, /retryingClassification\s*\?\s*'Checking AI preference…'/);
-  assert.match(addItem, /\(aiPreference !== 'allowed' \|\| !!aiPreferenceError\)/,
+  assert.match(addItem, /\(aiPreference === 'declined' \|\| aiPreferenceError\)/,
     'preference failures remain visible when cached state is allowed');
 
   const handler = addItem.match(/const retryClassification = async \(\) => \{([\s\S]*?)\n  \};/);
@@ -52,10 +52,15 @@ async function testRetryFeedback() {
     addItem.indexOf('if (!preferenceChecked) {'),
     addItem.indexOf('setClassifying(true);'),
   );
-  assert.match(preferenceGate, /await getAiProcessingPreference\(\)/);
-  assert.match(preferenceGate, /setAiPreferenceError\('Your AI preference could not be checked\. This photo has not been sent\.'\);\s*setRetryingClassification\(false\);[\s\S]*?return;/);
+  assert.match(addItem, /getAiProcessingPreference\(\)\.then\(preference =>/);
+  assert.match(addItem, /aiPreference === 'checking' \?/,
+    'the photo step waits neutrally for the stored preference');
+  assert.match(preferenceGate, /getAiPhotoEntryAction\(aiPreference\)/);
+  assert.ok(preferenceGate.indexOf('getAiPhotoEntryAction(aiPreference)') < preferenceGate.indexOf('setStep(1)'),
+    'the stored preference is applied before entering photo analysis');
+  assert.match(addItem, /setAiPreferenceError\('Your AI preference could not be checked\. This photo has not been sent\.'\)/);
   assert.doesNotMatch(preferenceGate, /classifyGarment|classifyImage/,
-    'AI classification cannot run before the fresh preference lookup succeeds');
+    'AI classification cannot run before the stored preference permits it');
 }
 
 function testStaleSuggestions() {

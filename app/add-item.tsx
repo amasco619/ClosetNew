@@ -999,12 +999,13 @@ export default function AddItemScreen() {
               setClassifying(false);
               setClassifyFlash('none');
               setAnalysisFailure(null);
+              const consentAsset = retryPhotoRef.current;
               try {
                 const preference = await getAiProcessingPreference();
-                if (requestId !== photoRequestRef.current) return;
+                if (retryPhotoRef.current !== consentAsset) return;
                 setAiPreference(preference);
                 if (getAiPhotoEntryAction(preference) === 'show_consent') {
-                  setPendingAiAsset(retryPhotoRef.current);
+                  setPendingAiAsset(consentAsset);
                   setShowAiConsent(true);
                 } else if (preference === 'declined') {
                   setAiPreferenceError('Amodka AI is off. You can turn it on in Profile.');
@@ -1012,7 +1013,7 @@ export default function AddItemScreen() {
                   setAiPreferenceError('Amodka AI could not start. You can enter details manually.');
                 }
               } catch {
-                if (requestId === photoRequestRef.current) {
+                if (retryPhotoRef.current === consentAsset) {
                   setAiPreference('unavailable');
                   setAiPreferenceError('Your AI preference could not be checked. This photo has not been sent.');
                 }
