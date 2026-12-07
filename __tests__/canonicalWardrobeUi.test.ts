@@ -65,7 +65,7 @@ let row: Record<string, unknown> = {
   created_at: '2026-10-12',
 };
 let items = [mapDbRowToWardrobeItem(row)];
-let failure = false;
+let failure: 'network' | 'unknown' | false = false;
 let pending: Promise<void> | undefined;
 let refresh = () => {};
 let persist!: (user: string, item: WardrobeItem) => Promise<void>;
@@ -89,7 +89,9 @@ const m = {
       maybeSingle: async () => {
         if (pending) await pending;
         assert.deepEqual(filters, { id: 'owned-item', user_id: 'authenticated-owner' });
-        if (failure) return { data: null, error: { message: 'rejected', code: '23514' } };
+        if (failure) return { data: null, error: failure === 'network'
+          ? { message: 'Network request failed' }
+          : { message: 'rejected', code: '23514' } };
         row = { ...row, ...payload! };
         return { data: { id: row.id }, error: null };
       },
@@ -185,10 +187,16 @@ async function main() {
   assert.ok(hasText('Buba'));
   await React.act(async () => byTestID('saved-item-subtype').props.onPress());
   await React.act(async () => byTestID('saved-item-subtype-panel-option-blouse').props.onPress());
-  failure = true;
+  failure = 'network';
   await React.act(async () => { button('Save changes').props.onPress(); await new Promise(setImmediate); });
   assert.equal(row.sub_type, 'buba');
   assert.equal(items[0].subType, 'buba');
+  assert.ok(
+    hasText("You're offline. Your changes are still here. Try again when you're connected."),
+    `screen copy: ${tree.root.findAllByType('Text').map(words).join(' | ')}`,
+  );
+  failure = 'unknown';
+  await React.act(async () => { button('Save changes').props.onPress(); await new Promise(setImmediate); });
   assert.ok(hasText("Your changes weren't saved. Please try again."));
   assert.ok(byTestID('saved-item-subtype'), 'failed correction keeps editor available for retry');
   failure = false;

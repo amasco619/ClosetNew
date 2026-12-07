@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import Module, { createRequire } from 'node:module';
 import React, { useState } from 'react';
 import { act, create, type ReactTestInstance } from 'react-test-renderer';
+import Colors from '../constants/colors';
 import { savedItemEditFeedback } from '../lib/savedItemEditFeedback';
 import { savedEditPhotoHeight } from '../shared/savedEditLayout';
 import { WardrobeCorrectionError } from '../lib/wardrobeSemantics';
@@ -175,11 +176,29 @@ test('shared selected chips render a leading check and retain unselected labels'
   });
   const selected = findHost(renderer.root, 'Pressable', 'selected-chip');
   assert.equal(selected.props.accessibilityState.selected, true);
-  assert.ok(selected.findAll(node => String(node.type) === 'Text').some(node => node.props.children === 'Work'));
-  assert.equal(selected.findAll(node => String(node.type) === 'Icon' && node.props.name === 'checkmark').length, 1);
+  const selectedText = selected.findAll(node => String(node.type) === 'Text')
+    .find(node => node.props.children === 'Work');
+  assert.ok(selectedText);
+  assert.ok(selected.props.style.flat(Infinity).some(
+    (style: any) => style?.backgroundColor === Colors.primary,
+  ), 'selected chips use the navy fill');
+  assert.ok(selectedText.props.style.flat(Infinity).some(
+    (style: any) => style?.color === Colors.textOnDark,
+  ), 'selected labels use the ivory text colour');
+  const selectedCheck = selected.findAll(node => String(node.type) === 'Icon' && node.props.name === 'checkmark');
+  assert.equal(selectedCheck.length, 1);
+  assert.equal(selectedCheck[0].props.color, Colors.textOnDark);
   const plain = findHost(renderer.root, 'Pressable', 'plain-chip');
   assert.equal(plain.props.accessibilityState.selected, false);
   assert.equal(plain.findAll(node => String(node.type) === 'Icon' && node.props.name === 'checkmark').length, 0);
+  const savedEdit = readFileSync('app/item-detail.tsx', 'utf8');
+  const moreDetails = savedEdit.slice(
+    savedEdit.indexOf('<SectionLabel>Occasions</SectionLabel>'),
+    savedEdit.indexOf('<SectionLabel>Purchase price</SectionLabel>'),
+  );
+  assert.equal((moreDetails.match(/<SelectableTagChip/g) ?? []).length, 2);
+  assert.match(moreDetails, /<SelectableTagChip[\s\S]*saved-item-occasion-\$\{tag\}[\s\S]*selected=\{selected\}/);
+  assert.match(moreDetails, /<SelectableTagChip[\s\S]*saved-item-season-\$\{tag\}[\s\S]*selected=\{selected\}/);
   act(() => renderer.unmount());
 });
 

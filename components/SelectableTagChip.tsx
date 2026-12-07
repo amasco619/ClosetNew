@@ -35,7 +35,7 @@ export function SelectableTagChip({
     >
       {selected ? (
         <>
-          <Ionicons name="checkmark" size={14} color={Colors.white} />
+          <Ionicons name="checkmark" size={14} color={Colors.textOnDark} />
           <Text style={[styles.baseText, textStyle, styles.selectedLabel, selectedTextStyle]}>{children}</Text>
         </>
       ) : (
@@ -49,5 +49,5 @@ const styles = StyleSheet.create({
   selectedLayout: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   baseText: { fontFamily: 'Inter_500Medium', fontSize: 13, color: Colors.textSecondary },
   selected: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  selectedLabel: { color: Colors.white },
+  selectedLabel: { color: Colors.textOnDark },
 });
