@@ -73,6 +73,7 @@ const m = {
   items: () => items,
   subscribe: (callback: () => void) => { refresh = callback; },
   update: async (id: string, updates: Partial<WardrobeItem>) => {
+    if (failure === 'network') throw new Error('Network request failed');
     const saved = await saveWardrobeCorrection(items.find(item => item.id === id)!, updates,
       item => persist('authenticated-owner', item));
     items = items.map(item => item.id === id ? saved : item);
@@ -89,9 +90,7 @@ const m = {
       maybeSingle: async () => {
         if (pending) await pending;
         assert.deepEqual(filters, { id: 'owned-item', user_id: 'authenticated-owner' });
-        if (failure) return { data: null, error: failure === 'network'
-          ? { message: 'Network request failed' }
-          : { message: 'rejected', code: '23514' } };
+        if (failure) return { data: null, error: { message: 'rejected', code: '23514' } };
         row = { ...row, ...payload! };
         return { data: { id: row.id }, error: null };
       },
@@ -191,10 +190,7 @@ async function main() {
   await React.act(async () => { button('Save changes').props.onPress(); await new Promise(setImmediate); });
   assert.equal(row.sub_type, 'buba');
   assert.equal(items[0].subType, 'buba');
-  assert.ok(
-    hasText("You're offline. Your changes are still here. Try again when you're connected."),
-    `screen copy: ${tree.root.findAllByType('Text').map(words).join(' | ')}`,
-  );
+  assert.ok(hasText("You're offline. Your changes are still here. Try again when you're connected."));
   failure = 'unknown';
   await React.act(async () => { button('Save changes').props.onPress(); await new Promise(setImmediate); });
   assert.ok(hasText("Your changes weren't saved. Please try again."));
