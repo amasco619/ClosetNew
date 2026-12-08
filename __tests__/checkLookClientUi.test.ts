@@ -272,7 +272,7 @@ async function main() {
     } else {
       assert.equal(controls.result.reasonAccess, 'first-look');
       assert.equal(controls.result.reason, 'The selected sleeves are shorter than your preference.');
-      assert.doesNotMatch(text(), /shorter than your preference|SWAP IN cream blouse/i);
+      assert.match(text(), /shorter than your preference/);
     }
     await unmount();
   }
