@@ -264,6 +264,8 @@ export async function requestCheckLook(
     throw new Error('Invalid free verdict');
   }
   if (!options.premium) {
+    // Older clients can reach the route without a submission key; those replies
+    // intentionally carry only a verdict and do not spend the first-look reveal.
     const legacyKeylessVerdictOnly =
       response.reason === undefined && response.reasonAccess === undefined;
     if (response.verdict === 'Ask' || response.askWithheld !== undefined ||

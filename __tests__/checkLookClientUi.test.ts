@@ -66,7 +66,7 @@ const mocks: Record<string, string> = {
     export const useSafeAreaInsets=()=>({top:0,bottom:0,left:0,right:0});`,
   '@/lib/lookCardPresentation': `export const isHeadwearSubtype=value=>['gele','hijab'].includes(value);`,
   './query-client': `export class ApiRequestError extends Error {
-    constructor(message,kind,status,code){super(message);this.kind=kind;this.status=status;this.code=code}
+    constructor(message,kind,status,code){super(message);this.name='ApiRequestError';this.kind=kind;this.status=status;this.code=code}
     } export const authenticatedApiRequest=()=>{throw Error('Missing test transport')};`,
 };
 async function main() {
@@ -108,6 +108,10 @@ async function main() {
   let savedPrintColours: Array<{ itemId: string; colours: string[] }> = [];
   let ownerId = 'test-owner';
   const reply = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200 });
+  const withoutSubmissionKey = (body: Record<string, unknown>) => {
+    const { idempotencyKey: _idempotencyKey, ...request } = body;
+    return request;
+  };
   const fail = (kind: string, status?: number, code?: string) => async () => {
     throw new api.ApiRequestError('DO NOT SHOW RAW SERVER DETAILS', kind, status, code);
   };
@@ -183,7 +187,9 @@ async function main() {
     calls = []; localCalls = 0; savedPrintColours = [];
     api._testOverrides.post = async (...args: any[]) => {
       if (args[1] === '/api/check-my-look') {
-        assert.equal(judgeRequestSchema.safeParse(args[2]).success, true, 'every mounted request matches the real route schema');
+        const payload = withoutSubmissionKey(args[2]);
+        assert.match(String(args[2].idempotencyKey), /^[0-9a-f-]{36}$/i);
+        assert.equal(judgeRequestSchema.safeParse(payload).success, true, 'every mounted request matches the real route schema');
       }
       calls.push(args);
       return handler();
@@ -203,28 +209,56 @@ async function main() {
   async function unmount() { await React.act(async () => { screen.unmount(); }); }
   const submit = () => press('check-my-look-submit');
 
-  handler = reply({ verdict: 'Almost', reason: 'PRIVATE PREMIUM REASON',
-    swapSuggestion: { replacesId: top.id, replacementId: replacement.id } });
+  handler = reply({
+    verdict: 'Almost', reason: 'FIRST LOOK REASON', reasonAccess: 'first-look',
+  });
   await mount();
   await submit();
-  assert.deepEqual(controls.result, { tier: 'free', verdict: 'Almost' });
-  assert.doesNotMatch(text(), /PRIVATE PREMIUM REASON|Possible swaps/);
+  assert.deepEqual(controls.result, {
+    source: 'judge', tier: 'free', verdict: 'Almost',
+    reasonAccess: 'first-look', reason: 'FIRST LOOK REASON',
+  });
+  assert.doesNotMatch(text(), /FIRST LOOK REASON|Possible swaps/);
   assert.equal(localCalls, 0);
-  assert.deepEqual(calls[0].slice(0, 3), ['POST', '/api/check-my-look', {
+  assert.deepEqual(calls[0].slice(0, 2), ['POST', '/api/check-my-look']);
+  assert.deepEqual(withoutSubmissionKey(calls[0][2]), {
     selection: { itemIds: [top.id, bottom.id], occasion: 'casual' }, brief: { context: 'casual' },
-  }]);
+  });
   assert.equal(calls[0][3].timeoutMs, 6000);
   await unmount();
-  handler = reply({ verdict: 'Works' });
+
+  handler = reply({ verdict: 'Almost', reasonAccess: 'locked' });
   await mount(); await submit();
-  assert.deepEqual(controls.result, { tier: 'free', verdict: 'Works' });
+  assert.deepEqual(controls.result, {
+    source: 'judge', tier: 'free', verdict: 'Almost', reasonAccess: 'locked',
+  });
   assert.equal(localCalls, 0);
+  await unmount();
+
+  const legacyRequestId = '12345678-1234-4123-8123-123456789abc';
+  handler = reply({ verdict: 'Works', request_id: legacyRequestId });
+  await mount(); await submit();
+  assert.deepEqual(controls.result, {
+    source: 'judge', tier: 'free', verdict: 'Works', feedbackRequestId: legacyRequestId,
+  });
+  assert.equal(Object.hasOwn(controls.result, 'reasonAccess'), false,
+    'legacy keyless responses stay verdict-only and do not invent reveal access');
+  await unmount();
+
+  handler = reply({ verdict: 'Almost', reason: 'PRIVATE PREMIUM REASON' });
+  await mount(); await submit();
+  assert.equal(controls.result, null, 'a Free reason without declared access is rejected');
+  assert.equal(localCalls, 0, 'an invalid response does not fall back to local scoring');
+  assert.equal(controls.error, 'Your look could not be checked just now. Please try again.');
+  assert.match(text(), /Your look could not be checked just now\. Please try again\./);
+  assert.doesNotMatch(text(), /PRIVATE PREMIUM REASON/);
   await unmount();
 
   for (const premium of [false, true]) {
     handler = reply({
       verdict: 'Almost',
       reason: 'The selected sleeves are shorter than your preference.',
+      ...(premium ? { reasonAccess: 'premium' } : { reasonAccess: 'first-look' }),
       swapSuggestion: { replacesId: top.id, replacementId: replacement.id },
     });
     await mount(premium, true, true);
@@ -236,20 +270,21 @@ async function main() {
       assert.match(text(), /shorter than your preference/);
       assert.match(text(), /SWAP IN cream blouse/i);
     } else {
-      assert.deepEqual(controls.result, { tier: 'free', verdict: 'Almost' });
+      assert.equal(controls.result.reasonAccess, 'first-look');
+      assert.equal(controls.result.reason, 'The selected sleeves are shorter than your preference.');
       assert.doesNotMatch(text(), /shorter than your preference|SWAP IN cream blouse/i);
     }
     await unmount();
   }
 
-  handler = reply({ verdict: 'Works', reason: 'The pieces work well together.',
+  handler = reply({ verdict: 'Works', reason: 'The pieces work well together.', reasonAccess: 'premium',
     swapSuggestion: { replacesId: top.id, replacementId: replacement.id } });
   await mount(true);
   await submit();
   assert.match(text(), /The pieces work well together/);
   assert.match(text(), /SWAP IN cream blouse/i);
   await unmount();
-  handler = reply({ verdict: 'Works', reason: 'A calm balance.', swapSuggestion: null });
+  handler = reply({ verdict: 'Works', reason: 'A calm balance.', reasonAccess: 'premium', swapSuggestion: null });
   await mount(true);
   await submit();
   assert.match(text(), /A calm balance/);
@@ -258,13 +293,15 @@ async function main() {
 
   for (const premium of [false, true]) {
     handler = reply(premium
-      ? { verdict: "Can't judge", reason: "We can't judge this without the print's colours." }
-      : { verdict: "Can't judge" });
+      ? { verdict: "Can't judge", reason: "We can't judge this without the print's colours.", reasonAccess: 'premium' }
+      : { verdict: "Can't judge", askWithheld: true });
     await mount(premium);
     await submit();
     assert.equal(controls.result.verdict, "Can't judge");
     if (!premium) {
-      assert.deepEqual(controls.result, { source: 'judge', tier: 'free', verdict: "Can't judge" },
+      assert.deepEqual(controls.result, {
+        source: 'judge', tier: 'free', verdict: "Can't judge", askWithheld: true,
+      },
         'the mounted Free Ask projection contains no reason, question, swap or feedback receipt');
     }
     assert.equal(node('check-my-look-error'), undefined, "Can't judge is a result, not an error state");
@@ -310,7 +347,7 @@ async function main() {
   await unmount();
 
   for (const context of ['traditional-wedding', 'owambe', 'naming-ceremony']) {
-    handler = reply({ verdict: 'Works' });
+    handler = reply({ verdict: 'Works', reason: 'A balanced look.', reasonAccess: 'first-look' });
     await mount();
     if (context !== 'owambe') await press('check-my-look-more-occasions');
     await press(`check-my-look-occasion-${context}`);
@@ -359,7 +396,7 @@ async function main() {
     'denomination', 'assigned_set', 'announced_colours', 'hem_position', 'sleeve_lining',
     'sleeve_length', 'back_strap_coverage', 'print_colours',
   ]) {
-    handler = reply({ verdict: 'Ask', reason: 'A detail is missing.',
+    handler = reply({ verdict: 'Ask', reason: 'A detail is missing.', reasonAccess: 'premium',
       question: fact === 'sleeve_length' ? 'How long are the sleeves on this piece?'
         : fact === 'print_colours' ? 'Which colours can you see in the print?' : 'Could you confirm this detail?',
       missing_fact: fact, swapSuggestion: null });
@@ -394,7 +431,7 @@ async function main() {
       : fact === 'print_colours' ? /Which colours can you see in the print\?/
       : /Could you confirm this detail/);
     assert.doesNotMatch(text(), /Not judged|A detail is missing/);
-    handler = reply({ verdict: 'Works', reason: 'Thank you.', swapSuggestion: null });
+    handler = reply({ verdict: 'Works', reason: 'Thank you.', reasonAccess: 'premium', swapSuggestion: null });
     if (fact === 'print_colours') {
       for (const colour of ['teal', 'purple', 'gold']) {
         assert.ok(node(`check-my-look-print-colours-${top.id}-${colour}`), `${colour} chip is available`);
@@ -402,7 +439,7 @@ async function main() {
       }
       assert.equal(node(`check-my-look-print-colours-${top.id}-red`).props.disabled, true,
         'a fourth colour cannot be selected');
-      handler = reply({ verdict: 'Works', reason: 'Thank you.', swapSuggestion: null });
+      handler = reply({ verdict: 'Works', reason: 'Thank you.', reasonAccess: 'premium', swapSuggestion: null });
       await press('check-my-look-save-print-colours');
       assert.deepEqual(savedPrintColours, [{ itemId: top.id, colours: ['teal', 'purple', 'gold'] }]);
     }
@@ -440,25 +477,29 @@ async function main() {
     }
     if (fact === 'hem_position') assert.equal(latestRequest!.garmentFacts?.[dress.id].hemPosition, 'at-or-below-knee');
     if (fact === 'print_colours') {
-      assert.deepEqual(calls[1][2], calls[0][2], 'the exact same selection and brief are resubmitted after saving');
+      assert.deepEqual(withoutSubmissionKey(calls[1][2]), withoutSubmissionKey(calls[0][2]),
+        'the exact same selection and brief are resubmitted after saving');
     }
     await unmount();
   }
 
-  handler = reply({ verdict: 'Ask', reason: 'One fact is missing.',
+  handler = reply({ verdict: 'Ask', reason: 'One fact is missing.', reasonAccess: 'premium',
     question: 'Which colours can you see in the print?', missing_fact: 'print_colours', swapSuggestion: null });
   await mount(true, true, false, true); await submit();
   assert.ok(node(`check-my-look-print-colours-${top.id}-not-sure`));
   await press(`check-my-look-print-colours-${top.id}-not-sure`);
-  handler = reply({ verdict: 'Almost', reason: 'Thank you.', swapSuggestion: null });
+  handler = reply({ verdict: 'Almost', reason: 'Thank you.', reasonAccess: 'premium', swapSuggestion: null });
   await press('check-my-look-save-print-colours');
   assert.deepEqual(savedPrintColours, [{ itemId: top.id, colours: [] }]);
-  assert.deepEqual(calls[1][2], calls[0][2]);
+  assert.deepEqual(withoutSubmissionKey(calls[1][2]), withoutSubmissionKey(calls[0][2]));
   await unmount();
 
   for (const premium of [false, true]) {
     const requestId = '12345678-1234-4123-8123-123456789abc';
-    handler = reply({ verdict: 'Works', ...(premium ? { reason: 'A balanced look.' } : {}), request_id: requestId });
+    handler = reply({
+      verdict: 'Works', reason: 'A balanced look.',
+      reasonAccess: premium ? 'premium' : 'first-look', request_id: requestId,
+    });
     await mount(premium); await submit();
     assert.ok(screen.root.findAllByProps({ testID: 'check-look-feedback' }).length);
     assert.ok(node('check-look-thumb-up')); assert.ok(node('check-look-thumb-down'));
@@ -511,10 +552,12 @@ async function main() {
   handler = () => new Promise(resolve => { release = resolve; });
   await mount(); await submit();
   await React.act(async () => { controls.cancel(); });
-  await React.act(async () => { release(new Response(JSON.stringify({ verdict: 'Works' }))); });
+   await React.act(async () => { release(new Response(JSON.stringify({
+     verdict: 'Works', reason: 'A balanced look.', reasonAccess: 'first-look',
+   }))); });
   assert.equal(controls.result, null, 'a response arriving after close is discarded');
   assert.equal(controls.checking, false); await unmount();
-  handler = reply({ verdict: 'Works' });
+  handler = reply({ verdict: 'Works', reason: 'A balanced look.', reasonAccess: 'first-look' });
   await mount(false, true, false, false, true);
   await submit();
   assert.equal(calls.length, 1, 'a confirmed co-ord is sent to the judge');
