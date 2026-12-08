@@ -1095,7 +1095,11 @@ async function main() {
     { source: 'judge', tier: 'premium', verdict: 'Works', reason: 'A polished look.', swapSuggestion: null },
     { source: 'judge', tier: 'premium', verdict: 'Almost', reason: 'A small adjustment.', swapSuggestion: null },
     { source: 'judge', tier: 'premium', verdict: 'Rethink', reason: 'Try a different balance.', swapSuggestion: null },
-    { source: 'judge', tier: 'premium', verdict: 'Ask', question: 'Which colour is the print?', missingFact: 'print_colours' },
+    {
+      source: 'judge', tier: 'premium', verdict: 'Ask',
+      reason: 'The print colours determine how this look reads.',
+      question: 'Which colour is the print?', missingFact: 'print_colours',
+    },
     { source: 'judge', tier: 'premium', verdict: "Can't judge", reason: 'We cannot judge this yet.' },
     { tier: 'premium', verdict: 'Not judged', message: "Your verdict isn't available yet. We're still perfecting it." },
   ];
@@ -1110,6 +1114,16 @@ async function main() {
       `the full-height verdict view renders ${result.verdict}`);
     assert.ok(verdictView());
     assertEditPlacement(result.verdict);
+    if (result.verdict === 'Ask') {
+      const ask = screen.root.findAllByType('View').find(node => node.props.testID === 'check-my-look-ask');
+      assert.ok(ask);
+      assert.equal(editCheckText(ask.children[0] as Parameters<typeof editCheckText>[0]), result.question);
+      assert.equal(editCheckText(ask.children[1] as Parameters<typeof editCheckText>[0]), result.reason,
+        'Premium Ask shows its reason directly below the question heading');
+      assert.equal((ask.children[1] as { props: Record<string, unknown> }).props.testID, 'check-my-look-ask-reason');
+      const reasonStyle = (ask.children[1] as { props: Record<string, unknown> }).props.style as Record<string, unknown>;
+      assert.equal(reasonStyle.color, UI_TOKENS.color.muted);
+    }
     if (result.verdict === 'Not judged') {
       const note = screen.root.findAllByType('View')
         .find(node => node.props.testID === 'check-my-look-not-judged-note');
@@ -1187,7 +1201,10 @@ async function main() {
   await React.act(async () => {
     screen.update(React.createElement(Component, {
       ...limitedProps, isPremium: false, freeRemaining: 5, error: null,
-      result: { tier: 'free', verdict: 'Works', feedbackRequestId: undefined },
+      result: {
+        source: 'judge', tier: 'free', verdict: 'Works',
+        reason: 'A first-look explanation.', reasonAccess: 'first-look',
+      },
     }));
   });
   assert.ok(verdictScroll() && containsTestId(verdictScroll() as { children: unknown[]; props?: Record<string, unknown> },
@@ -1257,39 +1274,119 @@ async function main() {
     });
     assert.ok(feedbackView(), `${verdict} with a request ID keeps feedback`);
   }
-  for (const [result, expectedUpsells] of [
-    [{ tier: 'free', verdict: 'Works', reason: 'must not render', feedbackRequestId: 'free-works' }, 1],
-    [{ tier: 'free', verdict: 'Almost', reason: 'must not render' }, 1],
-    [{ tier: 'free', verdict: 'Rethink', reason: 'must not render' }, 1],
-    [{ source: 'judge', tier: 'free', verdict: "Can't judge", reason: 'must not render' }, 1],
-    [{ tier: 'free', verdict: 'Not judged', message: CHECK_LOOK_UNAVAILABLE_COPY }, 0],
-  ] as const) {
+  const firstLookReason = 'A free reason shown on the first eligible look.';
+  const freeFirstLook: CheckLookDisplayResult = {
+    source: 'judge', tier: 'free', verdict: 'Works', reason: firstLookReason,
+    reasonAccess: 'first-look', feedbackRequestId: 'free-first-look',
+  };
+  await React.act(async () => {
+    screen.update(React.createElement(Component, {
+      ...limitedProps, isPremium: false, freeRemaining: 5, error: null, result: freeFirstLook,
+    }));
+  });
+  assertEditPlacement('Free first look');
+  const firstLookLabel = screen.root.findAllByType('Text')
+    .find(node => node.props.testID === 'check-my-look-first-look-label');
+  assert.equal(editCheckText(firstLookLabel!), 'YOUR FIRST LOOK, ON US');
+  assert.equal(editCheckText(screen.root.findAllByType('Text')
+    .find(node => node.props.testID === 'check-my-look-first-look-reason')!), firstLookReason);
+  const firstLookLabelStyle = firstLookLabel?.props.style as Record<string, unknown>;
+  assert.equal(firstLookLabelStyle.color, UI_TOKENS.color.bronze);
+  assert.equal(firstLookLabelStyle.letterSpacing, 1.1);
+  assert.equal(firstLookLabelStyle.fontSize, 11);
+  assert.match(textContent(), /That's your free reason\. Premium explains every look and, where one helps, suggests a safe swap\./);
+  assert.ok(pressable('check-my-look-see-premium'));
+  assert.ok(feedbackView(), 'first-look feedback thumbs remain available');
+  assert.equal(screen.root.findAllByType('View').some(node =>
+    node.props.testID === 'check-my-look-swap-card'), false,
+  'the first-look card never adds a swap card');
+  const freeContent = () => screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-free-access-content');
+  const firstLookCard = screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-free-upsell');
+  assert.ok(firstLookCard && freeContent());
+  assert.ok(editCheckTree(freeContent()!).some(node =>
+    node.props.testID === 'check-my-look-free-upsell'),
+  'the first-look card occupies the shared Free access slot');
+  assert.equal((firstLookCard.props.style as Array<Record<string, unknown>>)
+    .some(style => style?.padding === 12), true, 'the first-look card is smaller than the locked card');
+  const upgradesBeforeFirstLook = upgradeAfterCloseCalls;
+  await press('check-my-look-see-premium');
+  assert.equal(upgradeAfterCloseCalls, upgradesBeforeFirstLook + 1,
+    'See Premium delegates to onUpgrade exactly once');
+
+  const freeLocked: CheckLookDisplayResult = {
+    source: 'judge', tier: 'free', verdict: 'Almost', reasonAccess: 'locked',
+  };
+  await React.act(async () => {
+    screen.update(React.createElement(Component, {
+      ...limitedProps, isPremium: false, freeRemaining: 5, error: null, result: freeLocked,
+    }));
+  });
+  assertEditPlacement('Free locked');
+  assert.equal(screen.root.findAllByType('Text')
+    .some(node => node.props.testID === 'check-my-look-first-look-label'), false);
+  assert.match(textContent(), /Want to know why\?/);
+  assert.match(textContent(), /Your first look came with its reason\. Premium explains every look and, where one helps, suggests a safe swap\./);
+  assert.equal(textContent().includes(firstLookReason), false, 'the locked state does not show a reason');
+  assert.ok(pressable('check-my-look-see-premium'));
+  const lockedCard = screen.root.findAllByType('View')
+    .find(node => node.props.testID === 'check-my-look-free-upsell');
+  assert.ok(lockedCard && freeContent());
+  assert.ok(editCheckTree(freeContent()!).some(node =>
+    node.props.testID === 'check-my-look-free-upsell'),
+  'the locked card occupies the same Free access slot');
+  const lockedCardStyles = Array.isArray(lockedCard.props.style)
+    ? lockedCard.props.style as Array<Record<string, unknown>>
+    : [lockedCard.props.style as Record<string, unknown>];
+  assert.equal(lockedCardStyles.some(style => style?.padding === 12), false,
+    'the locked card retains its larger padding');
+
+  const legacyFreeVerdict: CheckLookDisplayResult = { tier: 'free', verdict: 'Almost' };
+  await React.act(async () => {
+    screen.update(React.createElement(Component, {
+      ...limitedProps, isPremium: false, freeRemaining: 5, error: null, result: legacyFreeVerdict,
+    }));
+  });
+  assertEditPlacement('Free verdict without reason access');
+  assert.ok(freeContent(), 'legacy verdicts use the same access slot without a spacer');
+  assert.equal(freeContent()?.children.length, 0, 'the no-reason state has no card or extra spacer');
+  assert.equal(screen.root.findAllByType('View')
+    .some(node => node.props.testID === 'check-my-look-free-upsell'), false);
+  assert.equal(screen.root.findAllByType('Text')
+    .some(node => node.props.testID === 'check-my-look-first-look-label'), false);
+  assert.equal(pressable('check-my-look-see-premium'), undefined);
+
+  for (const askWithheld of [true, false]) {
+    const freeCantJudge: CheckLookDisplayResult = {
+      source: 'judge', tier: 'free', verdict: "Can't judge",
+      ...(askWithheld ? { askWithheld: true as const } : {}),
+    };
     await React.act(async () => {
       screen.update(React.createElement(Component, {
-        ...limitedProps, isPremium: false, freeRemaining: 5, error: null,
-        result: result as unknown as CheckLookDisplayResult,
+        ...limitedProps, isPremium: false, freeRemaining: 5, error: null, result: freeCantJudge,
       }));
     });
-    assertEditPlacement(`Free ${result.verdict}`);
-    const upsells = screen.root.findAllByType('View')
-      .filter(node => node.props.testID === 'check-my-look-free-upsell');
-    assert.equal(upsells.length, expectedUpsells, 'Free sees one upgrade card, except Not judged');
-    if (result.verdict !== 'Not judged') {
-      assert.doesNotMatch(textContent(), /must not render|A private reason|swapSuggestion/,
-        'Free results never expose Premium reason or swap content');
-      assert.ok(pressable('check-my-look-see-premium'));
-      if (result.verdict === "Can't judge") {
-        assert.ok(textContent().includes('Premium can ask the one question that settles it.'));
-      } else {
-        assert.ok(textContent().includes('Want to know why?'));
-        assert.ok(textContent().includes('Premium adds the reason and a safe swap from your own wardrobe.'));
-      }
-    } else {
-      assert.ok(textContent().includes(CHECK_LOOK_UNAVAILABLE_COPY));
-      assert.equal(pressable('check-my-look-see-premium'), undefined);
-      assert.equal(feedbackView(), undefined);
-    }
+    assertEditPlacement(`Free Can't judge, Ask withheld ${askWithheld}`);
+    assert.equal(textContent().includes('Premium can ask the one question that settles it.'), askWithheld);
+    assert.equal(screen.root.findAllByType('View')
+      .some(node => node.props.testID === 'check-my-look-free-upsell'), false,
+    "Can't judge never shows either Free access card");
+    assert.equal(pressable('check-my-look-see-premium'), undefined);
   }
+
+  const notJudged: CheckLookDisplayResult = {
+    tier: 'free', verdict: 'Not judged', message: CHECK_LOOK_UNAVAILABLE_COPY,
+  };
+  await React.act(async () => {
+    screen.update(React.createElement(Component, {
+      ...limitedProps, isPremium: false, freeRemaining: 5, error: null, result: notJudged,
+    }));
+  });
+  assertEditPlacement('Free Not judged');
+  assert.ok(textContent().includes(CHECK_LOOK_UNAVAILABLE_COPY));
+  assert.equal(pressable('check-my-look-see-premium'), undefined);
+  assert.equal(feedbackView(), undefined);
   const legacy = {
     tier: 'premium' as const, verdict: 'Almost' as const,
     working: ['Local: works'], clashes: ['Local: clash'], notes: ['Local: note'],
@@ -1555,8 +1652,8 @@ async function main() {
     'an empty selection uses the named two-piece preview outfit and Work occasion');
   await previewPress('check-my-look-preview-plan-free');
   assertPreviewEditPlacement('Free Works');
-  assert.ok(previewView('check-my-look-free-upsell'),
-    'switching Plan updates the currently selected result to its Free projection');
+  assert.equal(previewView('check-my-look-free-upsell'), undefined,
+    'a Free verdict without reason access has no reveal card');
   assert.doesNotMatch(previewTexts(), /The proportions feel balanced/);
   await previewPress('check-my-look-preview-plan-premium');
   assert.match(previewTexts(), /The proportions feel balanced/);
@@ -1583,27 +1680,43 @@ async function main() {
   await previewPress('check-my-look-preview-result-works');
   assert.equal(displayedPreviewWord(), 'Works');
   assertPreviewEditPlacement('Free Works');
-  assert.ok(previewView('check-my-look-free-upsell'), 'Free Works shows its single Premium card');
+  assert.equal(previewView('check-my-look-free-upsell'), undefined,
+    'ordinary Free preview verdicts have no reveal card');
   assert.equal(previewView('check-my-look-swap-card'), undefined);
   await previewPress('check-my-look-preview-result-almost');
   assert.equal(displayedPreviewWord(), 'Almost');
   assertPreviewEditPlacement('Free Almost');
-  assert.ok(previewView('check-my-look-free-upsell'), 'Free Almost hides the Premium reason and swap');
+  assert.equal(previewView('check-my-look-free-upsell'), undefined,
+    'a Free verdict without a reveal state has no card');
   assert.equal(previewView('check-my-look-swap-card'), undefined);
   await previewPress('check-my-look-preview-result-rethink');
   assert.equal(displayedPreviewWord(), 'Rethink');
   assertPreviewEditPlacement('Free Rethink');
-  assert.ok(previewView('check-my-look-free-upsell'), 'Free Rethink uses the same single Premium card');
+  assert.equal(previewView('check-my-look-free-upsell'), undefined,
+    'a Free Rethink without reason access has no card');
   assert.equal(previewView('check-my-look-swap-card'), undefined);
+
+  await previewPress('check-my-look-preview-result-first-look');
+  assert.equal(displayedPreviewWord(), 'Works');
+  assert.match(previewTexts(), /YOUR FIRST LOOK, ON US/);
+  assert.match(previewTexts(), /The proportions feel balanced/);
+  assert.ok(previewView('check-my-look-free-upsell'));
+  assert.equal(previewView('check-my-look-swap-card'), undefined);
+  await previewPress('check-my-look-see-premium');
+  assert.equal(previewCalls.upgrades, 1, 'first-look preview See Premium uses the parent upgrade callback');
+  await previewPress('check-my-look-preview-result-locked');
+  assert.equal(displayedPreviewWord(), 'Works');
+  assert.match(previewTexts(), /Want to know why\?/);
+  assert.equal(previewTexts().includes('The proportions feel balanced'), false);
+  assert.ok(previewView('check-my-look-free-upsell'));
 
   await previewPress('check-my-look-preview-result-ask');
   assert.equal(displayedPreviewWord(), "Can't judge",
     'Free Ask is projected to the Free R-42 result');
   assertPreviewEditPlacement('Free Ask');
-  assert.match(previewTexts(), /Premium can ask the one question that settles it/);
+  assert.doesNotMatch(previewTexts(), /Premium can ask the one question that settles it/);
   assert.equal(previewView('check-my-look-ask'), undefined);
-  await previewPress('check-my-look-see-premium');
-  assert.equal(previewCalls.upgrades, 1, 'the Free Premium card uses the parent upgrade path');
+  assert.equal(previewView('check-my-look-free-upsell'), undefined);
   await previewPress('check-my-look-preview-plan-premium');
   await previewPress('check-my-look-preview-result-ask');
   assert.equal(displayedPreviewWord(), 'One detail to confirm');
@@ -1631,7 +1744,7 @@ async function main() {
   await previewPress('check-my-look-preview-result-local-free');
   assert.equal(displayedPreviewWord(), 'Almost');
   assertPreviewEditPlacement('local Free result');
-  assert.ok(previewView('check-my-look-free-upsell'));
+  assert.equal(previewView('check-my-look-free-upsell'), undefined);
   assert.doesNotMatch(previewTexts(), /The proportions feel balanced/,
     'the local Free verdict has no reason');
   await previewPress('check-my-look-preview-result-local-premium');

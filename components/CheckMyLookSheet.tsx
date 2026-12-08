@@ -248,6 +248,7 @@ const CHECK_LOOK_PREVIEW_ENABLED = false;
 type PreviewPlan = 'free' | 'premium';
 type PreviewResultChoice =
   | 'works' | 'almost' | 'rethink' | 'ask' | 'cant-judge'
+  | 'first-look' | 'locked'
   | 'not-judged' | 'local-free' | 'local-premium' | 'daily-limit'
   | 'request-error' | 'long-reason' | 'feedback';
 
@@ -257,6 +258,7 @@ function createCheckLookPreviewTools() {
   const resultChoices: { value: PreviewResultChoice; label: string }[] = [
     { value: 'works', label: 'Works' }, { value: 'almost', label: 'Almost' },
     { value: 'rethink', label: 'Rethink' }, { value: 'ask', label: 'Ask' },
+    { value: 'first-look', label: 'First look' }, { value: 'locked', label: 'Locked' },
     { value: 'cant-judge', label: "Can't judge" }, { value: 'not-judged', label: 'Not judged' },
     { value: 'local-free', label: 'Local Free' }, { value: 'local-premium', label: 'Local Premium' },
     { value: 'daily-limit', label: 'Daily limit' }, { value: 'request-error', label: 'Request error' },
@@ -320,6 +322,16 @@ function createCheckLookPreviewTools() {
       ? { replacesId: pair.original.id, replacementId: pair.replacement.id }
       : null;
     const why = choice === 'long-reason' ? longReason : reason;
+    if (choice === 'first-look') {
+      return plan === 'free'
+        ? { source: 'judge', tier: 'free', verdict: 'Works', reason: why, reasonAccess: 'first-look' }
+        : { source: 'judge', tier: 'premium', verdict: 'Works', reason: why, swapSuggestion: null };
+    }
+    if (choice === 'locked') {
+      return plan === 'free'
+        ? { source: 'judge', tier: 'free', verdict: 'Works', reasonAccess: 'locked' }
+        : { source: 'judge', tier: 'premium', verdict: 'Works', reason: why, swapSuggestion: null };
+    }
     if (choice === 'local-premium') {
       return {
         tier: 'premium', verdict: 'Almost',
@@ -1258,6 +1270,11 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     return (
       <View testID="check-my-look-ask" style={styles.resultSection}>
         <Text style={styles.judgeQuestion}>{result.question}</Text>
+        {'reason' in result && result.reason && (
+          <Text testID="check-my-look-ask-reason" style={styles.judgeQuestionReason}>
+            {result.reason}
+          </Text>
+        )}
         <View style={styles.briefChips}>
           {choices.map(option => (
             <Pressable key={option.value} testID={`check-my-look-answer-${option.value}`}
@@ -1834,9 +1851,44 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                       {displayResult.tier === 'premium' && 'reason' in displayResult && (
                         <Text style={[styles.reasonText, styles.mutedReasonText]}>{displayResult.reason}</Text>
                       )}
-                      {displayResult.tier === 'free' && (
+                      {displayResult.tier === 'free' && displayResult.askWithheld === true && (
+                        <Text testID="check-my-look-ask-withheld" style={[styles.reasonText, styles.mutedReasonText]}>
+                          Premium can ask the one question that settles it.
+                        </Text>
+                      )}
+                    </>
+                  ) : displayResult.tier === 'free' ? (
+                    <View testID="check-my-look-free-access-content">
+                      {displayResult.reasonAccess === 'first-look' && 'reason' in displayResult &&
+                        !!displayResult.reason?.trim() && (
+                        <>
+                          <Text testID="check-my-look-first-look-label" style={styles.firstLookLabel}>
+                            YOUR FIRST LOOK, ON US
+                          </Text>
+                          <Text testID="check-my-look-first-look-reason" style={styles.firstLookReason}>
+                            {displayResult.reason}
+                          </Text>
+                          <View testID="check-my-look-free-upsell" style={[styles.upsellCard, styles.firstLookUpsellCard]}>
+                            <Text style={styles.upsellBody}>
+                              That&apos;s your free reason. Premium explains every look and, where one helps, suggests a safe swap.
+                            </Text>
+                            <AppButton
+                              testID="check-my-look-see-premium"
+                              label="See Premium"
+                              onPress={props.onUpgrade}
+                              variant="text"
+                              stitch={false}
+                              buttonStyle={styles.upsellButton}
+                            />
+                          </View>
+                        </>
+                      )}
+                      {displayResult.reasonAccess === 'locked' && (
                         <View testID="check-my-look-free-upsell" style={styles.upsellCard}>
-                          <Text style={styles.upsellTitle}>Premium can ask the one question that settles it.</Text>
+                          <Text style={styles.upsellTitle}>Want to know why?</Text>
+                          <Text style={styles.upsellBody}>
+                            Your first look came with its reason. Premium explains every look and, where one helps, suggests a safe swap.
+                          </Text>
                           <AppButton
                             testID="check-my-look-see-premium"
                             label="See Premium"
@@ -1847,21 +1899,6 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                           />
                         </View>
                       )}
-                    </>
-                  ) : displayResult.tier === 'free' ? (
-                    <View testID="check-my-look-free-upsell" style={styles.upsellCard}>
-                      <Text style={styles.upsellTitle}>Want to know why?</Text>
-                      <Text style={styles.upsellBody}>
-                        Premium adds the reason and a safe swap from your own wardrobe.
-                      </Text>
-                      <AppButton
-                        testID="check-my-look-see-premium"
-                        label="See Premium"
-                        onPress={props.onUpgrade}
-                        variant="text"
-                        stitch={false}
-                        buttonStyle={styles.upsellButton}
-                      />
                     </View>
                   ) : displayResult.verdict === 'Ask' ? (
                     renderedJudgeQuestion()
@@ -2321,6 +2358,20 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   mutedReasonText: { color: UI_TOKENS.color.muted },
+  firstLookLabel: {
+    marginTop: 16,
+    color: UI_TOKENS.color.bronze,
+    fontFamily: UI_TOKENS.type.ui.medium,
+    fontSize: 11,
+    letterSpacing: 1.1,
+  },
+  firstLookReason: {
+    marginTop: 4,
+    color: UI_TOKENS.color.ink,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 16,
+    lineHeight: 24,
+  },
   judgeQuestion: {
     marginTop: 8,
     marginBottom: 8,
@@ -2328,6 +2379,14 @@ const styles = StyleSheet.create({
     fontFamily: lookHeadingFontFamily(24),
     fontSize: 24,
     lineHeight: 30,
+  },
+  judgeQuestionReason: {
+    marginTop: -4,
+    marginBottom: 8,
+    color: UI_TOKENS.color.muted,
+    fontFamily: UI_TOKENS.type.ui.regular,
+    fontSize: 14,
+    lineHeight: 21,
   },
   resultSection: { marginTop: 10 },
   resultSectionTitle: {
@@ -2352,6 +2411,7 @@ const styles = StyleSheet.create({
     borderRadius: UI_TOKENS.radius.card,
     backgroundColor: UI_TOKENS.color.sand,
   },
+  firstLookUpsellCard: { padding: 12, gap: 6 },
   upsellTitle: {
     color: UI_TOKENS.color.ink,
     fontFamily: lookHeadingFontFamily(24),

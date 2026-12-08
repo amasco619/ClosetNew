@@ -582,7 +582,9 @@ export default function PremiumScreen() {
               <View style={styles.leadCard}>
                 <View style={styles.leadCardRow}>
                   <Text style={styles.columnLabel}>FREE</Text>
-                  <Text style={styles.leadDetail}>{CHECK_LOOK_FREE_VERDICTS_PER_DAY} checks a day, a verdict only</Text>
+                  <Text style={styles.leadDetail}>
+                    {CHECK_LOOK_FREE_VERDICTS_PER_DAY} checks a day, a verdict with the reason shown once
+                  </Text>
                 </View>
                 <View style={styles.leadCardRow}>
                   <Text style={styles.columnLabel}>PREMIUM</Text>

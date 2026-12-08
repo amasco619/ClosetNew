@@ -485,7 +485,10 @@ async function main() {
     assert.equal(typeof fixture.setCheckLookResult, 'function',
       'the mounted Looks route exposes its live result state to the fixture');
     await React.act(async () => {
-      fixture.setCheckLookResult?.({ tier: 'free', verdict: 'Works' });
+      fixture.setCheckLookResult?.({
+        source: 'judge', tier: 'free', verdict: 'Works', reason: 'A first-look reason.',
+        reasonAccess: 'first-look',
+      });
     });
     const verdictUpgradeRoutesBefore = navigation.filter(route => route === '/premium').length;
     await click('check-my-look-see-premium');
