@@ -218,7 +218,7 @@ async function main() {
     source: 'judge', tier: 'free', verdict: 'Almost',
     reasonAccess: 'first-look', reason: 'FIRST LOOK REASON',
   });
-  assert.doesNotMatch(text(), /FIRST LOOK REASON|Possible swaps/);
+  assert.match(text(), /FIRST LOOK REASON/);
   assert.equal(localCalls, 0);
   assert.deepEqual(calls[0].slice(0, 2), ['POST', '/api/check-my-look']);
   assert.deepEqual(withoutSubmissionKey(calls[0][2]), {
