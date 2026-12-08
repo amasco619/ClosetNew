@@ -264,17 +264,20 @@ export async function requestCheckLook(
     throw new Error('Invalid free verdict');
   }
   if (!options.premium) {
+    const legacyKeylessVerdictOnly =
+      response.reason === undefined && response.reasonAccess === undefined;
     if (response.verdict === 'Ask' || response.askWithheld !== undefined ||
         (response.reasonAccess === 'first-look' && (!response.reason || !response.reason.trim())) ||
         (response.reasonAccess === 'locked' && response.reason !== undefined) ||
-        (response.reasonAccess !== 'first-look' && response.reasonAccess !== 'locked')) {
+        (response.reasonAccess !== 'first-look' && response.reasonAccess !== 'locked' &&
+          !legacyKeylessVerdictOnly)) {
       logJudgeClientReason('invalid_response');
       throw new Error('Invalid free reason access');
     }
     clearPendingKey(signature, idempotencyKey);
     return {
       source: 'judge', tier: 'free', verdict: response.verdict,
-      reasonAccess: response.reasonAccess,
+      ...(response.reasonAccess ? { reasonAccess: response.reasonAccess } : {}),
       ...(response.reasonAccess === 'first-look' ? { reason: response.reason! } : {}),
       ...(response.request_id ? { feedbackRequestId: response.request_id } : {}),
     };
