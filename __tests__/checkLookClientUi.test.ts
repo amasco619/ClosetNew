@@ -430,7 +430,10 @@ async function main() {
       ? /How long are the sleeves on this piece\?/
       : fact === 'print_colours' ? /Which colours can you see in the print\?/
       : /Could you confirm this detail/);
-    assert.doesNotMatch(text(), /Not judged|A detail is missing/);
+    assert.match(text(), /A detail is missing/);
+    const askTextNodes = screen.root.findByProps({ testID: 'check-my-look-ask' }).findAllByType('Text');
+    assert.equal(askTextNodes[1].props.testID, 'check-my-look-ask-reason',
+      'Premium Ask reason appears directly below the question heading');
     handler = reply({ verdict: 'Works', reason: 'Thank you.', reasonAccess: 'premium', swapSuggestion: null });
     if (fact === 'print_colours') {
       for (const colour of ['teal', 'purple', 'gold']) {
