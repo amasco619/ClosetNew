@@ -122,6 +122,7 @@ timeoutMs = 180000
 
 [userenv.shared]
 JUDGE_ROLLOUT_PERCENT = "100"
+CHECK_LOOK_JUDGE_ENABLED = "true"
 
 [[ports]]
 localPort = 5000
