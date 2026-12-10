@@ -7,23 +7,35 @@ const requireFromProject = createRequire(path.join(process.cwd(), 'package.json'
 const { StackRouter, StackActions } = requireFromProject(
   'expo-router/build/react-navigation/routers/StackRouter',
 );
+const { isActionHandled } = requireFromProject(
+  'expo-router/build/react-navigation/routers/utils',
+);
 const stack = StackRouter({});
 const options = { routeParamList: {}, routeGetIdList: {} };
+const applyAction = (state: any, action: any) => {
+  const result = stack.getStateForAction(state, action, options);
+  return isActionHandled(result) ? result.state : null;
+};
 
 function navigationWithRoutes(names: string[]) {
-  let state = stack.getInitialState({
-    routeNames: names,
-    routeParamList: {},
-  });
+  let state = stack.normalizeState(
+    {
+      key: 'navigator:stack',
+      index: 0,
+      routes: [{ name: names[0] }],
+      routeNames: names,
+    },
+    options,
+  );
   for (const name of names.slice(1)) {
-    state = stack.getStateForAction(state, StackActions.push(name), options)!;
+    state = applyAction(state, StackActions.push(name))!;
   }
   let dismissCalls = 0;
   return {
     canDismiss: () => state.routes.length > 1,
     dismissAll: () => {
       dismissCalls++;
-      state = stack.getStateForAction(state, StackActions.popToTop(), options)!;
+      state = applyAction(state, StackActions.popToTop())!;
     },
     get state() { return state; },
     get dismissCalls() { return dismissCalls; },

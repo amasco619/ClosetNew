@@ -1,8 +1,8 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
-import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { NativeTabs } from "expo-router/native-tabs";
 import { BlurView } from "expo-blur";
-import { Platform, StyleSheet, useColorScheme, View } from "react-native";
+import { Platform, StyleSheet, useColorScheme, View, type ColorValue } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import Colors from "@/constants/colors";
@@ -29,6 +29,10 @@ function NativeTabLayout() {
       </NativeTabs.Trigger>
     </NativeTabs>
   );
+}
+
+function iconColor(color: ColorValue) {
+  return typeof color === "number" ? undefined : (color ?? undefined);
 }
 
 function ClassicTabLayout() {
@@ -67,28 +71,28 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={iconColor(color)} />,
         }}
       />
       <Tabs.Screen
         name="wardrobe"
         options={{
           title: "Wardrobe",
-          tabBarIcon: ({ color, size }) => <Ionicons name="shirt-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="shirt-outline" size={size} color={iconColor(color)} />,
         }}
       />
       <Tabs.Screen
         name="outfits"
         options={{
           title: "Outfits",
-          tabBarIcon: ({ color, size }) => <Ionicons name="sparkles-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="sparkles-outline" size={size} color={iconColor(color)} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" size={size} color={iconColor(color)} />,
         }}
       />
     </Tabs>

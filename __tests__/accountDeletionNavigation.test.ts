@@ -73,32 +73,50 @@ const { StackRouter, StackActions } = requireFromProject(
 const { TabRouter, TabActions } = requireFromProject(
   'expo-router/build/react-navigation/routers/TabRouter',
 );
+const { isActionHandled } = requireFromProject(
+  'expo-router/build/react-navigation/routers/utils',
+);
 const stack = StackRouter({});
 const tabs = TabRouter({});
 const stackOptions = { routeParamList: {}, routeGetIdList: {} };
 const tabOptions = { routeParamList: {}, routeGetIdList: {} };
+const applyAction = (routerObj: any, currentState: any, action: any, opts: any) => {
+  const result = routerObj.getStateForAction(currentState, action, opts);
+  return isActionHandled(result) ? result.state : null;
+};
 
-let tabsState = tabs.getInitialState({
-  routeNames: ['home', 'wardrobe', 'profile'],
-  routeParamList: {},
-});
-tabsState = tabs.getStateForAction(
+let tabsState = tabs.normalizeState(
+  {
+    key: 'navigator:tabs',
+    index: 0,
+    routes: [{ name: 'home' }, { name: 'wardrobe' }, { name: 'profile' }],
+    routeNames: ['home', 'wardrobe', 'profile'],
+  },
+  tabOptions,
+);
+tabsState = applyAction(
+  tabs,
   tabsState,
   TabActions.jumpTo('profile'),
   tabOptions,
 );
 
-let state = stack.getInitialState({
-  routeNames: ['(tabs)', 'sign-in'],
-  routeParamList: {},
-});
+let state = stack.normalizeState(
+  {
+    key: 'navigator:stack',
+    index: 0,
+    routes: [{ name: '(tabs)' }],
+    routeNames: ['(tabs)', 'sign-in'],
+  },
+  stackOptions,
+);
 state = {
   ...state,
   routes: state.routes.map((route: any) =>
     route.name === '(tabs)' ? { ...route, state: tabsState } : route,
   ),
 };
-state = stack.getStateForAction(state, StackActions.push('sign-in'), stackOptions);
+state = applyAction(stack, state, StackActions.push('sign-in'), stackOptions);
 
 assert.equal(state.routes.length, 2, 'the stale tabs route is beneath sign-in before reset');
 assert.equal(state.routes[0].state.routes[state.routes[0].state.index].name, 'profile');
@@ -106,8 +124,8 @@ assert.equal(state.routes[state.index].name, 'sign-in');
 
 // Exercise Expo Router's actual React Navigation reducers with the actions used by the
 // account-deletion handler: dismissAll is POP_TO_TOP, followed by replace('/sign-in').
-state = stack.getStateForAction(state, StackActions.popToTop(), stackOptions);
-state = stack.getStateForAction(state, StackActions.replace('sign-in'), stackOptions);
+state = applyAction(stack, state, StackActions.popToTop(), stackOptions);
+state = applyAction(stack, state, StackActions.replace('sign-in'), stackOptions);
 
 assert.deepEqual(
   state.routes.map((route: any) => route.name),
@@ -116,7 +134,7 @@ assert.deepEqual(
 );
 assert.equal(state.index, 0, 'sign-in is the active route');
 assert.equal(
-  stack.getStateForAction(state, { type: 'GO_BACK' }, stackOptions),
+  applyAction(stack, state, { type: 'GO_BACK' }, stackOptions),
   null,
   'Android Back has no previous app route to reveal',
 );

@@ -105,7 +105,7 @@ export default function WardrobeScreen() {
       busy={loadingMore}
       buttonStyle={styles.loadMoreButton}
     />
-  ) : null;
+  ) : undefined;
 
   const renderListItem = ({ item, index }: { item: WardrobeDisplayItem; index: number }) => (
     <Animated.View entering={FadeInDown.delay(index * 40).duration(400)}>

@@ -1016,8 +1016,20 @@ async function main() {
   const { StackRouter, StackActions } = requireFromProject(
     'expo-router/build/react-navigation/routers/StackRouter',
   )
+  const { isActionHandled } = requireFromProject(
+    'expo-router/build/react-navigation/routers/utils',
+  )
   const stackRouter = StackRouter({})
   const stackOptions = { routeParamList: {}, routeGetIdList: {} }
+  const initialStackState = (routeNames: string[]) =>
+    stackRouter.normalizeState(
+      { key: 'navigator:stack', index: 0, routes: [{ name: routeNames[0] }], routeNames },
+      stackOptions,
+    )
+  const applyStackAction = (currentState: any, action: any) => {
+    const result = stackRouter.getStateForAction(currentState, action, stackOptions)
+    return isActionHandled(result) ? result.state : null
+  }
   const hydratedProfiles = [
     {
       name: 'Amodka User',
@@ -1158,37 +1170,18 @@ async function main() {
       `Android Back cannot restore sign-in from ${profile.expectedRoute}`,
     )
 
-    let backState = stackRouter.getInitialState({
-      routeNames: ['welcome', 'sign-in', 'index', '(tabs)', 'onboarding'],
-      routeParamList: {},
-    })
-    backState = stackRouter.getStateForAction(
-      backState,
-      StackActions.push('sign-in'),
-      stackOptions,
-    )
-    backState = stackRouter.getStateForAction(
-      backState,
-      StackActions.popToTop(),
-      stackOptions,
-    )
-    backState = stackRouter.getStateForAction(
-      backState,
-      StackActions.replace('index'),
-      stackOptions,
-    )
-    backState = stackRouter.getStateForAction(
-      backState,
-      StackActions.replace(profile.expectedStackRoute),
-      stackOptions,
-    )
+    let backState = initialStackState(['welcome', 'sign-in', 'index', '(tabs)', 'onboarding'])
+    backState = applyStackAction(backState, StackActions.push('sign-in'))
+    backState = applyStackAction(backState, StackActions.popToTop())
+    backState = applyStackAction(backState, StackActions.replace('index'))
+    backState = applyStackAction(backState, StackActions.replace(profile.expectedStackRoute))
     assert.deepEqual(
       backState.routes.map((route: { name: string }) => route.name),
       [profile.expectedStackRoute],
       'profile-based destination is the only route left in the Android stack',
     )
     assert.equal(
-      stackRouter.getStateForAction(backState, { type: 'GO_BACK' }, stackOptions),
+      applyStackAction(backState, { type: 'GO_BACK' }),
       null,
       'Android Back has no sign-in route to reveal',
     )
@@ -1246,21 +1239,18 @@ async function main() {
         `Android Back cannot restore sign-in after ${provider} routes to onboarding for missing ${field}`,
       )
 
-      let backState = stackRouter.getInitialState({
-        routeNames: ['welcome', 'sign-in', 'index', '(tabs)', 'onboarding'],
-        routeParamList: {},
-      })
-      backState = stackRouter.getStateForAction(backState, StackActions.push('sign-in'), stackOptions)
-      backState = stackRouter.getStateForAction(backState, StackActions.popToTop(), stackOptions)
-      backState = stackRouter.getStateForAction(backState, StackActions.replace('index'), stackOptions)
-      backState = stackRouter.getStateForAction(backState, StackActions.replace('onboarding'), stackOptions)
+      let backState = initialStackState(['welcome', 'sign-in', 'index', '(tabs)', 'onboarding'])
+      backState = applyStackAction(backState, StackActions.push('sign-in'))
+      backState = applyStackAction(backState, StackActions.popToTop())
+      backState = applyStackAction(backState, StackActions.replace('index'))
+      backState = applyStackAction(backState, StackActions.replace('onboarding'))
       assert.deepEqual(
         backState.routes.map((route: { name: string }) => route.name),
         ['onboarding'],
         `${provider} onboarding is the only route left for missing ${field}`,
       )
       assert.equal(
-        stackRouter.getStateForAction(backState, { type: 'GO_BACK' }, stackOptions),
+        applyStackAction(backState, { type: 'GO_BACK' }),
         null,
         `Android Back has no sign-in route to reveal after ${provider} sign-in with missing ${field}`,
       )
@@ -1310,21 +1300,18 @@ async function main() {
       `Android Back cannot restore sign-in after ${provider} routes to the wardrobe`,
     )
 
-    let backState = stackRouter.getInitialState({
-      routeNames: ['welcome', 'sign-in', 'index', '(tabs)', 'onboarding'],
-      routeParamList: {},
-    })
-    backState = stackRouter.getStateForAction(backState, StackActions.push('sign-in'), stackOptions)
-    backState = stackRouter.getStateForAction(backState, StackActions.popToTop(), stackOptions)
-    backState = stackRouter.getStateForAction(backState, StackActions.replace('index'), stackOptions)
-    backState = stackRouter.getStateForAction(backState, StackActions.replace('(tabs)'), stackOptions)
+    let backState = initialStackState(['welcome', 'sign-in', 'index', '(tabs)', 'onboarding'])
+    backState = applyStackAction(backState, StackActions.push('sign-in'))
+    backState = applyStackAction(backState, StackActions.popToTop())
+    backState = applyStackAction(backState, StackActions.replace('index'))
+    backState = applyStackAction(backState, StackActions.replace('(tabs)'))
     assert.deepEqual(
       backState.routes.map((route: { name: string }) => route.name),
       ['(tabs)'],
       `${provider} wardrobe is the only route left in the Android stack`,
     )
     assert.equal(
-      stackRouter.getStateForAction(backState, { type: 'GO_BACK' }, stackOptions),
+      applyStackAction(backState, { type: 'GO_BACK' }),
       null,
       `Android Back has no sign-in route to reveal after ${provider} sign-in`,
     )

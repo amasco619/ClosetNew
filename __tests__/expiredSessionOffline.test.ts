@@ -203,11 +203,26 @@ async function verifyOfflineRefreshKeepsAuthUntilConfirmedSignOut() {
   const { StackRouter, StackActions } = requireFromProject(
     'expo-router/build/react-navigation/routers/StackRouter',
   );
+  const { isActionHandled } = requireFromProject(
+    'expo-router/build/react-navigation/routers/utils',
+  );
   const router = StackRouter({});
   const options = { routeParamList: {}, routeGetIdList: {} };
-  let routeState = router.getInitialState({ routeNames: ['(tabs)', 'item-detail', 'sign-in'], routeParamList: {} });
-  routeState = router.getStateForAction(routeState, StackActions.push('(tabs)'), options);
-  routeState = router.getStateForAction(routeState, StackActions.push('item-detail'), options) ?? routeState;
+  const applyAction = (currentState: any, action: any) => {
+    const result = router.getStateForAction(currentState, action, options);
+    return isActionHandled(result) ? result.state : null;
+  };
+  let routeState = router.normalizeState(
+    {
+      key: 'navigator:stack',
+      index: 0,
+      routes: [{ name: '(tabs)' }],
+      routeNames: ['(tabs)', 'item-detail', 'sign-in'],
+    },
+    options,
+  );
+  routeState = applyAction(routeState, StackActions.push('(tabs)')) ?? routeState;
+  routeState = applyAction(routeState, StackActions.push('item-detail')) ?? routeState;
   const privateRoutesBeforeRefresh = routeState.routes.map((route: any) => route.name);
 
   await React.act(async () => {
@@ -342,8 +357,8 @@ async function verifyOfflineRefreshKeepsAuthUntilConfirmedSignOut() {
   assert.equal(current.isPremium, false, 'a late entitlement response cannot restore premium access after sign-out');
   assert.deepEqual(current.wardrobeItems, [], 'a late entitlement response cannot repopulate the signed-out wardrobe');
 
-  routeState = router.getStateForAction(routeState, StackActions.popToTop(), options);
-  routeState = router.getStateForAction(routeState, StackActions.replace('sign-in'), options);
+  routeState = applyAction(routeState, StackActions.popToTop());
+  routeState = applyAction(routeState, StackActions.replace('sign-in'));
   assert.deepEqual(
     routeState.routes.map((route: any) => route.name),
     ['sign-in'],

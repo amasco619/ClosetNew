@@ -2,6 +2,7 @@ import {
   StyleSheet, Text, View, ScrollView, Pressable, ActivityIndicator, FlatList,
   Modal, useWindowDimensions,
   Platform,
+  type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -188,7 +189,7 @@ function OutfitCard({
   const hasOwnedItems = outfit.components.some(c => c.owned && c.matchedItemId);
 
   const lookRationale = getLookRationale(outfit);
-  const storyRef = useRef<View>(null);
+  const storyRef = useRef<ViewInstance>(null);
   const [exporting, setExporting] = useState(false);
   const [overflowVisible, setOverflowVisible] = useState(false);
 

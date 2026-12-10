@@ -18,7 +18,12 @@ export function useCheckLookReview(options: {
   const busy = useRef(false);
   const identity = useRef(options.ownerId);
   useLayoutEffect(() => { identity.current = options.ownerId; }, [options.ownerId]);
-  useEffect(() => { trackJudgeForeground(AppState); }, []);
+  useEffect(() => {
+    trackJudgeForeground({
+      get currentState() { return AppState.currentState ?? null; },
+      addEventListener: AppState.addEventListener.bind(AppState),
+    });
+  }, []);
   const cancel = useCallback(() => {
     ++generation.current; busy.current = false;
     setChecking(false); setResult(null); setError(null);

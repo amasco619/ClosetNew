@@ -11,6 +11,8 @@ import {
   Text,
   TextInput,
   View,
+  type ScrollViewInstance,
+  type TextInstance,
 } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { SlideInDown, SlideOutDown, useReducedMotion } from 'react-native-reanimated';
@@ -404,8 +406,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const [previewSelection, setPreviewSelection] = useState<LocalSelection | null>(null);
   const [previewEditing, setPreviewEditing] = useState(false);
   const previewEnabled = typeof __DEV__ !== 'undefined' && __DEV__ && CHECK_LOOK_PREVIEW_ENABLED;
-  const verdictHeaderRef = useRef<Text>(null);
-  const verdictScrollRef = useRef<ScrollView>(null);
+  const verdictHeaderRef = useRef<TextInstance>(null);
+  const verdictScrollRef = useRef<ScrollViewInstance>(null);
   const checkLookScrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   const lastScrolledChurchQuestionRef = useRef<string | null>(null);
   const churchQuestionLayoutRef = useRef<{ key: string; y: number } | null>(null);
@@ -548,7 +550,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   useEffect(() => {
     if (!showingVerdictView) return;
     const node = findNodeHandle(verdictHeaderRef.current);
-    if (node !== null) AccessibilityInfo.setAccessibilityFocus(node);
+    if (node != null) AccessibilityInfo.setAccessibilityFocus(node);
   }, [showingVerdictView, props.result]);
 
   useEffect(() => {

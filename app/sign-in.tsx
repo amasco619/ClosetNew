@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  type ScrollViewInstance,
 } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { StatusBar } from 'expo-status-bar'
@@ -81,7 +82,7 @@ export default function SignInScreen() {
   const [passwordFocused, setPasswordFocused] = useState(false)
   const [keyboardVisible, setKeyboardVisible] = useState(false)
   const [authActionDone, setAuthActionDone] = useState(false)
-  const scrollRef = useRef<ScrollView>(null)
+  const scrollRef = useRef<ScrollViewInstance>(null)
   const emailButton = useRef<AppButtonHandle>(null)
   const googleButton = useRef<AppButtonHandle>(null)
   const appleButton = useRef<AppButtonHandle>(null)

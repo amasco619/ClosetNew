@@ -1,6 +1,6 @@
 // template
 import { forwardRef, type Ref } from "react";
-import { Platform, ScrollView, ScrollViewProps } from "react-native";
+import { Platform, ScrollView, ScrollViewProps, type ScrollViewInstance } from "react-native";
 import {
   KeyboardAwareScrollView,
   type KeyboardAwareScrollViewProps,
@@ -18,7 +18,7 @@ export const KeyboardAwareScrollViewCompat = forwardRef<KeyboardAwareScrollViewR
     if (Platform.OS === "web") {
       return (
         <ScrollView
-          ref={ref as Ref<ScrollView>}
+          ref={ref as Ref<ScrollViewInstance>}
           keyboardShouldPersistTaps={keyboardShouldPersistTaps}
           {...props}
         >

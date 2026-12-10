@@ -1335,7 +1335,7 @@ export default function BulkReviewScreen() {
                 </Animated.View>
               )}
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => (
           <BulkCard

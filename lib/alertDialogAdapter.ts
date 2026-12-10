@@ -16,7 +16,7 @@ export function createAlertAdapter(
     const actions: LuxuryDialogButton[] = normalized.map(button => ({
       label: button.text ?? 'Continue',
       tone: button.style === 'cancel' ? 'quiet' : button.style === 'destructive' ? 'destructive' : 'primary',
-      onPress: button.onPress,
+      onPress: button.onPress ? () => { button.onPress?.(); } : undefined,
     }));
     void enqueueDialog({
       kind: 'alert',
