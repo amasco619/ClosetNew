@@ -26,6 +26,9 @@ import {
 import {
   CHECK_LOOK_REASON_TEMPLATES_ENABLED,
   CHECK_LOOK_REASON_TEMPLATES,
+  checkLookDressCodeLabel,
+  checkLookOccasionLabel,
+  humaniseCheckLookMissingFact,
   renderCheckLookReason,
   type CheckLookReasonTemplateId,
 } from "../server/checkLookReasonTemplates";
@@ -317,11 +320,17 @@ test("reason templates render and the audit logs counts without reason text", ()
   const templateIds = Object.keys(CHECK_LOOK_REASON_TEMPLATES) as CheckLookReasonTemplateId[];
   assert.ok(templateIds.includes("R37"));
   assert.ok(templateIds.includes("R40"));
+  assert.ok(templateIds.includes("R6-CHURCH-SLEEVE"));
+  assert.ok(templateIds.includes("R6-PENTECOSTAL-MODESTY"));
   assert.ok(templateIds.includes("R60-HOT-WOOL"));
+  assert.equal(checkLookOccasionLabel({ context: "traditional-wedding" } as any), "a traditional wedding");
+  assert.equal(checkLookDressCodeLabel("black-tie"), "black tie");
+  assert.equal(humaniseCheckLookMissingFact("assigned aso-ebi"), "assigned aso-ebi set");
   for (const id of templateIds) {
     const reason = renderCheckLookReason(id, {
-      piece: "The blouse", occasion: "work", fabric: "wool", temperature: 30,
-      count: 4, missing: "announced colours",
+      piece: "The blouse", pieceLower: "the blouse", occasion: "work",
+      dressCode: "business", fabric: "wool", temperature: 30,
+      count: 4, missingHuman: "announced funeral colours",
     });
     assert.doesNotMatch(reason, /\{[^}]+\}/);
   }

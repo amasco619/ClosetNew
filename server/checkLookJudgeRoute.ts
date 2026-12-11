@@ -25,7 +25,9 @@ import {
 import {
   CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_ENABLED, printColoursCantJudgeConditions,
 } from "./checkLookPrintColoursCantJudge";
-import { CHECK_LOOK_REASON_TEMPLATES_ENABLED, templatedCheckLookReason } from "./checkLookReasonTemplates";
+import {
+  CHECK_LOOK_REASON_TEMPLATES_ENABLED, humaniseCheckLookMissingFact, templatedCheckLookReason,
+} from "./checkLookReasonTemplates";
 import { CHECK_LOOK_REASON_AUDIT_ENABLED, logCheckLookReasonAudit } from "./checkLookReasonAudit";
 
 interface OwnedContext { items: WardrobeItem[]; groups: GarmentGroup[]; constraints: Partial<Constraints> }
@@ -377,7 +379,7 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
         verdict: "Ask",
         reason: CHECK_LOOK_REASON_TEMPLATES_ENABLED
           ? templatedCheckLookReason("R40", request.brief, selectedItemsForRequest, {
-              missing: decisive.label,
+              missingHuman: humaniseCheckLookMissingFact(decisive.label),
             })
           : DECISIVE_MISSING_ASK_REASON,
         missing_fact: decisive.missingFact,

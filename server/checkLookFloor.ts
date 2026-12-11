@@ -2,7 +2,7 @@ import type { WardrobeItem, Constraints } from "../constants/types";
 import type { CheckLookGuardResult, CheckLookRequest } from "../lib/checkLookGuard";
 import type { JudgeAnswer, JudgeResult } from "./checkLookJudge";
 import {
-  CHECK_LOOK_REASON_TEMPLATES_ENABLED, templatedCheckLookReason,
+  CHECK_LOOK_REASON_TEMPLATES_ENABLED, checkLookDressCodeLabel, templatedCheckLookReason,
 } from "./checkLookReasonTemplates";
 
 export const CHECK_LOOK_FLOOR_RULES = [
@@ -148,14 +148,16 @@ function hasAssignedSet(brief: CheckLookRequest["brief"]): boolean {
   return typeof id === "string" && id !== "none" && id !== "not-sure";
 }
 
+function ruleForGuardFailure(failure: string): CheckLookFloorRule {
+  if (failure === "A hem clearly above the knee does not meet the church coverage rule.") return "N1";
+  if (/backless|strapless|exposed back or strap/i.test(failure)) return "N2";
+  if (/assigned set|announced funeral colour/i.test(failure)) return "N6";
+  if (/preference|never wears|head-covering/i.test(failure)) return "N4";
+  return "R6";
+}
+
 function addGuardFailureRules(failures: readonly string[], fired: Set<CheckLookFloorRule>): void {
-  for (const failure of failures) {
-    if (failure === "A hem clearly above the knee does not meet the church coverage rule.") addRule(fired, "N1");
-    else if (/backless|strapless|exposed back or strap/i.test(failure)) addRule(fired, "N2");
-    else if (/assigned set|announced funeral colour/i.test(failure)) addRule(fired, "N6");
-    else if (/preference|never wears|head-covering/i.test(failure)) addRule(fired, "N4");
-    else addRule(fired, "R6");
-  }
+  for (const failure of failures) addRule(fired, ruleForGuardFailure(failure));
 }
 
 function hasSingleKnownColour(item: WardrobeItem): boolean {
@@ -317,10 +319,22 @@ export function getCheckLookFloorRules(facts: CheckLookFloorFacts): CheckLookFlo
 function floorReason(rule: CheckLookFloorRule, facts: CheckLookFloorFacts): string {
   if (!CHECK_LOOK_REASON_TEMPLATES_ENABLED) return FIXED_REASONS[rule];
   const items = selectedItems(facts.request, facts.items);
+  if (rule === "R6") {
+    const failures = facts.guard.failures.filter(failure => ruleForGuardFailure(failure) === "R6");
+    if (!failures.length) return templatedCheckLookReason("R6", facts.request.brief, items);
+    return failures.map(failure => {
+      const templateId = failure === "A sleeveless piece does not meet the church coverage rule."
+        ? "R6-CHURCH-SLEEVE"
+        : failure === "The sleeveless piece is not marked modest for Pentecostal church."
+          ? "R6-PENTECOSTAL-MODESTY"
+          : "R6";
+      return templatedCheckLookReason(templateId, facts.request.brief, items);
+    }).join(" ");
+  }
   const relevant = rule === "R60-HOT-WOOL"
     ? items.find(item => HOT_WEATHER_FABRICS.has(normaliseFabric(item.fabric)))
     : undefined;
-  const templateValues: Partial<Record<"fabric" | "temperature" | "count", string | number>> = {};
+  const templateValues: Partial<Record<"dressCode" | "fabric" | "temperature" | "count", string | number>> = {};
   if (rule === "R60-HOT-WOOL") {
     templateValues.fabric = relevant?.fabric ?? "wool";
     templateValues.temperature = facts.request.selection.temperatureC ?? 30;
@@ -330,6 +344,10 @@ function floorReason(rule: CheckLookFloorRule, facts: CheckLookFloorFacts): stri
       item.category === "jewelry" &&
       !NON_COUNTED_JEWELLERY_SUBTYPES.has(normaliseSubtype(item.subType)),
     ).length;
+  }
+  if (rule === "N8") {
+    const dressCode = "dressCode" in facts.request.brief ? facts.request.brief.dressCode : undefined;
+    templateValues.dressCode = checkLookDressCodeLabel(dressCode);
   }
   return templatedCheckLookReason(rule, facts.request.brief, items, templateValues);
 }
