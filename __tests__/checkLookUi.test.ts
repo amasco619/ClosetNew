@@ -613,7 +613,7 @@ async function main() {
   await press('check-my-look-item-test-top');
   await press('check-my-look-slot-bottom');
   await press('check-my-look-item-test-bottom');
-  assert.equal(pressable('co-ord-yes')?.props.accessibilityLabel, 'Wearing these as a matching set?',
+  assert.equal(pressable('co-ord-yes')?.props.accessibilityLabel, 'Link as a co-ord set',
     'the manual co-ord link uses the requested quiet prompt');
   const pressables = screen.root.findAllByType('Pressable');
   assert.ok(pressables.findIndex(node => node.props.testID === 'co-ord-yes') <

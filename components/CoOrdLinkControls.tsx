@@ -85,8 +85,8 @@ export function CoOrdLinkControls({ ownerId, items, groups, onLink, onChanged }:
       />
     </View> : <AppButton
       testID="co-ord-yes"
-      accessibilityLabel="Wearing these as a matching set?"
-      label="Wearing these as a matching set?"
+      accessibilityLabel="Link as a co-ord set"
+      label="Link as a co-ord set"
       loadingLabel="Saving…"
       onPress={() => choose(true)}
       disabled={pending}

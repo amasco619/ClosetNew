@@ -123,7 +123,7 @@ async function mounted() {
   assert.ok(words().includes('Is this a co-ord set?'));
   await press('co-ord-yes'); assert.equal(links, 1); assert.equal(changed, 1);
   await press('co-ord-no'); assert.equal(links, 1); assert.equal(node('co-ord-no'), undefined);
-  assert.ok(words().includes('Wearing these as a matching set?'));
+  assert.ok(words().includes('Link as a co-ord set'));
   assert.ok(values.get('amodka:co-ord-declined:owner').includes(top.id));
   await unmount(); await mount(); assert.equal(node('co-ord-no'), undefined);
   await press('co-ord-yes'); assert.equal(links, 2); // Manual overrides a remembered No.
@@ -140,7 +140,7 @@ async function mounted() {
   props = { ...props, groups: [], items: [{ ...top, pattern: 'solid', colorFamily: 'black' }, { ...bottom, pattern: 'solid', colorFamily: 'black' }] as WardrobeItem[] };
   await mount();
   assert.equal(node('co-ord-no'), undefined);
-  assert.ok(words().includes('Wearing these as a matching set?'));
+  assert.ok(words().includes('Link as a co-ord set'));
   assert.equal((node('co-ord-yes')?.props.style as Record<string, unknown>).borderWidth, undefined,
     'the manual co-ord option is a quiet text link, not a bordered chip');
   await unmount();
