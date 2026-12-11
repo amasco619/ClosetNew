@@ -1,5 +1,5 @@
 import type {
-  GarmentGroup, OccasionTag, WardrobeItem,
+  GarmentGroup, WardrobeItem,
 } from '../constants/types';
 import type { CheckLookSelection } from './checkLook';
 import { minimumSleeveLength, type SleeveConstraints } from '../shared/sleevePreference';
@@ -86,6 +86,7 @@ const COVERING_SUBTYPES = new Set([
   'gyale', 'kallabi', 'mayafi', 'hijab', 'scarf', 'head-scarf', 'headwrap', 'head-tie', 'turban',
 ]);
 const BODY_COVER_SUBTYPES = new Set(['stole']);
+const APPROVED_BODY_COVER_SUBTYPES = new Set(['blazer', 'jacket', 'cardigan', 'coat']);
 const SKIRT_SUBTYPES = new Set([
   'mini-skirt', 'midi-skirt', 'maxi-skirt', 'pencil-skirt', 'wrapper', 'iro', 'double-wrapper',
 ]);
@@ -110,6 +111,34 @@ function isCoveringItem(item: WardrobeItem): boolean {
 function hasWornBodyCover(items: readonly WardrobeItem[]): boolean {
   return items.some(item => item.category === 'outerwear' ||
     BODY_COVER_SUBTYPES.has(normaliseSubtype(item.subType)));
+}
+
+export const CHECK_LOOK_COVERING_LAYER_GUARD_ENABLED =
+  process.env.CHECK_LOOK_COVERING_LAYER_GUARD_ENABLED === 'true';
+export const _testOverrides: { coveringLayerGuard?: boolean } = {};
+
+function r60CoveringLayerEnabled(input: CheckLookGuardInput): boolean {
+  return (_testOverrides.coveringLayerGuard ?? CHECK_LOOK_COVERING_LAYER_GUARD_ENABLED) &&
+    input.brief.context === 'church';
+}
+
+type BodyCoverStatus = 'covered' | 'unknown' | 'not-covered';
+
+function churchBodyCoverStatus(input: CheckLookGuardInput, items: readonly WardrobeItem[]): BodyCoverStatus {
+  if (!r60CoveringLayerEnabled(input)) return hasWornBodyCover(items) ? 'covered' : 'not-covered';
+  const candidates = items.filter(item =>
+    item.category === 'outerwear' &&
+    APPROVED_BODY_COVER_SUBTYPES.has(normaliseSubtype(item.subType)),
+  );
+  if (candidates.some(item => {
+    const sleeveLength = item.sleeveLength ?? input.garmentFacts?.[item.id]?.sleeveLength;
+    return sleeveLength === 'short' || sleeveLength === 'three-quarter' || sleeveLength === 'long';
+  })) return 'covered';
+  if (candidates.some(item => {
+    const sleeveLength = item.sleeveLength ?? input.garmentFacts?.[item.id]?.sleeveLength;
+    return !sleeveLength || sleeveLength === 'not-sure';
+  })) return 'unknown';
+  return 'not-covered';
 }
 
 function isEventContext(context: CheckLookBriefContext): boolean {
@@ -182,7 +211,18 @@ function checkChurch(
   if (!denomination || denomination === 'not-sure') missing.add('church denomination');
   if (denomination === 'other') missing.add('church coverage rules for this denomination');
 
-  const bodyCovered = hasWornBodyCover(items);
+  const useR60CoverRule = r60CoveringLayerEnabled(input);
+  const bodyCoverStatus = churchBodyCoverStatus(input, items);
+  const bodyCovered = bodyCoverStatus === 'covered';
+  const needsCoveringLayer = (label: string): boolean => {
+    if (bodyCoverStatus === 'covered') return false;
+    if (bodyCoverStatus === 'unknown') {
+      missing.add('sleeve length for the selected covering layer');
+      return false;
+    }
+    failures.add(label);
+    return true;
+  };
   const core = items.filter(item => item.category === 'top' || item.category === 'dress');
   for (const item of core) {
     const facts = input.garmentFacts?.[item.id];
@@ -190,11 +230,14 @@ function checkChurch(
     if (!item.sleeveLength) {
       missing.add(`sleeve length for ${label}`);
     } else if (item.sleeveLength === 'sleeveless' && denominationKnown) {
-      if (denomination === 'catholic' || denomination === 'anglican') {
+      if (!bodyCovered && bodyCoverStatus === 'unknown') {
+        missing.add('sleeve length for the selected covering layer');
+      } else if (!bodyCovered &&
+          (denomination === 'catholic' || denomination === 'anglican')) {
         failures.add(`A sleeveless piece does not meet the church coverage rule.`);
-      } else if (facts?.modestForChurch === undefined) {
+      } else if (!bodyCovered && facts?.modestForChurch === undefined) {
         missing.add(`modesty of the sleeveless piece for Pentecostal church`);
-      } else if (!facts.modestForChurch) {
+      } else if (!bodyCovered && !facts?.modestForChurch) {
         failures.add(`The sleeveless piece is not marked modest for Pentecostal church.`);
       }
     } else if (item.sleeveLength === 'sleeveless' && !denominationKnown) {
@@ -203,18 +246,22 @@ function checkChurch(
 
     if (facts?.backOrStrapCoverage) {
       if (facts.backOrStrapCoverage === 'exposed-no-cover') {
-        failures.add('An exposed back or strap needs a worn cover.');
+        if (useR60CoverRule) needsCoveringLayer('An exposed back or strap needs a worn cover.');
+        else failures.add('An exposed back or strap needs a worn cover.');
+      } else if (useR60CoverRule &&
+          facts.backOrStrapCoverage === 'exposed-with-cover' && !bodyCovered) {
+        needsCoveringLayer('An exposed back or strap needs a worn cover.');
       }
     } else {
       if (facts?.backless === undefined) {
         missing.add(`back coverage for ${label}`);
       } else if (facts.backless && !bodyCovered) {
-        failures.add(`A backless piece needs a worn cover.`);
+        needsCoveringLayer(`A backless piece needs a worn cover.`);
       }
       if (facts?.strapless === undefined) {
         missing.add(`strap coverage for ${label}`);
       } else if (facts.strapless && !bodyCovered) {
-        failures.add(`A strapless piece needs a worn cover.`);
+        needsCoveringLayer(`A strapless piece needs a worn cover.`);
       }
     }
     if (item.sleeveLength !== 'sleeveless' && isSheerFabric(item.fabric) &&

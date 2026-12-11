@@ -25,6 +25,8 @@ import {
 import {
   CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_ENABLED, printColoursCantJudgeConditions,
 } from "./checkLookPrintColoursCantJudge";
+import { CHECK_LOOK_REASON_TEMPLATES_ENABLED, templatedCheckLookReason } from "./checkLookReasonTemplates";
+import { CHECK_LOOK_REASON_AUDIT_ENABLED, logCheckLookReasonAudit } from "./checkLookReasonAudit";
 
 interface OwnedContext { items: WardrobeItem[]; groups: GarmentGroup[]; constraints: Partial<Constraints> }
 export const _testOverrides: {
@@ -43,6 +45,7 @@ export const _testOverrides: {
   exportText?: typeof exportJudgeText;
   receipt?: typeof recordVerdict;
   printColoursConditions?: typeof printColoursCantJudgeConditions;
+  reasonAudit?: typeof logCheckLookReasonAudit;
 } = {};
 
 // No raw user data in cache keys; answers are transient and isolated by owner.
@@ -295,7 +298,13 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
       }));
       await finalizeResponse(premium
         ? {
-            verdict: "Can't judge", reason: CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON,
+            verdict: "Can't judge",
+            reason: CHECK_LOOK_REASON_TEMPLATES_ENABLED
+              ? templatedCheckLookReason(
+                  "R37", request.brief,
+                  context.items.filter(item => request.selection.itemIds.includes(item.id)),
+                )
+              : CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_REASON,
             ...(submissionKey ? { reasonAccess: "premium" } : {}),
           }
         : { verdict: "Can't judge" });
@@ -333,6 +342,15 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
       }
       servedVersions.set(model, answer.modelVersion);
     }
+    const reasonAudit = process.env.NODE_ENV === "test" && _testOverrides.reasonAudit
+      ? _testOverrides.reasonAudit : logCheckLookReasonAudit;
+    reasonAudit(
+      answer.result.reason,
+      context.items.filter(item => request.selection.itemIds.includes(item.id)),
+      request.brief,
+      process.env.NODE_ENV === "test" && _testOverrides.reasonAudit
+        ? true : CHECK_LOOK_REASON_AUDIT_ENABLED,
+    );
     // Cache the original response, then apply today's floor on every delivery.
     const modelVerdict = answer.result.verdict;
     if (!cached || cached.expires <= Date.now()) {
@@ -347,12 +365,22 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
     }
     const floor = floorFn(answer, floorFacts);
     answer = floor.answer;
+    const selectedItemsForRequest = context.items.filter(item =>
+      request.selection.itemIds.includes(item.id),
+    );
     const decisive = decisiveMissingAsk(answer.result.verdict, request.brief, guard.missing,
       process.env.NODE_ENV === "test" && _testOverrides.decisiveMissingAskEnabled !== undefined
-        ? _testOverrides.decisiveMissingAskEnabled : CHECK_LOOK_DECISIVE_MISSING_ASK_ENABLED);
+        ? _testOverrides.decisiveMissingAskEnabled : CHECK_LOOK_DECISIVE_MISSING_ASK_ENABLED,
+      selectedItemsForRequest);
     if (decisive) {
       answer = { ...answer, result: {
-        verdict: "Ask", reason: DECISIVE_MISSING_ASK_REASON, missing_fact: decisive.missingFact,
+        verdict: "Ask",
+        reason: CHECK_LOOK_REASON_TEMPLATES_ENABLED
+          ? templatedCheckLookReason("R40", request.brief, selectedItemsForRequest, {
+              missing: decisive.label,
+            })
+          : DECISIVE_MISSING_ASK_REASON,
+        missing_fact: decisive.missingFact,
       } };
       console.info(JSON.stringify({
         event: "check_look_decisive_missing_ask", label: decisive.label, context: request.brief.context,

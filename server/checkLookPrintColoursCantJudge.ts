@@ -36,6 +36,10 @@ function isPickerNonNeutralColour(value: string | undefined): boolean {
   return colours.some(colour => !NEUTRAL_COLOURS.has(colour));
 }
 
+export function isCheckLookColourNonNeutral(value: string | undefined): boolean {
+  return isPickerNonNeutralColour(value);
+}
+
 function isPlainContrastItem(item: WardrobeItem): boolean {
   const isGele = item.category === "jewelry" && item.subType.trim().toLowerCase() === "gele";
   return item.pattern === "solid" &&
