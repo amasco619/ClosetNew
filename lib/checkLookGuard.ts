@@ -76,6 +76,11 @@ export interface CheckLookGuardInput extends CheckLookRequest {
   constraints?: SleeveConstraints;
 }
 
+export function isChurchGuardContext(request: CheckLookRequest): boolean {
+  return request.brief.context === 'church' ||
+    (request.brief.context === 'funeral' && request.brief.venue === 'place-of-worship');
+}
+
 export interface CheckLookGuardResult {
   pass: boolean;
   failures: string[];
@@ -204,7 +209,7 @@ function checkChurch(
   failures: Set<string>,
   missing: Set<string>,
 ): void {
-  if (input.brief.context !== 'church' && input.brief.venue !== 'place-of-worship') return;
+  if (!isChurchGuardContext(input)) return;
   const denomination = 'denomination' in input.brief ? input.brief.denomination : undefined;
   const denominationKnown = denomination === 'catholic' || denomination === 'anglican' ||
     denomination === 'pentecostal';

@@ -26,7 +26,7 @@ import {
   CHECK_LOOK_PRINT_COLOURS_CANT_JUDGE_ENABLED, printColoursCantJudgeConditions,
 } from "./checkLookPrintColoursCantJudge";
 import {
-  CHECK_LOOK_REASON_TEMPLATES_ENABLED, humaniseCheckLookMissingFact, templatedCheckLookReason,
+  CHECK_LOOK_REASON_TEMPLATES_ENABLED, templatedCheckLookReason,
 } from "./checkLookReasonTemplates";
 import { CHECK_LOOK_REASON_AUDIT_ENABLED, logCheckLookReasonAudit } from "./checkLookReasonAudit";
 
@@ -375,12 +375,13 @@ export async function checkLookJudgeRoute(req: Request, res: Response): Promise<
         ? _testOverrides.decisiveMissingAskEnabled : CHECK_LOOK_DECISIVE_MISSING_ASK_ENABLED,
       selectedItemsForRequest);
     if (decisive) {
+      const reasonTemplate = decisive.label === "announced funeral colours"
+        ? "R40-FUNERAL-COLOURS"
+        : decisive.label === "assigned funeral set" ? "R40-FUNERAL-ASSIGNED-SET" : "R40-ASO-EBI";
       answer = { ...answer, result: {
         verdict: "Ask",
         reason: CHECK_LOOK_REASON_TEMPLATES_ENABLED
-          ? templatedCheckLookReason("R40", request.brief, selectedItemsForRequest, {
-              missingHuman: humaniseCheckLookMissingFact(decisive.label),
-            })
+          ? templatedCheckLookReason(reasonTemplate, request.brief, selectedItemsForRequest)
           : DECISIVE_MISSING_ASK_REASON,
         missing_fact: decisive.missingFact,
       } };

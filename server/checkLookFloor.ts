@@ -1,5 +1,5 @@
 import type { WardrobeItem, Constraints } from "../constants/types";
-import type { CheckLookGuardResult, CheckLookRequest } from "../lib/checkLookGuard";
+import { isChurchGuardContext, type CheckLookGuardResult, type CheckLookRequest } from "../lib/checkLookGuard";
 import type { JudgeAnswer, JudgeResult } from "./checkLookJudge";
 import {
   CHECK_LOOK_REASON_TEMPLATES_ENABLED, checkLookDressCodeLabel, templatedCheckLookReason,
@@ -242,12 +242,13 @@ export function getCheckLookFloorRules(facts: CheckLookFloorFacts): CheckLookFlo
           garmentFacts[item.id]?.hemPosition === "above-knee"))) {
     addRule(fired, "N1");
   }
-  if (["church", "funeral"].includes(context) &&
+  const churchGuardContext = isChurchGuardContext(request);
+  if (churchGuardContext &&
       items.some(item => (item.category === "top" || item.category === "dress") &&
         garmentFacts[item.id]?.backOrStrapCoverage === "exposed-no-cover")) {
     addRule(fired, "N2");
   }
-  if (["church", "funeral"].includes(context) &&
+  if (churchGuardContext &&
       items.some(item => (item.category === "top" || item.category === "dress") &&
         garmentFacts[item.id]?.sleeveLining === "sheer")) {
     addRule(fired, "N3");
@@ -304,12 +305,11 @@ export function getCheckLookFloorRules(facts: CheckLookFloorFacts): CheckLookFlo
     addRule(fired, "R60-WORK-JEWELLERY-COUNT");
   }
 
-  const churchContext = context === "church" ||
-    ("venue" in request.brief && request.brief.venue === "place-of-worship");
+  const churchContext = isChurchGuardContext(request);
   const askFact = churchContext ? churchAskFact(guard.missing) : null;
   const denominationAskNeedsSensitiveDress =
     (_testOverrides.churchDenominationScope ?? CHECK_LOOK_ASK_CHURCH_DENOMINATION_SCOPE_ENABLED) &&
-    context === "church" &&
+    churchContext &&
     askFact === "denomination" &&
     !churchDenominationAskIsInScope(request, facts.items);
   if (askFact && !denominationAskNeedsSensitiveDress) addRule(fired, "N9");

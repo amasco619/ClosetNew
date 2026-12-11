@@ -15,14 +15,16 @@ export const CHECK_LOOK_REASON_TEMPLATES = {
   N8: "{piece} is too informal for a {dressCode} dress code at {occasion}: choose a smarter piece.",
   N9: "Coverage expectations differ between congregations, so we need to know before judging {piece} for {occasion}.",
   R6: "{piece} doesn't meet one of the requirements for {occasion}: swap it for a piece that does.",
-  "R6-CHURCH-SLEEVE": "{piece} doesn't meet the church coverage rule at {occasion}: add a layer with sleeves.",
+  "R6-CHURCH-SLEEVE": "{piece} is sleeveless for {occasion}: add a layer with sleeves.",
   "R6-PENTECOSTAL-MODESTY": "{piece} isn't marked modest under the Pentecostal rule for {occasion}: confirm it or add a layer.",
   R37: "We can't judge {pieceLower} for {occasion} without the colours in its print.",
-  R40: "We need to confirm the {missingHuman} for {occasion} before we judge this look.",
+  "R40-FUNERAL-COLOURS": "We need to confirm the announced colours before we judge this look for {occasion}.",
+  "R40-FUNERAL-ASSIGNED-SET": "We need to confirm the assigned set before we judge this look for {occasion}.",
+  "R40-ASO-EBI": "We need to confirm the assigned aso-ebi set before we judge this look for {occasion}.",
   "R60-HOT-WOOL": "{piece} in {fabric} is too warm for {occasion} at {temperature}°C: swap it for a lighter piece.",
   "R60-OWAMBE-WHITE-SNEAKERS": "White sneakers are too casual for {occasion}: swap them for smarter shoes.",
   "R60-BUSINESS-JEANS": "Jeans are too casual for the business dress code at {occasion}: swap them for smarter bottoms.",
-  "R60-WORK-JEWELLERY-COUNT": "{count} jewellery pieces is a lot for {occasion}: wear fewer.",
+  "R60-WORK-JEWELLERY-COUNT": "That is {count} jewellery pieces, a lot for {occasion}: wear fewer.",
 } as const;
 
 export type CheckLookReasonTemplateId = keyof typeof CHECK_LOOK_REASON_TEMPLATES;
@@ -33,13 +35,17 @@ export function checkLookPieceLabel(items: readonly WardrobeItem[]): string {
     items.find(value => value.category === "bottom") ??
     items[0];
   if (!item) return "this piece";
-  const subtype = item.subType.trim().toLowerCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ");
+  const subtype = item.subType.trim().toLowerCase().replace(/[_\s]+/g, "-");
+  const colour = item.colorFamily.trim().toLowerCase();
+  const hasKnownColour = !!colour &&
+    !/^(?:unknown\b|not[- ]?sure\b|multi(?:colou?r)?\b|various\b|multiple\b)/i.test(colour);
+  const colourPrefix = hasKnownColour ? `${colour} ` : "";
   const pairSubtypes = new Set([
     "jeans", "trousers", "shorts", "leggings", "sneakers", "trainers",
     "boots", "sandals", "earrings", "gloves", "sunglasses",
   ]);
-  if (pairSubtypes.has(subtype)) return `the selected pair of ${subtype}`;
-  return subtype ? `the ${subtype}` : `the ${item.category}`;
+  if (pairSubtypes.has(subtype)) return `the pair of ${colourPrefix}${subtype}`;
+  return subtype ? `the ${colourPrefix}${subtype}` : `the ${colourPrefix}${item.category}`;
 }
 
 export function checkLookOccasionLabel(brief: CheckLookBrief): string {
@@ -52,7 +58,7 @@ export function checkLookOccasionLabel(brief: CheckLookBrief): string {
     "funeral": "a funeral",
     "interview": "an interview",
     "work": "work",
-    "date": "a date-night event",
+    "date": "a date",
     "casual": "a casual occasion",
     "travel": "a trip",
     "event": "an event",
@@ -69,21 +75,12 @@ export function checkLookDressCodeLabel(value: string | undefined): string {
   return value ? labels[value] ?? value.replace(/-/g, " ") : "formal";
 }
 
-export function humaniseCheckLookMissingFact(value: string): string {
-  const labels: Record<string, string> = {
-    "announced funeral colours": "announced funeral colours",
-    "assigned funeral set": "assigned funeral set",
-    "assigned aso-ebi": "assigned aso-ebi set",
-  };
-  return labels[value] ?? value.replace(/[_-]+/g, " ");
-}
-
 export function renderCheckLookReason(
   templateId: CheckLookReasonTemplateId,
-  values: Partial<Record<"piece" | "pieceLower" | "occasion" | "dressCode" | "fabric" | "temperature" | "count" | "missingHuman", string | number>> = {},
+  values: Partial<Record<"piece" | "pieceLower" | "occasion" | "dressCode" | "fabric" | "temperature" | "count", string | number>> = {},
 ): string {
   const template: string = CHECK_LOOK_REASON_TEMPLATES[templateId];
-  return template.replace(/\{(piece|pieceLower|occasion|dressCode|fabric|temperature|count|missingHuman)\}/g, (_match, key: string, offset: number) => {
+  return template.replace(/\{(piece|pieceLower|occasion|dressCode|fabric|temperature|count)\}/g, (_match, key: string, offset: number) => {
     const value = String(values[key as keyof typeof values] ?? (
       key === "piece" ? "This piece" :
         key === "pieceLower" ? "this piece" :
@@ -100,7 +97,7 @@ export function templatedCheckLookReason(
   templateId: CheckLookReasonTemplateId,
   brief: CheckLookBrief,
   items: readonly WardrobeItem[],
-  extra: Partial<Record<"dressCode" | "fabric" | "temperature" | "count" | "missingHuman", string | number>> = {},
+  extra: Partial<Record<"dressCode" | "fabric" | "temperature" | "count", string | number>> = {},
 ): string {
   return renderCheckLookReason(templateId, {
     piece: checkLookPieceLabel(items),

@@ -72,11 +72,19 @@ const venueChurchMissing = run(
   { context: 'event', venue: 'place-of-worship' },
   { garmentFacts: { top: { backless: false, strapless: false } } },
 );
-assert.ok(venueChurchMissing.missing.includes('church denomination'));
+assert.equal(venueChurchMissing.pass, true, 'other contexts do not inherit church rules from venue');
+const funeralAtChurch = run(
+  {
+    context: 'funeral', venue: 'place-of-worship', denomination: 'not-sure',
+    announcedColours: { kind: 'none' }, assignedGroupId: 'none',
+  },
+  { garmentFacts: { top: { backless: false, strapless: false } } },
+);
+assert.ok(funeralAtChurch.missing.includes('church denomination'));
 assert.ok(run(
   { context: 'event', venue: 'place-of-worship', denomination: 'anglican' },
   { garmentFacts: { top: { backless: false, strapless: false } } },
-).pass, 'a place-of-worship venue applies church coverage checks');
+).pass, 'an unrelated event context does not add church coverage checks');
 
 const catholicSleeveless = run(
   { context: 'church', denomination: 'catholic' },
