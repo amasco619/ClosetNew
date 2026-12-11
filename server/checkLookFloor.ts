@@ -1,5 +1,8 @@
 import type { WardrobeItem, Constraints } from "../constants/types";
-import { isChurchGuardContext, type CheckLookGuardResult, type CheckLookRequest } from "../lib/checkLookGuard";
+import {
+  isChurchFloorRuleContext, isChurchGuardContext,
+  type CheckLookGuardResult, type CheckLookRequest,
+} from "../lib/checkLookGuard";
 import type { JudgeAnswer, JudgeResult } from "./checkLookJudge";
 import {
   CHECK_LOOK_REASON_TEMPLATES_ENABLED, checkLookDressCodeLabel, templatedCheckLookReason,
@@ -242,7 +245,7 @@ export function getCheckLookFloorRules(facts: CheckLookFloorFacts): CheckLookFlo
           garmentFacts[item.id]?.hemPosition === "above-knee"))) {
     addRule(fired, "N1");
   }
-  const churchGuardContext = isChurchGuardContext(request);
+  const churchGuardContext = isChurchFloorRuleContext(request);
   if (churchGuardContext &&
       items.some(item => (item.category === "top" || item.category === "dress") &&
         garmentFacts[item.id]?.backOrStrapCoverage === "exposed-no-cover")) {

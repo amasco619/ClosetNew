@@ -80,8 +80,7 @@ const cases: {
   },
   {
     id: "N2", request: makeRequest({
-      context: "funeral", venue: "place-of-worship",
-      announcedColours: { kind: "none" }, assignedGroupId: "none",
+      context: "funeral", announcedColours: { kind: "none" }, assignedGroupId: "none",
     }, [top, bottom], { [topId]: { backOrStrapCoverage: "exposed-no-cover" } }),
     fired: "N2",
   },
@@ -189,8 +188,7 @@ assert.ok(floorFor(makeRequest({ context: "wedding", role: "guest" },
 "a known white-family token in a compound colour fires N5");
 
 const multi = floorFor(makeRequest({
-  context: "funeral", venue: "place-of-worship",
-  announcedColours: { kind: "none" }, assignedGroupId: "none",
+  context: "funeral", announcedColours: { kind: "none" }, assignedGroupId: "none",
 }, [top, bottom], {
   [topId]: { backOrStrapCoverage: "exposed-no-cover", sleeveLining: "sheer" },
 }));
@@ -198,8 +196,7 @@ assert.equal(multi.answer.result.verdict, "Rethink", "two independent hard rules
 assert.ok(multi.firedRules.includes("N2") && multi.firedRules.includes("N3"));
 
 const cautionPlusHard = floorFor(makeRequest({
-  context: "funeral", venue: "place-of-worship",
-  announcedColours: { kind: "none" }, assignedGroupId: "none",
+  context: "funeral", announcedColours: { kind: "none" }, assignedGroupId: "none",
 }, [top, {
   ...bottom, id: bottomId, category: "dress", subType: "mini-dress",
 }], {

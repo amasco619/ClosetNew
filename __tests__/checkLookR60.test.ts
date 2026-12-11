@@ -13,6 +13,7 @@ import {
   getCheckLookFloorRules,
 } from "../server/checkLookFloor";
 import {
+  CHECK_LOOK_R60_CHURCH_CONTEXT_ENABLED,
   CHECK_LOOK_COVERING_LAYER_GUARD_ENABLED,
   _testOverrides as guardOverrides,
   guardCheckLook,
@@ -87,6 +88,7 @@ function clearOverrides() {
     delete floorOverrides[key];
   }
   delete guardOverrides.coveringLayerGuard;
+  delete guardOverrides.churchContextNarrowing;
   delete askOverrides.funeralNeutralMainColour;
   delete askOverrides.asoEbiEvidence;
 }
@@ -97,6 +99,7 @@ test("each new floor switch is independently default-off", () => {
   assert.equal(CHECK_LOOK_FLOOR_R60_BUSINESS_JEANS_ENABLED, false);
   assert.equal(CHECK_LOOK_FLOOR_R60_WORK_JEWELLERY_COUNT_ENABLED, false);
   assert.equal(CHECK_LOOK_COVERING_LAYER_GUARD_ENABLED, false);
+  assert.equal(CHECK_LOOK_R60_CHURCH_CONTEXT_ENABLED, false);
   assert.equal(CHECK_LOOK_ASK_FUNERAL_NEUTRAL_MAIN_COLOUR_ENABLED, false);
   assert.equal(CHECK_LOOK_ASK_ASO_EBI_EVIDENCE_ENABLED, false);
   assert.equal(CHECK_LOOK_ASK_CHURCH_DENOMINATION_SCOPE_ENABLED, false);
@@ -251,38 +254,61 @@ test("the covering-layer switch leaves the funeral guard's existing cover behavi
   }
 });
 
-test("church-only floor and guard checks include qualifying funerals but not other venue contexts", () => {
-  const dress = item("dress", "dress", "midi-dress", { sleeveLength: "long" });
-  const workAtWorship = request("work", [dress], {
-    brief: { venue: "place-of-worship" },
-    garmentFacts: { [dress.id]: { backOrStrapCoverage: "exposed-no-cover", sleeveLining: "sheer" } },
-  });
-  assert.equal(isChurchGuardContext(workAtWorship), false);
-  assert.deepEqual(
-    getCheckLookFloorRules(floorFacts(workAtWorship, [dress], ["church denomination"])),
-    [],
-  );
+test("church context narrowing is OFF-compatible and limits scope only when enabled", () => {
+  clearOverrides();
+  try {
+    const dress = item("dress", "dress", "midi-dress", { sleeveLength: "long" });
+    const workAtWorship = request("work", [dress], {
+      brief: { venue: "place-of-worship" },
+      garmentFacts: { [dress.id]: { backOrStrapCoverage: "exposed-no-cover", sleeveLining: "sheer" } },
+    });
+    const funeral = request("funeral", [dress], {
+      brief: { announcedColours: { kind: "none" }, assignedGroupId: "none" },
+      garmentFacts: { [dress.id]: { backOrStrapCoverage: "exposed-no-cover", sleeveLining: "sheer" } },
+    });
+    const funeralAtWorship = request("funeral", [dress], {
+      brief: {
+        venue: "place-of-worship",
+        announcedColours: { kind: "none" },
+        assignedGroupId: "none",
+      },
+      garmentFacts: { [dress.id]: { backOrStrapCoverage: "exposed-no-cover", sleeveLining: "sheer" } },
+    });
 
-  const funeralAtWorship = request("funeral", [dress], {
-    brief: {
-      venue: "place-of-worship",
-      announcedColours: { kind: "none" },
-      assignedGroupId: "none",
-    },
-    garmentFacts: { [dress.id]: { backOrStrapCoverage: "exposed-no-cover", sleeveLining: "sheer" } },
-  });
-  assert.equal(isChurchGuardContext(funeralAtWorship), true);
-  assert.deepEqual(
-    getCheckLookFloorRules(floorFacts(funeralAtWorship, [dress], ["church denomination"])),
-    ["N2", "N3", "N9"],
-  );
+    // OFF matches the pre-R-60 scope: venue alone invokes church checks, and N2/N3 cover funerals.
+    assert.equal(isChurchGuardContext(workAtWorship), true);
+    const legacyGuard = guardCheckLook({
+      ...workAtWorship, items: [dress], groups: [],
+    } as any);
+    assert.ok(legacyGuard.missing.includes("church denomination"));
+    assert.deepEqual(
+      getCheckLookFloorRules(floorFacts(workAtWorship, [dress], ["church denomination"])),
+      ["N9"],
+    );
+    assert.deepEqual(getCheckLookFloorRules(floorFacts(funeral, [dress])), ["N2", "N3"]);
 
-  const namingMini = item("mini", "dress", "mini-dress");
-  const naming = request("naming-ceremony", [namingMini]);
-  assert.equal(
-    getCheckLookFloorRules(floorFacts(naming, [namingMini])).includes("N1"),
-    true,
-  );
+    guardOverrides.churchContextNarrowing = true;
+    assert.equal(isChurchGuardContext(workAtWorship), false);
+    const narrowedGuard = guardCheckLook({
+      ...workAtWorship, items: [dress], groups: [],
+    } as any);
+    assert.equal(narrowedGuard.missing.includes("church denomination"), false);
+    assert.deepEqual(
+      getCheckLookFloorRules(floorFacts(workAtWorship, [dress], ["church denomination"])),
+      [],
+    );
+    assert.deepEqual(getCheckLookFloorRules(floorFacts(funeral, [dress])), []);
+    assert.deepEqual(
+      getCheckLookFloorRules(floorFacts(funeralAtWorship, [dress], ["church denomination"])),
+      ["N2", "N3", "N9"],
+    );
+
+    const namingMini = item("mini", "dress", "mini-dress");
+    const naming = request("naming-ceremony", [namingMini]);
+    assert.equal(getCheckLookFloorRules(floorFacts(naming, [namingMini])).includes("N1"), true);
+  } finally {
+    clearOverrides();
+  }
 });
 
 test("narrowed Ask switches suppress unsupported funeral and aso-ebi prompts", () => {

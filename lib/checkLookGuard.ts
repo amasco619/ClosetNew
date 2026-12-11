@@ -76,9 +76,26 @@ export interface CheckLookGuardInput extends CheckLookRequest {
   constraints?: SleeveConstraints;
 }
 
+export const CHECK_LOOK_R60_CHURCH_CONTEXT_ENABLED =
+  process.env.CHECK_LOOK_R60_CHURCH_CONTEXT_ENABLED === 'true';
+export const _testOverrides: { coveringLayerGuard?: boolean; churchContextNarrowing?: boolean } = {};
+
+function r60ChurchContextNarrowingEnabled(): boolean {
+  return _testOverrides.churchContextNarrowing ?? CHECK_LOOK_R60_CHURCH_CONTEXT_ENABLED;
+}
+
 export function isChurchGuardContext(request: CheckLookRequest): boolean {
+  if (!r60ChurchContextNarrowingEnabled()) {
+    return request.brief.context === 'church' ||
+      ('venue' in request.brief && request.brief.venue === 'place-of-worship');
+  }
   return request.brief.context === 'church' ||
     (request.brief.context === 'funeral' && request.brief.venue === 'place-of-worship');
+}
+
+export function isChurchFloorRuleContext(request: CheckLookRequest): boolean {
+  if (r60ChurchContextNarrowingEnabled()) return isChurchGuardContext(request);
+  return request.brief.context === 'church' || request.brief.context === 'funeral';
 }
 
 export interface CheckLookGuardResult {
@@ -120,7 +137,6 @@ function hasWornBodyCover(items: readonly WardrobeItem[]): boolean {
 
 export const CHECK_LOOK_COVERING_LAYER_GUARD_ENABLED =
   process.env.CHECK_LOOK_COVERING_LAYER_GUARD_ENABLED === 'true';
-export const _testOverrides: { coveringLayerGuard?: boolean } = {};
 
 function r60CoveringLayerEnabled(input: CheckLookGuardInput): boolean {
   return (_testOverrides.coveringLayerGuard ?? CHECK_LOOK_COVERING_LAYER_GUARD_ENABLED) &&
