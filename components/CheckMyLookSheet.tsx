@@ -32,6 +32,7 @@ import { GarmentTile } from '@/components/GarmentTile';
 import {
   OutfitBoard,
   OutfitPicker,
+  MAX_JEWELLERY_PIECES,
   OUTFIT_BOARD_SLOTS,
   type OutfitBoardSelection,
   type OutfitBoardSlotKey,
@@ -231,7 +232,7 @@ const EMPTY_SELECTION: LocalSelection = {
   shoes: null,
   layer: null,
   bag: null,
-  jewellery: null,
+  jewellery: [],
   headwear: null,
 };
 
@@ -381,6 +382,29 @@ function isHeadwear(item: WardrobeItem): boolean {
   return isHeadwearSubtype(item.subType) || CHECK_LOOK_COVERING_SUBTYPES.has(subtype);
 }
 
+function selectionIdsForSlot(selection: LocalSelection, slot: SlotKey): string[] {
+  const value = selection[slot];
+  return Array.isArray(value) ? value : value ? [value] : [];
+}
+
+function selectionItemIds(selection: LocalSelection): string[] {
+  return OUTFIT_BOARD_SLOTS.flatMap(slot => selectionIdsForSlot(selection, slot.key));
+}
+
+function removeSelectionItem(selection: LocalSelection, itemId: string): LocalSelection {
+  return {
+    ...selection,
+    dress: selection.dress === itemId ? null : selection.dress,
+    top: selection.top === itemId ? null : selection.top,
+    bottom: selection.bottom === itemId ? null : selection.bottom,
+    shoes: selection.shoes === itemId ? null : selection.shoes,
+    layer: selection.layer === itemId ? null : selection.layer,
+    bag: selection.bag === itemId ? null : selection.bag,
+    jewellery: selection.jewellery.filter(id => id !== itemId),
+    headwear: selection.headwear === itemId ? null : selection.headwear,
+  };
+}
+
 function ModalSafeAreaInsetReporter({
   onTopInset,
   onBottomInset,
@@ -438,8 +462,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const [detailsExpanded, setDetailsExpanded] = useState(false);
 
   const selectedIds = useMemo(
-    () => OUTFIT_BOARD_SLOTS.map(slot => selection[slot.key])
-      .filter((id): id is string => Boolean(id) && props.items.some(item => item.id === id)),
+    () => [...new Set(selectionItemIds(selection))]
+      .filter(id => props.items.some(item => item.id === id)),
     [selection, props.items],
   );
   const selectedItems = useMemo(
@@ -466,8 +490,7 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     ? previewSelection ?? (previewHasSelection ? selection : fallbackPreviewSelection)
     : selection;
   const displaySelectedItems = previewActive
-    ? OUTFIT_BOARD_SLOTS.map(slot => displaySelection[slot.key])
-      .filter((id): id is string => Boolean(id))
+    ? [...new Set(selectionItemIds(displaySelection))]
       .map(id => previewItems.find(item => item.id === id))
       .filter((item): item is WardrobeItem => Boolean(item))
     : selectedItems;
@@ -651,7 +674,8 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     const boardSelection = previewActive ? displaySelection : selection;
     const original = items.find(item => item.id === result.swapSuggestion!.replacesId);
     const replacement = items.find(item => item.id === result.swapSuggestion!.replacementId);
-    const slot = original && OUTFIT_BOARD_SLOTS.find(config => boardSelection[config.key] === original.id);
+    const slot = original && OUTFIT_BOARD_SLOTS.find(config =>
+      selectionIdsForSlot(boardSelection, config.key).includes(original.id));
     const previewSlot = previewActive && original
       ? OUTFIT_BOARD_SLOTS.find(config => config.category === original.category)
       : undefined;
@@ -665,36 +689,29 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     : undefined;
 
   const toggleItem = (slot: SlotKey, item: WardrobeItem) => {
-    if (previewActive) {
-      const next = { ...displaySelection };
-      if (next[slot] === item.id) next[slot] = null;
-      else {
-        for (const config of OUTFIT_BOARD_SLOTS) {
-          if (config.key !== slot && next[config.key] === item.id) next[config.key] = null;
-        }
+    const source = previewActive ? displaySelection : selection;
+    const wasSelected = selectionIdsForSlot(source, slot).includes(item.id);
+    if (slot === 'jewellery' && !wasSelected &&
+        source.jewellery.length >= MAX_JEWELLERY_PIECES) return;
+    const next = removeSelectionItem(source, item.id);
+    if (!wasSelected) {
+      if (slot === 'jewellery') {
+        next.jewellery = [...next.jewellery, item.id].sort();
+      } else {
         next[slot] = item.id;
-        if (slot === 'dress') { next.top = null; next.bottom = null; }
+        if (slot === 'dress') {
+          next.top = null;
+          next.bottom = null;
+        }
         if (slot === 'top' || slot === 'bottom') next.dress = null;
       }
+    }
+    if (previewActive) {
       setPreviewSelection(next);
       return;
     }
-    const next = { ...selection };
-    if (next[slot] === item.id) {
-      next[slot] = null;
-    } else {
-      for (const config of OUTFIT_BOARD_SLOTS) {
-        if (config.key !== slot && next[config.key] === item.id) next[config.key] = null;
-      }
-      next[slot] = item.id;
-      if (slot === 'dress') {
-        next.top = null;
-        next.bottom = null;
-      }
-      if (slot === 'top' || slot === 'bottom') next.dress = null;
-    }
     changeSelection(next);
-    const retainedIds = new Set(Object.values(next).filter((id): id is string => Boolean(id)));
+    const retainedIds = new Set(selectionItemIds(next));
     setChurchFactAnswers(current => Object.fromEntries(
       Object.entries(current).filter(([id]) => retainedIds.has(id)),
     ));
@@ -2074,7 +2091,10 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
                 <OutfitPicker
                   slot={activePickerSlot}
                   candidates={candidatesFor(activePickerSlot.key)}
-                  selectedId={selection[activePickerSlot.key]}
+                  selectedIds={selectionIdsForSlot(
+                    previewActive ? displaySelection : selection,
+                    activePickerSlot.key,
+                  )}
                   onSelect={toggleItem}
                   onClear={toggleItem}
                   onClose={() => setActiveSlot(null)}

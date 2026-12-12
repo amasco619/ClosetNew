@@ -20,7 +20,11 @@ import Animated, {
 import { Ionicons } from '@expo/vector-icons';
 import { UI_TOKENS } from '@/constants/uiTokens';
 import Colors from '@/constants/colors';
-import { colourSwatch } from '@/shared/garmentVocabulary';
+import {
+  colourSwatch,
+  JEWELLERY_PICKER_GROUP_BY_SUBTYPE,
+  type JewelleryPickerGroup,
+} from '@/shared/garmentVocabulary';
 import { GarmentTile } from '@/components/GarmentTile';
 import { GarmentGlyph } from '@/components/GarmentGlyphs';
 import type { WardrobeItem } from '@/constants/types';
@@ -29,7 +33,9 @@ import { isTransparentGarmentImage } from '@/lib/garmentImage';
 
 export type OutfitBoardSlotKey =
   | 'dress' | 'top' | 'bottom' | 'shoes' | 'layer' | 'bag' | 'jewellery' | 'headwear';
-export type OutfitBoardSelection = Record<OutfitBoardSlotKey, string | null>;
+export type OutfitBoardSelection = Record<Exclude<OutfitBoardSlotKey, 'jewellery'>, string | null> & {
+  jewellery: string[];
+};
 
 export const OUTFIT_BOARD_SLOTS: {
   key: OutfitBoardSlotKey;
@@ -49,6 +55,17 @@ export const OUTFIT_BOARD_SLOTS: {
 
 const PICKER_COLUMNS = 3;
 const PICKER_ROW_HEIGHT = 172;
+export const MAX_JEWELLERY_PIECES = 6;
+const JEWELLERY_GROUP_ORDER: JewelleryPickerGroup[] = ['Ears', 'Neck', 'Wrist', 'Hands', 'Other'];
+
+type PickerRow =
+  | { kind: 'heading'; key: string; group: JewelleryPickerGroup }
+  | { kind: 'items'; key: string; items: WardrobeItem[] };
+
+function slotIds(selection: OutfitBoardSelection, slot: OutfitBoardSlotKey): string[] {
+  const value = selection[slot];
+  return Array.isArray(value) ? value : value ? [value] : [];
+}
 
 interface OutfitBoardProps {
   mode: 'edit' | 'view';
@@ -84,19 +101,22 @@ export function OutfitBoard({
       });
     }
   };
-  const itemFor = (slot: OutfitBoardSlotKey) => {
-    const id = selection[slot];
-    return id ? items.find(item => item.id === id) : undefined;
-  };
+  const itemsFor = (slot: OutfitBoardSlotKey) =>
+    slotIds(selection, slot).map(id => items.find(item => item.id === id))
+      .filter((item): item is WardrobeItem => Boolean(item));
+  const itemFor = (slot: OutfitBoardSlotKey) => itemsFor(slot)[0];
   const selectedItems = OUTFIT_BOARD_SLOTS
-    .map(slot => itemFor(slot.key))
-    .filter((item): item is WardrobeItem => Boolean(item));
+    .flatMap(slot => itemsFor(slot.key));
   const summary = selectedItems.map(item =>
     wardrobeItemNameInSentence(item.colorFamily, item.subType),
   ).join(', ') || 'none yet';
 
   const renderSlot = (slot: (typeof OUTFIT_BOARD_SLOTS)[number], compact = false) => {
     const selected = itemFor(slot.key);
+    const selectedForSlot = itemsFor(slot.key);
+    const selectionLabel = slot.key === 'jewellery' && selectedForSlot.length > 1
+      ? `${selectedForSlot.length} pieces`
+      : selected ? itemName(selected) : slot.label;
     const expanded = activeSlot === slot.key;
     const tileStyle = [
       styles.slotTile,
@@ -144,7 +164,7 @@ export function OutfitBoard({
           <Pressable
             testID={`check-my-look-slot-${slot.key}`}
             accessibilityRole="button"
-            accessibilityLabel={`${slot.label}: ${selected ? itemName(selected) : 'Choose from wardrobe'}`}
+            accessibilityLabel={`${slot.label}: ${selected ? selectionLabel : 'Choose from wardrobe'}`}
             accessibilityState={{ expanded }}
             onPress={() => onToggleSlot?.(slot.key)}
             style={({ pressed }) => [...tileStyle, pressed && styles.pressed]}
@@ -156,14 +176,16 @@ export function OutfitBoard({
         )}
         {compact && (
           <Text numberOfLines={1} ellipsizeMode="tail" style={styles.optionalName}>
-            {selected ? itemName(selected) : slot.label}
+            {selectionLabel}
           </Text>
         )}
         {selected && mode === 'edit' && (
           <Pressable
             testID={`check-my-look-remove-${slot.key}`}
             accessibilityRole="button"
-            accessibilityLabel={`Remove ${slot.label}`}
+            accessibilityLabel={slot.key === 'jewellery'
+              ? `Remove ${itemName(selected)} from Jewellery`
+              : `Remove ${slot.label}`}
             hitSlop={2}
             onPress={() => {
               animateBoardChange();
@@ -192,7 +214,7 @@ export function OutfitBoard({
       : OUTFIT_BOARD_SLOTS.slice(1, 3);
   const optionalSlots = mode === 'edit'
     ? OUTFIT_BOARD_SLOTS.slice(3)
-    : OUTFIT_BOARD_SLOTS.slice(3).filter(slot => selection[slot.key]);
+    : OUTFIT_BOARD_SLOTS.slice(3).filter(slot => slotIds(selection, slot.key).length > 0);
 
   return (
     <View
@@ -240,7 +262,7 @@ export function OutfitBoard({
 interface OutfitPickerProps {
   slot: (typeof OUTFIT_BOARD_SLOTS)[number];
   candidates: readonly WardrobeItem[];
-  selectedId: string | null;
+  selectedIds: readonly string[];
   onSelect(slot: OutfitBoardSlotKey, item: WardrobeItem): void;
   onClear(slot: OutfitBoardSlotKey, item: WardrobeItem): void;
   onClose(): void;
@@ -249,14 +271,15 @@ interface OutfitPickerProps {
 export function OutfitPicker({
   slot,
   candidates,
-  selectedId,
+  selectedIds,
   onSelect,
   onClear,
   onClose,
 }: OutfitPickerProps) {
   const reduceMotion = useReducedMotion();
   const [searchText, setSearchText] = useState('');
-  const selected = candidates.find(item => item.id === selectedId);
+  const multiSelect = slot.key === 'jewellery';
+  const selected = candidates.find(item => selectedIds.includes(item.id));
   const filteredItems = useMemo(() => {
     const query = searchText.trim().toLocaleLowerCase();
     if (!query) return candidates;
@@ -264,22 +287,45 @@ export function OutfitPicker({
       `${itemName(item)} ${item.colorFamily}`.toLocaleLowerCase().includes(query),
     );
   }, [candidates, searchText]);
+  const groupedRows = useMemo<PickerRow[]>(() => {
+    if (!multiSelect) return [];
+    return JEWELLERY_GROUP_ORDER.flatMap(group => {
+      const matching = filteredItems.filter(item => {
+        const subtype = item.subType.trim().toLowerCase().replace(/[\s_]+/g, '-');
+        return (JEWELLERY_PICKER_GROUP_BY_SUBTYPE[subtype] ?? 'Other') === group;
+      });
+      if (!matching.length) return [];
+      const rows: PickerRow[] = [{ kind: 'heading', key: `heading-${group}`, group }];
+      for (let index = 0; index < matching.length; index += PICKER_COLUMNS) {
+        const rowItems = matching.slice(index, index + PICKER_COLUMNS);
+        rows.push({ kind: 'items', key: `${group}-${rowItems[0].id}`, items: rowItems });
+      }
+      return rows;
+    });
+  }, [filteredItems, multiSelect]);
   const pickerTitle = slot.key === 'shoes' ? 'Choose shoes'
     : slot.key === 'bottom' ? 'Choose bottoms'
       : slot.key === 'jewellery' ? 'Choose jewellery'
         : slot.key === 'headwear' ? 'Choose headwear'
           : `Choose a ${slot.label.toLowerCase()}`;
-  const renderItem = ({ item }: ListRenderItemInfo<WardrobeItem>) => {
-    const isSelected = item.id === selectedId;
+  const renderPickerItem = (item: WardrobeItem) => {
+    const isSelected = selectedIds.includes(item.id);
+    const disabled = multiSelect && !isSelected && selectedIds.length >= MAX_JEWELLERY_PIECES;
     return (
       <Pressable
+        key={item.id}
         testID={`check-my-look-item-${item.id}`}
         accessibilityRole="button"
         accessibilityLabel={`${itemName(item)}${isSelected ? ', selected' : ''}`}
-        accessibilityState={{ selected: isSelected }}
+        accessibilityState={{ selected: isSelected, disabled }}
+        disabled={disabled}
         onPress={() => {
-          if (!isSelected) onSelect(slot.key, item);
-          onClose();
+          if (multiSelect) {
+            onSelect(slot.key, item);
+          } else {
+            if (!isSelected) onSelect(slot.key, item);
+            onClose();
+          }
         }}
         style={({ pressed }) => [styles.pickerGridItem, pressed && styles.pressed]}
       >
@@ -318,6 +364,7 @@ export function OutfitPicker({
       </Pressable>
     );
   };
+  const renderItem = ({ item }: ListRenderItemInfo<WardrobeItem>) => renderPickerItem(item);
 
   return (
     <Animated.View
@@ -344,7 +391,7 @@ export function OutfitPicker({
             <Text accessibilityRole="header" style={styles.pickerTitle}>{pickerTitle}</Text>
             <Text style={styles.pickerCount}>{candidates.length} pieces</Text>
           </View>
-          {selected && (
+          {selected && !multiSelect && (
             <Pressable
               testID="check-my-look-picker-clear"
               accessibilityRole="button"
@@ -365,7 +412,7 @@ export function OutfitPicker({
             onPress={onClose}
             style={styles.pickerTextButton}
           >
-            <Text style={styles.pickerActionText}>Close</Text>
+            <Text style={styles.pickerActionText}>{multiSelect ? 'Done' : 'Close'}</Text>
           </Pressable>
         </View>
         <TextInput
@@ -378,28 +425,62 @@ export function OutfitPicker({
           returnKeyType="search"
           style={styles.pickerSearch}
         />
+        {multiSelect && selectedIds.length >= MAX_JEWELLERY_PIECES && (
+          <Text testID="check-my-look-jewellery-cap" style={styles.pickerLimit}>
+            That is the most we can check at once: six pieces.
+          </Text>
+        )}
         {filteredItems.length ? (
-          <FlatList
-            data={filteredItems as WardrobeItem[]}
-            renderItem={renderItem}
-            keyExtractor={item => item.id}
-            numColumns={PICKER_COLUMNS}
-            columnWrapperStyle={styles.pickerGridRow}
-            style={styles.pickerList}
-            contentContainerStyle={styles.pickerListContent}
-            getItemLayout={(_data, index) => ({
-              length: PICKER_ROW_HEIGHT,
-              offset: PICKER_ROW_HEIGHT * index,
-              index,
-            })}
-            initialNumToRender={12}
-            windowSize={5}
-            removeClippedSubviews
-            scrollEnabled
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            extraData={selectedId}
-          />
+          multiSelect ? (
+            <FlatList
+              data={groupedRows}
+              renderItem={({ item: row }) => row.kind === 'heading' ? (
+                <Text
+                  testID={`check-my-look-jewellery-group-${row.group.toLowerCase()}`}
+                  accessibilityRole="header"
+                  style={styles.pickerGroupHeading}
+                >
+                  {row.group}
+                </Text>
+              ) : (
+                <View style={styles.pickerGridRow}>
+                  {row.items.map(item => renderPickerItem(item))}
+                </View>
+              )}
+              keyExtractor={row => row.key}
+              style={styles.pickerList}
+              contentContainerStyle={styles.pickerListContent}
+              initialNumToRender={12}
+              windowSize={5}
+              removeClippedSubviews
+              scrollEnabled
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              extraData={selectedIds}
+            />
+          ) : (
+            <FlatList
+              data={filteredItems as WardrobeItem[]}
+              renderItem={renderItem}
+              keyExtractor={item => item.id}
+              numColumns={PICKER_COLUMNS}
+              columnWrapperStyle={styles.pickerGridRow}
+              style={styles.pickerList}
+              contentContainerStyle={styles.pickerListContent}
+              getItemLayout={(_data, index) => ({
+                length: PICKER_ROW_HEIGHT,
+                offset: PICKER_ROW_HEIGHT * index,
+                index,
+              })}
+              initialNumToRender={12}
+              windowSize={5}
+              removeClippedSubviews
+              scrollEnabled
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              extraData={selectedIds}
+            />
+          )
         ) : (
           <Text testID="check-my-look-picker-empty" style={styles.pickerEmpty}>
             No matching pieces.
@@ -470,6 +551,14 @@ const styles = StyleSheet.create({
   pickerCount: { color: UI_TOKENS.color.muted, fontFamily: UI_TOKENS.type.ui.regular, fontSize: 12 },
   pickerTextButton: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   pickerActionText: { color: UI_TOKENS.color.bronze, fontFamily: UI_TOKENS.type.ui.medium, fontSize: 13 },
+  pickerGroupHeading: {
+    marginTop: 8, marginBottom: 6, color: UI_TOKENS.color.muted,
+    fontFamily: UI_TOKENS.type.ui.semibold, fontSize: 12,
+  },
+  pickerLimit: {
+    marginBottom: 4, color: UI_TOKENS.color.muted,
+    fontFamily: UI_TOKENS.type.ui.regular, fontSize: 12,
+  },
   pickerSearch: {
     minHeight: 48, marginTop: 8, marginBottom: 10, paddingHorizontal: 14,
     borderWidth: 1, borderColor: UI_TOKENS.color.border, borderRadius: 14,

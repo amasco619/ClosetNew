@@ -5,6 +5,12 @@ import { build, type Plugin } from 'esbuild';
 import React from 'react';
 import type { WardrobeItem } from '../constants/types';
 import type { OutfitBoardSelection, OutfitBoardSlotKey } from '../components/OutfitBoard';
+import {
+  CLASSIFIER_SUBTYPES_BY_CATEGORY,
+  JEWELLERY_PICKER_GROUP_BY_SUBTYPE,
+  MANUAL_ONLY_SUBTYPES,
+  PICKER_SUBTYPES,
+} from '../shared/garmentVocabulary';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -85,7 +91,7 @@ async function main() {
   const act = React.act;
   const emptySelection: OutfitBoardSelection = {
     dress: null, top: null, bottom: null, shoes: null, layer: null,
-    bag: null, jewellery: null, headwear: null,
+    bag: null, jewellery: [], headwear: null,
   };
   const gown = {
     id: 'gown', photoUri: 'wardrobe://gown.png', category: 'dress', subType: 'gown',
@@ -99,6 +105,10 @@ async function main() {
     id: 'trousers', photoUri: 'wardrobe://trousers.png', category: 'bottom', subType: 'trousers',
     colorFamily: 'olive', occasionTags: [], seasonTags: [], createdAt: '',
   } as WardrobeItem;
+  const jewelleryItem = (id: string, subType: string) => ({
+    id, photoUri: '', category: 'jewelry', subType, colorFamily: 'gold',
+    occasionTags: [], seasonTags: [], createdAt: '',
+  }) as WardrobeItem;
 
   let edit!: ReturnType<typeof renderer.create>;
   await act(async () => {
@@ -229,13 +239,55 @@ async function main() {
     'accessory names stay readable at 12 dp');
   await act(async () => { accessoryBoard.unmount(); });
 
+  const earrings = jewelleryItem('earrings', 'earrings');
+  const necklace = jewelleryItem('necklace', 'necklace');
+  const bracelet = jewelleryItem('bracelet', 'bracelet');
+  const jewelryBoardItems = [earrings, necklace, bracelet];
+  let removedJewellery: WardrobeItem | undefined;
+  let multiBoard!: ReturnType<typeof renderer.create>;
+  await act(async () => {
+    multiBoard = renderer.create(React.createElement(OutfitBoard, {
+      mode: 'edit',
+      items: jewelryBoardItems,
+      selection: { ...emptySelection, jewellery: ['bracelet', 'earrings', 'necklace'] },
+      onRemove: (_slot: OutfitBoardSlotKey, item: WardrobeItem) => { removedJewellery = item; },
+    }));
+  });
+  const jewellerySummary = multiBoard.root.findAllByType('Text')
+    .find(node => node.children.join('') === '3 pieces');
+  assert.ok(jewellerySummary, 'the Jewellery slot summary shows the multi-piece count');
+  const accessibleJewellerySummary = multiBoard.root.findAllByType('Text')
+    .find(node => String(node.props.accessibilityLabel ?? '').startsWith('Selected pieces:'));
+  assert.match(String(accessibleJewellerySummary?.props.accessibilityLabel), /Gold earrings/);
+  assert.match(String(accessibleJewellerySummary?.props.accessibilityLabel), /Gold necklace/);
+  const removeJewellery = multiBoard.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'check-my-look-remove-jewellery');
+  assert.equal(removeJewellery?.props.accessibilityLabel, 'Remove Gold bracelet from Jewellery');
+  await act(async () => { (removeJewellery?.props.onPress as () => void)(); });
+  assert.equal(removedJewellery?.id, 'bracelet',
+    'the board removal action identifies one selected jewellery item, not the full set');
+  await act(async () => { multiBoard.unmount(); });
+
+  const allVocabularyJewellery = new Set([
+    ...PICKER_SUBTYPES.jewelry,
+    ...CLASSIFIER_SUBTYPES_BY_CATEGORY.jewelry,
+    ...MANUAL_ONLY_SUBTYPES.jewelry,
+  ]);
+  for (const subtype of allVocabularyJewellery) {
+    assert.ok(JEWELLERY_PICKER_GROUP_BY_SUBTYPE[subtype], `${subtype} has a picker group`);
+  }
+  assert.equal(JEWELLERY_PICKER_GROUP_BY_SUBTYPE['structured-headpiece'], 'Other');
+  assert.equal(JEWELLERY_PICKER_GROUP_BY_SUBTYPE.sunglasses, 'Other');
+  assert.equal(JEWELLERY_PICKER_GROUP_BY_SUBTYPE.stole, 'Headwear');
+  assert.equal(JEWELLERY_PICKER_GROUP_BY_SUBTYPE.bangle, undefined);
+
   const mountPicker = async (selectedId: string | null = 'candidate-0') => {
     let tree!: ReturnType<typeof renderer.create>;
     await act(async () => {
       tree = renderer.create(React.createElement(OutfitPicker, {
         slot: { key: 'top', label: 'Top', category: 'top' },
         candidates: threeHundredItems,
-        selectedId,
+        selectedIds: selectedId ? [selectedId] : [],
         onSelect() {},
         onClear() {},
         onClose() {},
@@ -290,7 +342,7 @@ async function main() {
       tree = renderer.create(React.createElement(OutfitPicker, {
         slot: { key: 'top', label: 'Top', category: 'top' },
         candidates: threeHundredItems,
-        selectedId: 'candidate-0',
+        selectedIds: ['candidate-0'],
         onSelect: (slot: OutfitBoardSlotKey, item: WardrobeItem) => { selectedCall = { slot, item }; },
         onClear() {},
         onClose() { closeCalls++; },
@@ -332,7 +384,7 @@ async function main() {
     clearTree = renderer.create(React.createElement(OutfitPicker, {
       slot: { key: 'top', label: 'Top', category: 'top' },
       candidates: threeHundredItems,
-      selectedId: 'candidate-0',
+      selectedIds: ['candidate-0'],
       onSelect() {},
       onClear: (slot: OutfitBoardSlotKey, item: WardrobeItem) => { clearCall = { slot, item }; },
       onClose() { clearCloseCalls++; },
@@ -346,7 +398,70 @@ async function main() {
   assert.equal(clearCloseCalls, 1);
   await act(async () => { clearTree.unmount(); });
 
-  console.log('Outfit board edit and non-interactive view modes passed.');
+  const jewelleryCandidates = [
+    earrings, necklace, bracelet,
+    jewelleryItem('statement-earrings', 'statement-earrings'),
+    jewelleryItem('watch', 'watch'),
+    jewelleryItem('ring', 'ring'),
+    jewelleryItem('brooch', 'brooch'),
+    jewelleryItem('sunglasses', 'sunglasses'),
+    jewelleryItem('headpiece', 'structured-headpiece'),
+  ];
+  let jewellerySelectCalls = 0;
+  let jewelleryCloseCalls = 0;
+  let jewelleryPicker!: ReturnType<typeof renderer.create>;
+  await act(async () => {
+    jewelleryPicker = renderer.create(React.createElement(OutfitPicker, {
+      slot: { key: 'jewellery', label: 'Jewellery', category: 'jewelry', optional: true },
+      candidates: jewelleryCandidates,
+      selectedIds: [],
+      onSelect() { jewellerySelectCalls++; },
+      onClear() {},
+      onClose() { jewelleryCloseCalls++; },
+    }));
+  });
+  const jewelleryGroups = jewelleryPicker.root.findAllByType('Text')
+    .filter(node => String(node.props.testID ?? '').startsWith('check-my-look-jewellery-group-'))
+    .map(node => node.children.join(''));
+  assert.deepEqual(jewelleryGroups, ['Ears', 'Neck', 'Wrist', 'Hands', 'Other']);
+  const earringsPressable = jewelleryPicker.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'check-my-look-item-earrings');
+  await act(async () => { (earringsPressable?.props.onPress as () => void)(); });
+  assert.equal(jewellerySelectCalls, 1);
+  assert.equal(jewelleryCloseCalls, 0, 'selecting jewellery keeps the picker open');
+  const jewelleryDone = jewelleryPicker.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'check-my-look-picker-close');
+  assert.equal(jewelleryDone?.props.accessibilityLabel, 'Close piece picker');
+  assert.equal(jewelleryPicker.root.findAllByType('Text')
+    .some(node => node.children.join('') === 'Done'), true);
+  await act(async () => { (jewelleryDone?.props.onPress as () => void)(); });
+  assert.equal(jewelleryCloseCalls, 1, 'Done closes the jewellery picker');
+  await act(async () => { jewelleryPicker.unmount(); });
+
+  let cappedPicker!: ReturnType<typeof renderer.create>;
+  await act(async () => {
+    cappedPicker = renderer.create(React.createElement(OutfitPicker, {
+      slot: { key: 'jewellery', label: 'Jewellery', category: 'jewelry', optional: true },
+      candidates: jewelleryCandidates,
+      selectedIds: ['earrings', 'necklace', 'bracelet', 'statement-earrings', 'watch', 'ring'],
+      onSelect() {},
+      onClear() {},
+      onClose() {},
+    }));
+  });
+  assert.ok(cappedPicker.root.findAllByType('Text')
+    .some(node => node.props.testID === 'check-my-look-jewellery-cap' &&
+      node.children.join('') === 'That is the most we can check at once: six pieces.'));
+  assert.equal((cappedPicker.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'check-my-look-item-brooch')
+    ?.props.accessibilityState as { disabled?: boolean }).disabled, true);
+  assert.equal((cappedPicker.root.findAllByType('Pressable')
+    .find(node => node.props.testID === 'check-my-look-item-earrings')
+    ?.props.accessibilityState as { disabled?: boolean }).disabled, false,
+  'selected jewellery remains available to toggle off at the cap');
+  await act(async () => { cappedPicker.unmount(); });
+
+  console.log('Outfit board and grouped multi-select jewellery picker passed.');
 }
 
 void main().catch(error => {

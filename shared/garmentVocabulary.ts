@@ -292,6 +292,36 @@ export const MANUAL_ONLY_SUBTYPES = {
   jewelry: ['gyale', 'kallabi', 'mayafi', 'hijab'],
 } as const satisfies Partial<Record<ItemCategory, readonly string[]>>;
 
+export type JewelleryPickerGroup = 'Ears' | 'Neck' | 'Wrist' | 'Hands' | 'Other' | 'Headwear';
+export const JEWELLERY_PICKER_GROUP_BY_SUBTYPE: Readonly<Record<string, JewelleryPickerGroup>> =
+  Object.freeze({
+    earrings: 'Ears',
+    'statement-earrings': 'Ears',
+    necklace: 'Neck',
+    bracelet: 'Wrist',
+    watch: 'Wrist',
+    ring: 'Hands',
+    brooch: 'Other',
+    sunglasses: 'Other',
+    'structured-headpiece': 'Other',
+    gele: 'Headwear',
+    'head-scarf': 'Headwear',
+    headscarf: 'Headwear',
+    headwrap: 'Headwear',
+    ichafu: 'Headwear',
+    stole: 'Headwear',
+    sunhat: 'Headwear',
+    gyale: 'Headwear',
+    kallabi: 'Headwear',
+    mayafi: 'Headwear',
+    hijab: 'Headwear',
+    hat: 'Headwear',
+    cap: 'Headwear',
+    scarf: 'Headwear',
+    'head-tie': 'Headwear',
+    turban: 'Headwear',
+  });
+
 /** Judge-only inputs accepted for fixture terminology not offered as picker options. */
 export const JUDGE_ONLY_SUBTYPES = [
   'peacoat', 'kimono jacket', 'trainers', 'skirt suit', 'head tie', 'iro and buba',

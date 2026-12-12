@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Request, Response } from 'express';
 import type { GarmentGroup, WardrobeItem } from '../constants/types';
+import { evaluateCheckLook, isValidCheckLookSelection } from '../lib/checkLook';
+import { _testOverrides as clientOverrides, requestCheckLook, resetJudgeClientForTests } from '../lib/checkLookClient';
 import {
   _testOverrides, checkLookJudgeRoute, clearJudgeCache,
 } from '../server/checkLookJudgeRoute';
+import { exportJudgeText, judgeGuard, judgeRequestSchema } from '../server/checkLookJudgeInput';
 import type { CheckLookSubmissionStore, CheckLookSubmissionState, StoredCheckLookResponse } from '../server/checkLookIdempotency';
 import type { JudgeAnswer } from '../server/checkLookJudge';
 
@@ -89,11 +92,25 @@ const topId = '00000000-0000-4000-8000-000000000002';
 const bottomId = '00000000-0000-4000-8000-000000000003';
 const keyA = '00000000-0000-4000-8000-000000000004';
 const keyB = '00000000-0000-4000-8000-000000000005';
+const jewelleryIds = [
+  '00000000-0000-4000-8000-000000000006',
+  '00000000-0000-4000-8000-000000000007',
+  '00000000-0000-4000-8000-000000000008',
+  '00000000-0000-4000-8000-000000000009',
+  '00000000-0000-4000-8000-000000000010',
+  '00000000-0000-4000-8000-000000000011',
+];
 
+const makeItem = (id: string, category: string, subType: string) => ({
+  id, category, subType, colorFamily: 'navy', photoUri: '',
+  occasionTags: [], seasonTags: [], createdAt: '', fabric: 'cotton',
+}) as WardrobeItem;
 const items = [
-  { id: topId, category: 'top' },
-  { id: bottomId, category: 'bottom' },
-] as unknown as WardrobeItem[];
+  makeItem(topId, 'top', 'blouse'),
+  makeItem(bottomId, 'bottom', 'trousers'),
+  ...jewelleryIds.map((id, index) => makeItem(id, 'jewelry',
+    ['earrings', 'necklace', 'bracelet', 'ring', 'watch', 'brooch'][index])),
+];
 
 function install(
   store: MemorySubmissions,
@@ -123,12 +140,17 @@ function install(
   clearJudgeCache();
 }
 
-function request(key: string | undefined, occasion = 'work', brief: Record<string, unknown> = { context: 'work' }) {
+function request(
+  key: string | undefined,
+  occasion = 'work',
+  brief: Record<string, unknown> = { context: 'work' },
+  itemIds = [topId, bottomId],
+) {
   return {
     authenticatedUser: { id: userId },
     body: {
       ...(key ? { idempotencyKey: key } : {}),
-      selection: { itemIds: [topId, bottomId], occasion },
+      selection: { itemIds, occasion },
       brief,
     },
   } as unknown as Request;
@@ -144,9 +166,14 @@ function response() {
   return { result, res: res as unknown as Response };
 }
 
-async function run(key: string, occasion = 'work', brief?: Record<string, unknown>) {
+async function run(
+  key: string | undefined,
+  occasion = 'work',
+  brief?: Record<string, unknown>,
+  itemIds?: string[],
+) {
   const output = response();
-  await checkLookJudgeRoute(request(key, occasion, brief), output.res);
+  await checkLookJudgeRoute(request(key, occasion, brief, itemIds), output.res);
   return output.result;
 }
 
@@ -174,6 +201,127 @@ test('idempotency lookup and claim precede quota, and replay does not call the m
     assert.equal(store.events.filter(event => event === 'judge').length, modelCount);
     assert.equal((await run(keyA, 'casual')).code, 409);
   } finally {
+    reset();
+  }
+});
+
+test('stable multi-jewellery IDs replay, distinguish changed sets, and separate cached checks', async () => {
+  const store = new MemorySubmissions();
+  install(store);
+  try {
+    const firstSet = [topId, bottomId, ...jewelleryIds.slice(0, 2)];
+    const changedSet = [topId, bottomId, jewelleryIds[0], jewelleryIds[2]];
+    const first = await run(keyA, 'work', { context: 'work' }, firstSet);
+    assert.equal(first.code, 200);
+    assert.equal(first.body?.reasonAccess, 'first-look');
+    const judgedAfterFirst = store.events.filter(event => event === 'judge').length;
+
+    const replay = await run(keyA, 'work', { context: 'work' }, [...firstSet]);
+    assert.deepEqual(replay, first, 'a keyed retry with the same sorted piece IDs replays');
+    assert.equal(store.events.filter(event => event === 'judge').length, judgedAfterFirst);
+    assert.equal((await run(keyA, 'work', { context: 'work' }, changedSet)).code, 409,
+      'a different jewellery selection has a different submission hash');
+
+    await run(undefined, 'work', { context: 'work' }, firstSet);
+    assert.equal(store.events.filter(event => event === 'judge').length, judgedAfterFirst,
+      'the 60-second cache reuses the same selected set');
+    await run(undefined, 'work', { context: 'work' }, changedSet);
+    assert.equal(store.events.filter(event => event === 'judge').length, judgedAfterFirst + 1,
+      'the 60-second cache separates a different jewellery set');
+  } finally {
+    reset();
+  }
+});
+
+test('route, guard, exporter and local fallback accept one, three and six jewellery items', async () => {
+  const store = new MemorySubmissions();
+  const guardSelections: string[][] = [];
+  const exportedTexts: string[] = [];
+  const receiptTexts: string[] = [];
+  const judgeTexts: string[] = [];
+  install(store);
+  try {
+    _testOverrides.guard = (request, ownedItems, groups, constraints) => {
+      guardSelections.push([...request.selection.itemIds]);
+      return judgeGuard(request, ownedItems, groups, constraints);
+    };
+    _testOverrides.exportText = (request, ownedItems, groups, constraints, guard) => {
+      const text = exportJudgeText(request, ownedItems, groups, constraints, guard);
+      exportedTexts.push(text);
+      return text;
+    };
+    _testOverrides.receipt = async receipt => {
+      receiptTexts.push(receipt.payload_text);
+      return keyB;
+    };
+    _testOverrides.judge = (async (text: string) => {
+      judgeTexts.push(text);
+      return {
+        result: { verdict: 'Works', reason: 'A balanced look.', missing_fact: null },
+        modelVersion: 'gemini-test', promptHash: '0'.repeat(64),
+      };
+    }) as typeof _testOverrides.judge;
+
+    for (const count of [1, 3, 6]) {
+      const ids = [topId, bottomId, ...jewelleryIds.slice(0, count)];
+      const req = request(undefined, 'work', { context: 'work' }, ids);
+      assert.equal(judgeRequestSchema.safeParse({
+        selection: req.body.selection, brief: req.body.brief,
+      }).success, true, `${count} jewellery items pass request validation`);
+      assert.equal(isValidCheckLookSelection(items, ids), true,
+        `${count} jewellery items keep the base look valid`);
+      assert.equal(judgeGuard(req.body, items, [], {}).pass, true,
+        `${count} jewellery items pass the production guard`);
+
+      const result = await run(undefined, 'work', { context: 'work' }, ids);
+      assert.equal(result.code, 200, `${count} jewellery items pass the route`);
+      assert.deepEqual(guardSelections.at(-1), ids,
+        'the route guard receives every selected ID once');
+      const text = exportedTexts.at(-1)!;
+      assert.equal([...text.matchAll(/Name: [^;]+;/g)].length, count + 2,
+        'the exporter writes one line for each selected base and jewellery item');
+      for (const id of ids.slice(2)) {
+        const item = items.find(candidate => candidate.id === id)!;
+        assert.ok(text.includes(
+          `Name: ${item.subType}; Colour: navy; Fabric: cotton; Quality: unknown; Notes: unknown`,
+        ), `${item.subType} keeps the existing item-line format`);
+      }
+      assert.equal(receiptTexts.at(-1), text,
+        'the receipt stores the exported text for every selected piece');
+      assert.equal(judgeTexts.at(-1), text, 'the route uses the same exported text');
+    }
+
+    const guardCount = guardSelections.length;
+    const unowned = await run(undefined, 'work', { context: 'work' }, [
+      topId, bottomId, '00000000-0000-4000-8000-000000000012',
+    ]);
+    assert.equal(unowned.code, 404, 'the ownership check rejects an unavailable selected ID');
+    assert.equal(guardSelections.length, guardCount, 'unowned requests stop before the guard');
+    const jewelleryOnly = await run(undefined, 'work', { context: 'work' }, [jewelleryIds[0]]);
+    assert.equal(jewelleryOnly.code, 400, 'a jewellery-only look remains invalid');
+
+    const localSelection = {
+      itemIds: [topId, bottomId, ...jewelleryIds],
+      occasion: 'work' as const,
+    };
+    assert.doesNotThrow(() => evaluateCheckLook(items, localSelection, { premium: false }));
+    assert.doesNotThrow(() => evaluateCheckLook(items, localSelection, { premium: true }));
+    resetJudgeClientForTests();
+    clientOverrides.post = async () => new Response(JSON.stringify({
+      useLocalCheck: true, reason: 'disabled',
+    }), { status: 200 });
+    const fallback = await requestCheckLook({
+      selection: localSelection,
+      brief: { context: 'work' },
+    }, {
+      premium: false,
+      localCheck: async () => evaluateCheckLook(items, localSelection, { premium: false }),
+    });
+    assert.equal(fallback.verdict !== 'Not judged', true,
+      'the offline local fallback handles a six-piece jewellery selection');
+  } finally {
+    delete clientOverrides.post;
+    resetJudgeClientForTests();
     reset();
   }
 });

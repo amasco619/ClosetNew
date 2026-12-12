@@ -652,6 +652,12 @@ async function main() {
       items: [
         { id: 'test-top', photoUri: 'test://top', category: 'top', subType: 'blouse', colorFamily: 'navy', occasionTags: [], seasonTags: [], createdAt: '' },
         { id: 'test-bottom', photoUri: 'test://bottom', category: 'bottom', subType: 'trousers', colorFamily: 'black', occasionTags: [], seasonTags: [], createdAt: '' },
+        { id: 'test-jewellery-bracelet', photoUri: 'test://bracelet', category: 'jewelry', subType: 'bracelet', colorFamily: 'gold', occasionTags: [], seasonTags: [], createdAt: '' },
+        { id: 'test-jewellery-earrings', photoUri: 'test://earrings', category: 'jewelry', subType: 'earrings', colorFamily: 'gold', occasionTags: [], seasonTags: [], createdAt: '' },
+        { id: 'test-jewellery-necklace', photoUri: 'test://necklace', category: 'jewelry', subType: 'necklace', colorFamily: 'gold', occasionTags: [], seasonTags: [], createdAt: '' },
+        { id: 'test-jewellery-ring', photoUri: 'test://ring', category: 'jewelry', subType: 'ring', colorFamily: 'gold', occasionTags: [], seasonTags: [], createdAt: '' },
+        { id: 'test-jewellery-watch', photoUri: 'test://watch', category: 'jewelry', subType: 'watch', colorFamily: 'gold', occasionTags: [], seasonTags: [], createdAt: '' },
+        { id: 'test-jewellery-brooch', photoUri: 'test://brooch', category: 'jewelry', subType: 'brooch', colorFamily: 'gold', occasionTags: [], seasonTags: [], createdAt: '' },
       ] as WardrobeItem[],
       freeRemaining: 3,
       membershipUnavailable: false,
@@ -666,23 +672,71 @@ async function main() {
   await press('check-my-look-item-test-top');
   await press('check-my-look-slot-bottom');
   await press('check-my-look-item-test-bottom');
+  await press('check-my-look-slot-jewellery');
+  await press('check-my-look-item-test-jewellery-necklace');
+  assert.ok(screen.root.findAllByType('AnimatedView')
+    .some(node => node.props.testID === 'check-my-look-picker'),
+  'selecting a jewellery piece leaves the grouped picker open');
+  await press('check-my-look-item-test-jewellery-earrings');
+  await press('check-my-look-item-test-jewellery-bracelet');
+  assert.match(textContent(), /3 pieces/, 'the board summarises several jewellery pieces');
+  await press('check-my-look-remove-jewellery');
+  assert.match(textContent(), /2 pieces/,
+    'removing one jewellery piece preserves the other selected pieces');
+  const jewelleryBoardSummary = screen.root.findAllByType('Text')
+    .find(node => String(node.props.accessibilityLabel ?? '').startsWith('Selected pieces:'));
+  assert.doesNotMatch(String(jewelleryBoardSummary?.props.accessibilityLabel), /gold bracelet/,
+    'the removed jewellery ID disappears without clearing the rest');
+  await press('check-my-look-slot-jewellery');
+  await press('check-my-look-item-test-jewellery-bracelet');
+  await press('check-my-look-picker-close');
+  assert.equal(screen.root.findAllByType('Text')
+    .some(node => node.children.join('') === 'Done'), true,
+  'the multi-select picker has an explicit Done action');
   await press('check-my-look-add-details');
   assert.match(textContent(), /Upmarket restaurant · Conservative/,
     'collapsed optional details summarize the selected venue and dress code');
   await press('check-my-look-add-details');
   await press('check-my-look-submit');
+  const firstJewelleryRequestIds = (lastCheckRequest as { selection: { itemIds: string[] } })
+    .selection.itemIds;
   assert.deepEqual(lastCheckRequest, {
-    selection: { itemIds: ['test-top', 'test-bottom'], occasion: 'interview' },
+    selection: {
+      itemIds: [
+        'test-top', 'test-bottom', 'test-jewellery-bracelet',
+        'test-jewellery-earrings', 'test-jewellery-necklace',
+      ],
+      occasion: 'interview',
+    },
     brief: {
       context: 'interview', venue: 'upscale-restaurant', dressCode: 'conservative',
     },
   }, 'the transient sheet choices are forwarded with the request');
+  await press('check-my-look-slot-jewellery');
+  await press('check-my-look-item-test-jewellery-bracelet');
+  await press('check-my-look-item-test-jewellery-earrings');
+  await press('check-my-look-item-test-jewellery-necklace');
+  await press('check-my-look-item-test-jewellery-earrings');
+  await press('check-my-look-item-test-jewellery-necklace');
+  await press('check-my-look-item-test-jewellery-bracelet');
+  await press('check-my-look-picker-close');
+  await press('check-my-look-submit');
+  assert.deepEqual(
+    (lastCheckRequest as { selection: { itemIds: string[] } }).selection.itemIds,
+    firstJewelleryRequestIds,
+    'the same jewellery set sends the same stable ID order after a different tap order',
+  );
+  await press('check-my-look-slot-jewellery');
+  for (const id of [
+    'test-jewellery-bracelet', 'test-jewellery-earrings', 'test-jewellery-necklace',
+  ]) await press(`check-my-look-item-${id}`);
+  await press('check-my-look-picker-close');
   await press('check-my-look-brief-venue');
   await press('check-my-look-brief-venue-not-sure');
   await press('check-my-look-brief-dress-code');
   await press('check-my-look-brief-dress-code-not-sure');
   await press('check-my-look-submit');
-  assert.equal(checkCalls, 2, 'Not sure is optional and never blocks a check');
+  assert.equal(checkCalls, 3, 'Not sure is optional and never blocks a check');
   await press('check-my-look-brief-venue');
   await press('check-my-look-brief-venue-upscale-restaurant');
   await press('check-my-look-brief-dress-code');
