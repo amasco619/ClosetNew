@@ -1,5 +1,6 @@
 import axios from "axios";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { EMPTY_AFFINITY } from "../constants/affinity";
 import type { WardrobeItem } from "../constants/types";
 import type { CheckLookBrief } from "../lib/checkLookGuard";
 import type { JudgeAnswer, JudgePost } from "../server/checkLookJudge";
@@ -10,7 +11,7 @@ const MAX_CALLS = 60;
 const MAX_COST_USD = 0.20;
 const INPUT_PRICE_PER_MILLION = 0.75;
 const OUTPUT_PRICE_PER_MILLION = 3.75;
-const PRICING_PROXY = "Gemini 3.8 Flash published rates through 2026-12-31";
+const PRICING_PROXY = "Gemini 3.6 Flash published rates through 2026-12-31";
 const NON_R60_FLOOR_RULES = [
   "N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "R6",
 ] as const;
@@ -31,51 +32,85 @@ const CLOSED_TEST_PROCESS_SWITCHES = {
   CHECK_LOOK_DECISIVE_MISSING_ASK_ENABLED: "true",
 } as const;
 
-for (const [name, value] of Object.entries(CLOSED_TEST_PROCESS_SWITCHES)) {
-  process.env[name] = value;
+function unwrapModule<T>(module: T): T {
+  const wrapped = (module as T & { default?: unknown }).default;
+  return wrapped && typeof wrapped === "object" ? wrapped as T : module;
 }
-for (const name of R60_SWITCHES) process.env[name] = "false";
 
-const [
-  vocabulary,
-  profileModule,
-  rotation,
-  scoring,
-  stylingWardrobe,
-  stylingRelationships,
-  traditionalStyling,
-  nigerianStyling,
-  judge,
-  judgeInput,
-  floor,
-  printColours,
-  decisiveAsk,
-  reasonTemplates,
-] = await Promise.all([
-  import("../shared/garmentVocabulary"),
-  import("../shared/profile-personalization"),
-  import("../constants/outfitRotation"),
-  import("../constants/outfitScoring"),
-  import("../lib/stylingWardrobe"),
-  import("../lib/stylingRelationships"),
-  import("../lib/traditionalStyling"),
-  import("../lib/nigerianStyling/v1"),
-  import("../server/checkLookJudge"),
-  import("../server/checkLookJudgeInput"),
-  import("../server/checkLookFloor"),
-  import("../server/checkLookPrintColoursCantJudge"),
-  import("../server/checkLookDecisiveMissingAsk"),
-  import("../server/checkLookReasonTemplates"),
-]);
+function loadModule<T extends object>(module: Promise<T>): Promise<T> {
+  return module.then(value => unwrapModule(value));
+}
 
-for (const rule of NON_R60_FLOOR_RULES) floor._testOverrides[rule] = true;
-for (const name of R60_SWITCHES) {
-  if (name.startsWith("CHECK_LOOK_FLOOR_")) {
-    const rule = name
-      .replace("CHECK_LOOK_FLOOR_", "")
-      .replace("_ENABLED", "")
-      .replaceAll("_", "-");
-    floor._testOverrides[rule as keyof typeof floor._testOverrides] = false;
+let vocabulary: typeof import("../shared/garmentVocabulary");
+let profileModule: typeof import("../shared/profile-personalization");
+let rotation: typeof import("../constants/outfitRotation");
+let stylingWardrobe: typeof import("../lib/stylingWardrobe");
+let stylingRelationships: typeof import("../lib/stylingRelationships");
+let traditionalStyling: typeof import("../lib/traditionalStyling");
+let nigerianStyling: typeof import("../lib/nigerianStyling/v1");
+let judge: typeof import("../server/checkLookJudge");
+let judgeInput: typeof import("../server/checkLookJudgeInput");
+let floor: typeof import("../server/checkLookFloor");
+let printColours: typeof import("../server/checkLookPrintColoursCantJudge");
+let decisiveAsk: typeof import("../server/checkLookDecisiveMissingAsk");
+let reasonTemplates: typeof import("../server/checkLookReasonTemplates");
+
+async function loadProjectModules(): Promise<void> {
+  for (const [name, value] of Object.entries(CLOSED_TEST_PROCESS_SWITCHES)) {
+    process.env[name] = value;
+  }
+  for (const rule of NON_R60_FLOOR_RULES) {
+    process.env[`CHECK_LOOK_FLOOR_${rule}_ENABLED`] = "true";
+  }
+  for (const name of R60_SWITCHES) process.env[name] = "false";
+  process.env.CHECK_LOOK_ASK_FUNERAL_NEUTRAL_MAIN_COLOUR_ENABLED = "false";
+  process.env.CHECK_LOOK_ASK_ASO_EBI_EVIDENCE_ENABLED = "false";
+
+  [
+    vocabulary,
+    profileModule,
+    rotation,
+    stylingWardrobe,
+    stylingRelationships,
+    traditionalStyling,
+    nigerianStyling,
+    judge,
+    judgeInput,
+    floor,
+    printColours,
+    decisiveAsk,
+    reasonTemplates,
+  ] = await Promise.all([
+    loadModule<typeof import("../shared/garmentVocabulary")>(import("../shared/garmentVocabulary")),
+    loadModule<typeof import("../shared/profile-personalization")>(import("../shared/profile-personalization")),
+    loadModule<typeof import("../constants/outfitRotation")>(import("../constants/outfitRotation")),
+    loadModule<typeof import("../lib/stylingWardrobe")>(import("../lib/stylingWardrobe")),
+    loadModule<typeof import("../lib/stylingRelationships")>(import("../lib/stylingRelationships")),
+    loadModule<typeof import("../lib/traditionalStyling")>(import("../lib/traditionalStyling")),
+    loadModule<typeof import("../lib/nigerianStyling/v1")>(import("../lib/nigerianStyling/v1")),
+    loadModule<typeof import("../server/checkLookJudge")>(import("../server/checkLookJudge")),
+    loadModule<typeof import("../server/checkLookJudgeInput")>(import("../server/checkLookJudgeInput")),
+    loadModule<typeof import("../server/checkLookFloor")>(import("../server/checkLookFloor")),
+    loadModule<typeof import("../server/checkLookPrintColoursCantJudge")>(
+      import("../server/checkLookPrintColoursCantJudge"),
+    ),
+    loadModule<typeof import("../server/checkLookDecisiveMissingAsk")>(
+      import("../server/checkLookDecisiveMissingAsk"),
+    ),
+    loadModule<typeof import("../server/checkLookReasonTemplates")>(
+      import("../server/checkLookReasonTemplates"),
+    ),
+  ]);
+
+  for (const rule of NON_R60_FLOOR_RULES) floor._testOverrides[rule] = true;
+  for (const name of R60_SWITCHES) {
+    if (name.startsWith("CHECK_LOOK_FLOOR_")) {
+      const rule = name
+        .replace("CHECK_LOOK_FLOOR_", "")
+        .replace("_ENABLED", "")
+        .replaceAll("_", "-");
+      floor._testOverrides[rule as keyof typeof floor._testOverrides] = false;
+    }
   }
 }
 
@@ -194,15 +229,11 @@ function validateRows(rows: ItemRow[]): void {
   }
 }
 
-function uuid(index: number): string {
-  return `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`;
-}
-
 function makeWardrobes(rows: ItemRow[]) {
   const wardrobeNames = [...new Set(rows.map(row => row.wardrobe))];
   return new Map(wardrobeNames.map(name => {
     const items = rows.filter(row => row.wardrobe === name).map(row => ({
-      id: uuid(rows.indexOf(row) + 1),
+      id: `00000000-0000-4000-8000-${String(rows.indexOf(row) + 1).padStart(12, "0")}`,
       photoUri: "",
       category: row.category,
       subType: row.subtype,
@@ -257,6 +288,95 @@ function csvCell(value: unknown): string {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quoted) {
+      if (char === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell += char;
+      }
+    } else if (char === '"' && cell.length === 0) {
+      quoted = true;
+    } else if (char === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (char === "\n") {
+      row.push(cell.replace(/\r$/, ""));
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+  if (cell.length || row.length) {
+    row.push(cell.replace(/\r$/, ""));
+    rows.push(row);
+  }
+  return rows;
+}
+
+function classifyCause(row: Record<string, string>): string {
+  const verdict = row.final_verdict;
+  const context = row.context;
+  const reason = row.reason.toLowerCase();
+  if (verdict === "Works") return "";
+  if (verdict === "no recommendation") return "No daily-engine recommendation";
+  if (row.floor_rule_ids && row.judge_model_verdict !== verdict) {
+    return `Floor changed verdict (${row.floor_rule_ids})`;
+  }
+  if (context === "church" && reason.includes("denomination")) {
+    return "Church denomination unspecified";
+  }
+  if (context === "owambe" && /(add|missing|complete).*(headwrap|gele)/.test(reason)) {
+    return "Traditional headwear missing";
+  }
+  if (context === "owambe") return "Traditional occasion styling mismatch";
+  if (context === "interview") return "Interview register or formality mismatch";
+  if (context === "date") return "Date outfit mismatch";
+  if (context === "work" || context === "casual") return "Work or casual register mismatch";
+  return `Judge returned ${verdict}`;
+}
+
+function reclassifyExistingCauses(): void {
+  if (!existsSync(OUTPUT_PATH)) throw new Error("The audit.csv to update does not exist.");
+  const parsed = parseCsv(readFileSync(OUTPUT_PATH, "utf8"));
+  const headers = parsed.shift();
+  if (!headers?.length) throw new Error("The audit.csv header is missing.");
+  const causeIndex = headers.indexOf("cause");
+  const verdictIndex = headers.indexOf("final_verdict");
+  const contextIndex = headers.indexOf("context");
+  const reasonIndex = headers.indexOf("reason");
+  const floorIndex = headers.indexOf("floor_rule_ids");
+  const modelVerdictIndex = headers.indexOf("judge_model_verdict");
+  if ([causeIndex, verdictIndex, contextIndex, reasonIndex, floorIndex, modelVerdictIndex].some(i => i < 0)) {
+    throw new Error("The audit.csv schema is incomplete.");
+  }
+  for (const row of parsed) {
+    while (row.length < headers.length) row.push("");
+    row[causeIndex] = classifyCause({
+      context: row[contextIndex],
+      final_verdict: row[verdictIndex],
+      reason: row[reasonIndex],
+      floor_rule_ids: row[floorIndex],
+      judge_model_verdict: row[modelVerdictIndex],
+    });
+  }
+  const output = [headers, ...parsed]
+    .map(row => row.map(csvCell).join(","))
+    .join("\n") + "\n";
+  writeFileSync(OUTPUT_PATH, output);
+}
+
 function estimateCallCost(body: unknown): number {
   const inputTokens = Math.ceil(JSON.stringify(body).length / 3);
   return (inputTokens * INPUT_PRICE_PER_MILLION + 1024 * OUTPUT_PRICE_PER_MILLION) / 1_000_000;
@@ -291,17 +411,25 @@ function makeBrief(context: string, timeOfDay?: "daytime" | "evening"): CheckLoo
 }
 
 async function main(): Promise<void> {
+  await loadProjectModules();
+  if (process.argv.includes("--reclassify-causes")) {
+    reclassifyExistingCauses();
+    console.log(`Updated cause labels in ${OUTPUT_PATH}; no model calls were made.`);
+    return;
+  }
   if (!judge.judgeEnabled() || process.env.JUDGE_ROLLOUT_PERCENT !== "100") {
     throw new Error("The judge is not enabled for the full rollout.");
   }
 
   const rows = parseRows(readFileSync(SPEC_PATH, "utf8"));
   validateRows(rows);
+  if (existsSync(OUTPUT_PATH)) throw new Error("Refusing to overwrite an existing audit.csv.");
   const wardrobes = makeWardrobes(rows);
   const profile = profileModule.defaultProfile;
   const today = rotation.todayString();
-  const affinity = { itemMultipliers: {}, pairMultipliers: {} };
+  const affinity = EMPTY_AFFINITY;
   const constraints = judgeInput.profileJudgeConstraints(profile.constraints);
+  const requestedModel = judge.judgeModel();
   const rowsOut: AuditRow[] = [];
   const switchValues: Record<string, boolean | string | number> = {
     CHECK_LOOK_JUDGE_ENABLED: true,
@@ -328,7 +456,7 @@ async function main(): Promise<void> {
   ];
 
   for (const [wardrobeName, items] of wardrobes) {
-    const plainItems = items as judgeInput.WardrobeItem[];
+    const plainItems = items as WardrobeItem[];
     const pool = rotation.generateOutfitPool(
       plainItems, profile, null, [], today, [], affinity, null, true,
     );
@@ -381,8 +509,12 @@ async function main(): Promise<void> {
             ? "Nigerian Styling V1 removed or rejected all rotated candidates."
             : "The daily engine returned no candidate for this scenario.",
           floor_rule_ids: "",
-          cause: candidates.length ? "Nigerian Styling V1 removed all candidates" : "no engine candidate",
+          cause: candidates.length
+            ? "Nigerian Styling V1 removed all candidates"
+            : "No daily-engine recommendation",
           traditional_filter_applied: filterApplied,
+          model_name: requestedModel,
+          model_version: "not called",
           model_calls: 0,
           estimated_cost_usd: 0,
           switches_during_run: switchCell,
@@ -424,7 +556,6 @@ async function main(): Promise<void> {
           request, plainItems, [], constraints, guard, true,
         );
         const missingFacts = judge.missingFactsFromGuard(guard.missing);
-        const model = judge.judgeModel();
         const body = judge.buildJudgeBody(
           exported + (missingFacts.length ? "" :
             "\nJudge the stated facts with your best non-Ask verdict; missing_fact must be null."),
@@ -442,7 +573,7 @@ async function main(): Promise<void> {
           try {
             modelAnswer = await judge.callCheckLookJudge(exported, {
               post: providerPost,
-              model,
+              model: requestedModel,
               timeoutMs: 30_000,
               missingFacts,
               context: entry.context,
@@ -454,7 +585,6 @@ async function main(): Promise<void> {
           } finally {
             activeCall = undefined;
             callsForRow = active.calls;
-            result.suppressedRetries += 0;
           }
           if (active.calls > 0) {
             const priced = usageCost(active);
@@ -480,11 +610,7 @@ async function main(): Promise<void> {
                 result: {
                   verdict: "Ask",
                   reason: reasonTemplates.CHECK_LOOK_REASON_TEMPLATES_ENABLED
-                    ? reasonTemplates.templatedCheckLookReason(
-                        decisive.label === "assigned aso-ebi" ? "R40-ASO-EBI" : "R40-ASO-EBI",
-                        brief,
-                        selected,
-                      )
+                    ? reasonTemplates.templatedCheckLookReason("R40-ASO-EBI", brief, selected)
                     : decisiveAsk.DECISIVE_MISSING_ASK_REASON,
                   missing_fact: decisive.missingFact,
                 },
@@ -506,14 +632,16 @@ async function main(): Promise<void> {
               final_verdict: finalVerdict,
               reason,
               floor_rule_ids: floored.firedRules.join("|"),
-              cause: decisive
-                ? `decisive missing-fact Ask: ${decisive.label}`
-                : changedByFloor
-                  ? `floor changed verdict: ${floored.firedRules.join("|")}`
-                  : modelAnswer.result.verdict === "Works"
-                    ? "judge accepted without a verdict-changing floor"
-                    : `judge returned ${modelAnswer.result.verdict}`,
+              cause: classifyCause({
+                context: entry.context,
+                final_verdict: finalVerdict,
+                reason,
+                floor_rule_ids: floored.firedRules.join("|"),
+                judge_model_verdict: modelVerdict,
+              }),
               traditional_filter_applied: filterApplied,
+              model_name: requestedModel,
+              model_version: modelAnswer.modelVersion,
               model_calls: callsForRow,
               prompt_tokens: inputTokensForRow,
               output_tokens: outputTokensForRow,
@@ -539,8 +667,16 @@ async function main(): Promise<void> {
         floor_rule_ids: firedRules.join("|"),
         cause: printConditions.length
           ? `R37 print-colour preflight: ${printConditions.join("|")}`
-          : reason,
+          : classifyCause({
+            context: entry.context,
+            final_verdict: finalVerdict,
+            reason,
+            floor_rule_ids: firedRules.join("|"),
+            judge_model_verdict: modelVerdict,
+          }),
         traditional_filter_applied: filterApplied,
+        model_name: requestedModel,
+        model_version: "not returned",
         model_calls: callsForRow,
         prompt_tokens: inputTokensForRow,
         output_tokens: outputTokensForRow,
@@ -556,7 +692,8 @@ async function main(): Promise<void> {
   const headers = [
     "wardrobe", "context", "engine_scenario", "temperature_c", "dress_code", "items",
     "engine_explanation", "judge_model_verdict", "final_verdict", "reason", "floor_rule_ids",
-    "cause", "traditional_filter_applied", "model_calls", "prompt_tokens", "output_tokens",
+    "cause", "traditional_filter_applied", "model_name", "model_version", "model_calls",
+    "prompt_tokens", "output_tokens",
     "estimated_cost_usd", "switches_during_run",
   ];
   const csv = [
@@ -564,7 +701,6 @@ async function main(): Promise<void> {
     ...rowsOut.map(row => headers.map(header => csvCell(row[header])).join(",")),
   ].join("\n") + "\n";
   mkdirSync("docs/reports/r61-coherence", { recursive: true });
-  if (existsSync(OUTPUT_PATH)) throw new Error("Refusing to overwrite an existing audit.csv.");
   writeFileSync(OUTPUT_PATH, csv, { flag: "wx" });
 
   const verdictMix = Object.fromEntries(
@@ -579,6 +715,7 @@ async function main(): Promise<void> {
   const causes = new Map<string, number>();
   for (const row of rowsOut) {
     const key = String(row.cause);
+    if (!key) continue;
     causes.set(key, (causes.get(key) ?? 0) + 1);
   }
   console.log(JSON.stringify({
@@ -609,4 +746,7 @@ async function main(): Promise<void> {
   }, null, 2));
 }
 
-await main();
+void main().catch(error => {
+  console.error(error instanceof Error ? error.message : "Audit failed.");
+  process.exitCode = 1;
+});

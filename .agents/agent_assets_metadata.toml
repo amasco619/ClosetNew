@@ -1905,3 +1905,17 @@ mtime_ms = 1797038271373
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/7ef7c0fd-d1cb-465c-9483-ebe320d4ed1f/4ed5952e-90bb-439f-a244-70be0d071e3c"
 storage_version_token = "1797038452973119"
 content_type = "text/csv"
+
+[[outputs]]
+id = "HqzOlRKI4q9auEZe4VT0g"
+uri = "file://docs/reports/r61-coherence/audit.csv"
+type = "table"
+title = "R-61 coherence audit"
+description = "35 rows across five authored wardrobes and seven contexts, including both date modes."
+logical_id = "e3eaddaf-55bb-4e08-8890-47347b20a660"
+content_hash = "sha256:db22951874e6384d2efc81cd8ac7d6fd4d25aae059726dd678caab809da08fad"
+size = 57378
+mtime_ms = 1797079917717
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/e3eaddaf-55bb-4e08-8890-47347b20a660/650bf39b-c97d-4b46-94d9-851cc1852c04"
+storage_version_token = "1797080003078655"
+content_type = "text/csv"
