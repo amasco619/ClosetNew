@@ -688,8 +688,11 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
     ? OUTFIT_BOARD_SLOTS.find(slot => slot.key === activeSlot)
     : undefined;
 
-  const toggleItem = (slot: SlotKey, item: WardrobeItem) => {
-    const source = previewActive ? displaySelection : selection;
+  const toggleItem = (slot: SlotKey, item: WardrobeItem, replaceItemId?: string) => {
+    const currentSelection = previewActive ? displaySelection : selection;
+    const source = replaceItemId
+      ? removeSelectionItem(currentSelection, replaceItemId)
+      : currentSelection;
     const wasSelected = selectionIdsForSlot(source, slot).includes(item.id);
     if (slot === 'jewellery' && !wasSelected &&
         source.jewellery.length >= MAX_JEWELLERY_PIECES) return;
@@ -804,18 +807,12 @@ export function CheckMyLookSheet(props: CheckMyLookSheetProps) {
   const trySuggestedSwap = () => {
     if (!judgeSwap || !displayResult) return;
     if (previewActive) {
-      const next = { ...displaySelection, [judgeSwap.slot]: judgeSwap.replacement.id };
-      if (judgeSwap.slot === 'dress') {
-        next.top = null;
-        next.bottom = null;
-      }
-      if (judgeSwap.slot === 'top' || judgeSwap.slot === 'bottom') next.dress = null;
-      setPreviewSelection(next);
+      toggleItem(judgeSwap.slot, judgeSwap.replacement, judgeSwap.original.id);
       setPreviewEditing(true);
       return;
     }
     setEditingResult(displayResult);
-    toggleItem(judgeSwap.slot, judgeSwap.replacement);
+    toggleItem(judgeSwap.slot, judgeSwap.replacement, judgeSwap.original.id);
   };
 
   const editDisplayedLook = () => {

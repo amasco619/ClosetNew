@@ -680,6 +680,7 @@ async function main() {
   await press('check-my-look-item-test-jewellery-earrings');
   await press('check-my-look-item-test-jewellery-bracelet');
   assert.match(textContent(), /3 pieces/, 'the board summarises several jewellery pieces');
+  await press('check-my-look-picker-close');
   await press('check-my-look-remove-jewellery');
   assert.match(textContent(), /2 pieces/,
     'removing one jewellery piece preserves the other selected pieces');
@@ -689,10 +690,10 @@ async function main() {
     'the removed jewellery ID disappears without clearing the rest');
   await press('check-my-look-slot-jewellery');
   await press('check-my-look-item-test-jewellery-bracelet');
-  await press('check-my-look-picker-close');
   assert.equal(screen.root.findAllByType('Text')
     .some(node => node.children.join('') === 'Done'), true,
   'the multi-select picker has an explicit Done action');
+  await press('check-my-look-picker-close');
   await press('check-my-look-add-details');
   assert.match(textContent(), /Upmarket restaurant · Conservative/,
     'collapsed optional details summarize the selected venue and dress code');
@@ -965,7 +966,7 @@ async function main() {
   assertInlineFactQuestion('test-unknown-dress', 'sleeveLining', 'Is navy gown lined?');
   await press('check-my-look-fact-test-unknown-dress-sleeveLining-not-sure');
   await press('check-my-look-submit');
-  assert.equal(checkCalls, 6, 'Not sure allows the server to ask, without fabricating garment facts');
+  assert.equal(checkCalls, 7, 'Not sure allows the server to ask, without fabricating garment facts');
   assert.deepEqual((lastCheckRequest as { garmentFacts: unknown }).garmentFacts, {
     'test-unknown-dress': { sleeveLining: 'not-sure' },
   }, 'unknown hem and back/strap facts remain absent; explicit lining uncertainty is retained');

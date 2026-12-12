@@ -273,8 +273,12 @@ test('route, guard, exporter and local fallback accept one, three and six jewell
       assert.equal(judgeGuard(req.body, items, [], {}).pass, true,
         `${count} jewellery items pass the production guard`);
 
-      const result = await run(undefined, 'work', { context: 'work' }, ids);
+      const result = await run(count === 6 ? keyB : undefined, 'work', { context: 'work' }, ids);
       assert.equal(result.code, 200, `${count} jewellery items pass the route`);
+      if (count === 6) {
+        assert.equal(result.body?.reasonAccess, 'first-look',
+          'the Free first-look reveal accepts a look with six jewellery pieces');
+      }
       assert.deepEqual(guardSelections.at(-1), ids,
         'the route guard receives every selected ID once');
       const text = exportedTexts.at(-1)!;

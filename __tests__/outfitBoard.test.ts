@@ -9,7 +9,7 @@ import {
   CLASSIFIER_SUBTYPES_BY_CATEGORY,
   JEWELLERY_PICKER_GROUP_BY_SUBTYPE,
   MANUAL_ONLY_SUBTYPES,
-  PICKER_SUBTYPES,
+  PICKER_SUBTYPES_BY_CATEGORY,
 } from '../shared/garmentVocabulary';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -258,8 +258,8 @@ async function main() {
   assert.ok(jewellerySummary, 'the Jewellery slot summary shows the multi-piece count');
   const accessibleJewellerySummary = multiBoard.root.findAllByType('Text')
     .find(node => String(node.props.accessibilityLabel ?? '').startsWith('Selected pieces:'));
-  assert.match(String(accessibleJewellerySummary?.props.accessibilityLabel), /Gold earrings/);
-  assert.match(String(accessibleJewellerySummary?.props.accessibilityLabel), /Gold necklace/);
+  assert.match(String(accessibleJewellerySummary?.props.accessibilityLabel), /gold earrings/);
+  assert.match(String(accessibleJewellerySummary?.props.accessibilityLabel), /gold necklace/);
   const removeJewellery = multiBoard.root.findAllByType('Pressable')
     .find(node => node.props.testID === 'check-my-look-remove-jewellery');
   assert.equal(removeJewellery?.props.accessibilityLabel, 'Remove Gold bracelet from Jewellery');
@@ -269,7 +269,7 @@ async function main() {
   await act(async () => { multiBoard.unmount(); });
 
   const allVocabularyJewellery = new Set([
-    ...PICKER_SUBTYPES.jewelry,
+    ...PICKER_SUBTYPES_BY_CATEGORY.jewelry,
     ...CLASSIFIER_SUBTYPES_BY_CATEGORY.jewelry,
     ...MANUAL_ONLY_SUBTYPES.jewelry,
   ]);
