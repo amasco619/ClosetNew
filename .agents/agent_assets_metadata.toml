@@ -1877,3 +1877,31 @@ mtime_ms = 1796342905989
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/3997bf96-f196-420d-ac9c-6b17fe819869/b22d953d-e05a-4bdc-9dcd-9f38d784a1d6"
 storage_version_token = "1796342935302574"
 content_type = "text/html"
+
+[[outputs]]
+id = "3Z4zpLxdNdunEkhrxR9Ll"
+uri = "file://docs/reports/r60-replay/replay.csv"
+type = "table"
+title = "R-60 replay"
+description = "The refreshed replay, including the eight flag-resolved rows and payload-derived rule inputs."
+logical_id = "bdfc4833-398e-43d3-933f-e3db29cef8f2"
+content_hash = "sha256:d26ac083aa005ead3558841bc427f2b2ce9f3a1e8051f7e2b79027e26e0293eb"
+size = 34384
+mtime_ms = 1797038271373
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/bdfc4833-398e-43d3-933f-e3db29cef8f2/686bddf7-b6df-42cb-89e4-3f438e5cec1f"
+storage_version_token = "1797038452255439"
+content_type = "text/csv"
+
+[[outputs]]
+id = "_j0ni_XKlZZRu-5FLYotx"
+uri = "file://docs/reports/r60-replay/replay-unresolved.csv"
+type = "table"
+title = "R-60 unresolved rows"
+description = "Header and provenance comment only; no rows remain unresolved."
+logical_id = "7ef7c0fd-d1cb-465c-9483-ebe320d4ed1f"
+content_hash = "sha256:731b282d8945ba46743c2a9bd108b92fce8e40166b7be2d1cdd630ca954f03ff"
+size = 352
+mtime_ms = 1797038271373
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:53ecd44a-9d8d-422e-9856-0c22d2daefb0/7ef7c0fd-d1cb-465c-9483-ebe320d4ed1f/4ed5952e-90bb-439f-a244-70be0d071e3c"
+storage_version_token = "1797038452973119"
+content_type = "text/csv"

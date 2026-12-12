@@ -108,7 +108,7 @@ const N8_SUBTYPES = new Set([
 const BASE_CATEGORIES = new Set(["top", "bottom", "dress"]);
 const WHITE_WEDDING_COLOURS = new Set(["white", "off-white", "ivory", "cream", "champagne"]);
 const MINI_SUBTYPES = new Set(["mini-dress", "mini-skirt"]);
-const HOT_WEATHER_FABRICS = new Set(["wool", "wool blend", "tweed", "cashmere"]);
+const HOT_WEATHER_FABRICS = new Set(["wool"]);
 const MAIN_OR_OUTER_CATEGORIES = new Set(["top", "bottom", "dress", "outerwear"]);
 const NON_COUNTED_JEWELLERY_SUBTYPES = new Set([
   "gele", "gyale", "kallabi", "mayafi", "hijab", "scarf", "head-scarf",

@@ -116,12 +116,22 @@ test("hot wool floor starts at 30°C and applies only when enabled", () => {
   clearOverrides();
   try {
     floorOverrides["R60-HOT-WOOL"] = true;
-    const blouse = item("wool", "top", "blouse", { fabric: "wool blend" });
+    const blouse = item("wool", "top", "blouse", { fabric: "wool" });
     const at29 = request("work", [blouse], { temperatureC: 29 });
     const at30 = request("interview", [blouse], { temperatureC: 30 });
     assert.equal(getCheckLookFloorRules(floorFacts(at29, [blouse])).includes("R60-HOT-WOOL"), false);
     assert.equal(getCheckLookFloorRules(floorFacts(at30, [blouse])).includes("R60-HOT-WOOL"), true);
     assert.equal(floorJudgeAnswer(answer(), floorFacts(at30, [blouse])).answer.result.verdict, "Almost");
+
+    for (const fabric of ["wool blend", "tweed", "cashmere"]) {
+      const nonWool = item(fabric, "top", "blouse", { fabric });
+      const hotWeather = request("interview", [nonWool], { temperatureC: 30 });
+      assert.equal(
+        getCheckLookFloorRules(floorFacts(hotWeather, [nonWool])).includes("R60-HOT-WOOL"),
+        false,
+        `${fabric} must not trigger the wool-only rule`,
+      );
+    }
   } finally {
     clearOverrides();
   }

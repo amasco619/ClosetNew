@@ -36,7 +36,12 @@ const AUTHORIZED_FILES = {
 } as const;
 
 const CHURCH_OVERRIDE_IDS = new Set(["B10", "B11", "B12", "B13", "B14", "B25"]);
-const UNRESOLVED_IDS = new Set(["W5-B", "B07"]);
+const FLAG_PROVENANCE_IDS = new Set(["W5-B", "B07"]);
+const RULE_INPUT_LOOKS = new Set([
+  "Set4|W5-B", "Set4|B07", "Set6|L01", "Set6|L02", "Set5|L20",
+]);
+const PROVENANCE_COMMENT =
+  "# Provenance: Set 4 payload selection rests on the R-44 stripped_fabric flag (false=full-fact, true=fabric-stripped); the R-44 writer is not in the repo.";
 
 function readJsonl<T = Record<string, any>>(filePath: string): T[] {
   return fs
@@ -488,6 +493,19 @@ function csvCell(value: string | number): string {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+function hasRuleInputs(set: string, lookId: string): boolean {
+  return RULE_INPUT_LOOKS.has(`${set}|${lookId}`);
+}
+
+function ruleInputItems(look: ParsedLook, set: string, lookId: string): string {
+  if (!hasRuleInputs(set, lookId)) return "";
+  return JSON.stringify(look.items.map(item => ({
+    fabric: item.fabric ?? "",
+    subtype: item.subType,
+    category: item.category,
+  })));
+}
+
 function extractConstraintsFromBody(body: any): Partial<Constraints> | undefined {
   const text: string = body?.contents?.[0]?.parts?.[0]?.text ?? "";
   const match = text.match(/Coverage and never-wear constraints:\s*(\{[^\n]+\})/);
@@ -558,44 +576,15 @@ function main(): void {
     const modelVerdict = row.verdict as JudgeVerdict;
     const modelMissingFact = (row.missing_fact ?? null) as MissingFact | null;
 
-    if (set === "Set4" && UNRESOLVED_IDS.has(lookId)) {
-      const variants = set4Payloads.get(lookId);
-      if (!variants?.full || !variants?.stripped) {
-        throw new Error(`Missing Set 4 variants for unresolved look ${lookId}`);
-      }
-      const fullOff = evaluateRow(variants.full, modelVerdict, modelMissingFact, {
-        r60On: false, r40Enabled: false, r37Enabled: false,
-      });
-      const fullOn = evaluateRow(variants.full, modelVerdict, modelMissingFact, {
-        r60On: true, r40Enabled: false, r37Enabled: false,
-      });
-      const stripOff = evaluateRow(variants.stripped, modelVerdict, modelMissingFact, {
-        r60On: false, r40Enabled: false, r37Enabled: false,
-      });
-      const stripOn = evaluateRow(variants.stripped, modelVerdict, modelMissingFact, {
-        r60On: true, r40Enabled: false, r37Enabled: false,
-      });
-      unresolvedRows.push([
-        set,
-        lookId,
-        arm,
-        String(run),
-        loggedVerdict,
-        fullOff.verdict,
-        fullOn.verdict,
-        changedRuleLabel(fullOff, fullOn),
-        stripOff.verdict,
-        stripOn.verdict,
-        changedRuleLabel(stripOff, stripOn),
-        "unresolved: source payload unknown",
-      ]);
-      continue;
-    }
-
     let look: ParsedLook | undefined;
     let variantLabel: string;
+    let strippedFabric = "";
     if (set === "Set4") {
+      if (typeof row.stripped_fabric !== "boolean") {
+        throw new Error(`Missing boolean stripped_fabric provenance for Set 4 ${lookId}`);
+      }
       const variants = set4Payloads.get(lookId);
+      strippedFabric = String(row.stripped_fabric);
       look = row.stripped_fabric ? variants?.stripped : variants?.full;
       variantLabel = row.stripped_fabric ? "fabric-stripped" : "full-fact";
     } else {
@@ -614,7 +603,23 @@ function main(): void {
       offMismatches.push({ set, lookId, arm, run, variantLabel, loggedVerdict, offVerdict: off.verdict, offRules: off.firedFloorRules });
     }
     const rule = changedRuleLabel(off, on);
-    const outRow = [set, lookId, arm, String(run), variantLabel, loggedVerdict, off.verdict, on.verdict, rule];
+    const outRow = [
+      set,
+      lookId,
+      arm,
+      String(run),
+      variantLabel,
+      strippedFabric,
+      set === "Set4" && FLAG_PROVENANCE_IDS.has(lookId) ? "flag" : "",
+      "1",
+      loggedVerdict,
+      off.verdict,
+      on.verdict,
+      rule,
+      ruleInputItems(look, set, lookId),
+      hasRuleInputs(set, lookId) ? look.request.brief.context : "",
+      hasRuleInputs(set, lookId) ? String(look.request.selection.temperatureC ?? "") : "",
+    ];
     mainRows.push(outRow);
     if (off.verdict !== on.verdict) {
       changedRows.push(outRow);
@@ -652,7 +657,23 @@ function main(): void {
       offMismatches.push({ set, lookId, arm, run, loggedVerdict, offVerdict: off.verdict, offRules: off.firedFloorRules, r40: off.r40Label, r37: off.r37Fired });
     }
     const rule = changedRuleLabel(off, on);
-    const outRow = [set, lookId, arm, String(run), "structured-v3", loggedVerdict, off.verdict, on.verdict, rule];
+    const outRow = [
+      set,
+      lookId,
+      arm,
+      String(run),
+      "structured-v3",
+      "",
+      "",
+      "1",
+      loggedVerdict,
+      off.verdict,
+      on.verdict,
+      rule,
+      ruleInputItems(look, set, lookId),
+      hasRuleInputs(set, lookId) ? look.request.brief.context : "",
+      hasRuleInputs(set, lookId) ? String(look.request.selection.temperatureC ?? "") : "",
+    ];
     mainRows.push(outRow);
     if (off.verdict !== on.verdict) {
       changedRows.push(outRow);
@@ -666,24 +687,24 @@ function main(): void {
   fs.mkdirSync(outDir, { recursive: true });
 
   const mainHeader = [
-    "set", "look_id", "arm", "run", "payload_variant",
-    "logged_verdict", "off_verdict", "on_verdict", "changed_by_rule",
+    "set", "look_id", "arm", "run", "payload_variant", "stripped_fabric",
+    "provenance", "row_count", "logged_verdict", "off_verdict", "on_verdict",
+    "changed_by_rule", "rule_input_items_json", "context", "temperature_c",
   ];
   fs.writeFileSync(
     path.join(outDir, "replay.csv"),
-    [mainHeader, ...mainRows].map(r => r.map(csvCell).join(",")).join("\n") + "\n",
+    [PROVENANCE_COMMENT, mainHeader.map(csvCell).join(","), ...mainRows.map(r => r.map(csvCell).join(","))].join("\n") + "\n",
     "utf8",
   );
 
   const unresolvedHeader = [
     "set", "look_id", "arm", "run", "logged_verdict",
     "full_fact_off_verdict", "full_fact_on_verdict", "full_fact_changed_by_rule",
-    "fabric_stripped_off_verdict", "fabric_stripped_on_verdict", "fabric_stripped_changed_by_rule",
-    "status",
+    "fabric_stripped_off_verdict", "fabric_stripped_on_verdict", "fabric_stripped_changed_by_rule", "status",
   ];
   fs.writeFileSync(
     path.join(outDir, "replay-unresolved.csv"),
-    [unresolvedHeader, ...unresolvedRows].map(r => r.map(csvCell).join(",")).join("\n") + "\n",
+    [PROVENANCE_COMMENT, unresolvedHeader.map(csvCell).join(",")].join("\n") + "\n",
     "utf8",
   );
 
